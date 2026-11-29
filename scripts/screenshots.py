@@ -191,8 +191,16 @@ def save(src: Path, dest: Path):
     print("wrote", dest.relative_to(ROOT))
 
 
+def fresh(page, html):
+    """A new document and a new JavaScript realm for each shot: set_content alone keeps the previous script's
+    globals and custom elements, so the panel bundle, which declares the same top-level names as the card bundle,
+    failed to load after a card shot."""
+    page.goto("about:blank")
+    page.set_content(html)
+
+
 def shoot_card(page, tmp, stem, recent, theme):
-    page.set_content(page_html(theme, 460))
+    fresh(page, page_html(theme, 460))
     page.add_script_tag(content=(FRONTEND / "maintenance-card.js").read_text())
     page.evaluate(
         """([h]) => { const c = document.createElement('maintenance-card'); c.setConfig({}); c.hass = h;
@@ -205,7 +213,7 @@ def shoot_card(page, tmp, stem, recent, theme):
 
 
 def shoot_panel(page, tmp, tab, theme):
-    page.set_content(page_html(theme, 1100))
+    fresh(page, page_html(theme, 1100))
     page.add_script_tag(content=(FRONTEND / "maintenance-panel.js").read_text())
     page.evaluate(
         """async ([h, data, tab]) => { h.callWS = async () => data; const p = document.createElement('maintenance-panel'); p._tab = tab;
@@ -225,7 +233,7 @@ def gif_overdue(page, tmp):
     if not shutil.which(FFMPEG):
         print("ffmpeg missing: GIF skipped")
         return
-    page.set_content(page_html("light", 460))
+    fresh(page, page_html("light", 460))
     page.add_script_tag(content=(FRONTEND / "maintenance-card.js").read_text())
     page.evaluate(
         """([h]) => { const c = document.createElement('maintenance-card'); c.setConfig({}); c.hass = h;
