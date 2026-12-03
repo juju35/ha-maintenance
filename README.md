@@ -22,6 +22,10 @@
   <a href="https://www.home-assistant.io/integrations/brother/"><img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/images/brother.svg" alt="Brother" height="24"></a>
 </p>
 
+<p align="center"><a href="https://juju35.github.io/ha-maintenance/"><img src="https://img.shields.io/badge/%F0%9F%93%96%20User%20manual-start%20here-2E7D32?style=for-the-badge" alt="User manual — start here" height="36"></a></p>
+
+<p align="center"><b>New to Maintenance?</b> The <a href="https://juju35.github.io/ha-maintenance/">user manual</a> walks you through it: <a href="https://juju35.github.io/ha-maintenance/getting-started.html">getting started</a> · <a href="https://juju35.github.io/ha-maintenance/consumables.html">consumables</a> · <a href="https://juju35.github.io/ha-maintenance/tasks.html">tasks</a> · <a href="https://juju35.github.io/ha-maintenance/reminders.html">reminders</a> · <a href="https://juju35.github.io/ha-maintenance/troubleshooting.html">troubleshooting</a></p>
+
 Home Assistant integration for the **household maintenance**: the consumables of your devices — vacuum brushes and filters, purifier filters, printer ink and toner — are **found by themselves** among their sensors, and your **recurring chores** (descaling, smoke detector tests, boiler service…) are added in a couple of clicks. Everything gets a due date, the most urgent first, with a daily reminder, a calendar, a history, a sidebar **panel** and a Lovelace **card**.
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-maintenance&category=integration)
