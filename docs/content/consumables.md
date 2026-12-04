@@ -1,0 +1,48 @@
+---
+title: Consumables
+order: 3
+icon: mdiAirFilter
+subtitle: Filters, brushes, ink and tanks, found among your devices' sensors.
+---
+
+> [!SUMMARY]
+> Many devices already tell Home Assistant how much is left of their filter, brush or ink. Maintenance finds these sensors by itself, estimates how many days are left, and tells you when to change them. Nothing to set up.
+
+## What is found
+
+A sensor is taken as a consumable when:
+
+- its **name** says what it is — filter, brush, mop, ink, toner, cartridge, drum…
+- and its **unit** says how much is left — a percentage, or a time left in hours.
+
+The **tanks and liquids** of a robot's dock are followed too (clean water empty, dirty water full, cleaning fluid). Battery, signal and air-quality sensors are left out. It works whatever the language of your Home Assistant.
+
+> [!EXAMPLE]
+> A Roborock vacuum brings *Main brush time left*, *Side brush time left*, *Filter time left* and *Sensor time left*, and its dock *Strainer time left*: five lines in your list, without you typing anything.
+
+Integrations known to work include Roborock, Xiaomi Miio, Ecovacs, HomeKit Device (purifiers), IPP (printers), Brother, Philips Sonicare BLE and Philips Shaver. The full list is in the [README](https://github.com/juju35/ha-maintenance#supported-integrations).
+
+## Days left
+
+Maintenance takes one reading a day and estimates how long the consumable will last at that pace.
+
+> [!EXAMPLE]
+> The purifier filter was at 30 % a month ago and is at 15 % today: about half a point a day, so *≈ 30 days* left.
+
+## When it's due
+
+| Status | When |
+|---|---|
+| **Overdue** | Empty |
+| **Soon** | At or below 15 %, or due within 14 days at its current pace |
+| **Up to date** | The rest |
+
+A consumable whose sensor is unavailable stays in the list, greyed out and last: it is never counted nor reminded.
+
+## Done
+
+When you change the part, tap **Done**. If the device has its own **reset button** (Roborock, Xiaomi…), Maintenance presses it, so the device's counter starts again at 100 %; either way, a line goes into the history.
+
+## Stop following one
+
+In **Settings → Consumables found**, uncheck a sensor to stop tracking it.
