@@ -441,7 +441,7 @@ export class MaintenancePanel extends HTMLElement {
     return `
       :host { display: block; --ok: var(--success-color, #43a047); --warn: var(--warning-color, #ffa600); --bad: var(--error-color, #db4437);
               --idle: var(--secondary-text-color, #727272); --accent: #0d9488; }
-      .page { min-height: 100vh; background: var(--primary-background-color); color: var(--primary-text-color); }
+      .page { min-height: 100vh; background: transparent; color: var(--primary-text-color); }
       .page.tone-ok { --c: var(--accent); } .page.tone-warn { --c: var(--warn); } .page.tone-bad { --c: var(--bad); }
       .top { position: relative; height: 90px; overflow: hidden; background: linear-gradient(#ccfbf1, #f0fdfa); }
       .night .top { background: linear-gradient(#0c2626, #153838); }
