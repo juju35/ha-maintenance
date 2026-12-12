@@ -226,7 +226,7 @@ export class MaintenanceCard extends HTMLElement {
       .night .pill { color: color-mix(in srgb, var(--c) 45%, #fff); background: color-mix(in srgb, var(--c) 25%, #153838); }
       .body { padding: 12px 16px 16px; }
       .list { display: flex; flex-direction: column; gap: 6px; }
-      .row { --c: var(--mt-ok); display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: 12px;
+      .row { --c: var(--mt-ok); display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: 10px;
              background: var(--secondary-background-color, rgba(127,127,127,.08)); }
       .row.r-bad { --c: var(--mt-bad); background: color-mix(in srgb, var(--mt-bad) 9%, var(--secondary-background-color, transparent)); }
       .row.r-warn { --c: var(--mt-warn); }
@@ -240,9 +240,11 @@ export class MaintenanceCard extends HTMLElement {
       .r-ok .sub { color: var(--secondary-text-color); }
       .chip { flex: none; max-width: 28%; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
               color: var(--secondary-text-color); background: color-mix(in srgb, var(--secondary-text-color) 14%, transparent); }
-      .btn { flex: none; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 5px 12px; border-radius: 999px;
-             color: var(--primary-text-color); background: transparent; border: 1px solid var(--divider-color, rgba(127,127,127,.35)); }
-      .btn:hover { background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent); }
+      /* No filled button (ha-* charter): an outline on a see-through face; the 13 px text keeps the 14 px line of the
+         former 12 px one, so the button keeps its height. */
+      .btn { flex: none; font: inherit; font-size: 13px; font-weight: 500; line-height: 14px; cursor: pointer; padding: 5px 12px; border-radius: 18px;
+             color: var(--primary-text-color); background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+      .btn:not([disabled]):hover { background: color-mix(in srgb, var(--mt-accent) 8%, transparent); border-color: color-mix(in srgb, var(--mt-accent) 40%, transparent); }
       .btn:focus-visible { outline: 2px solid var(--mt-accent); outline-offset: 2px; }
       .btn[disabled] { opacity: .5; cursor: default; }
       .empty { padding: 10px 2px; font-size: 13px; color: var(--secondary-text-color); }
