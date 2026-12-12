@@ -5,6 +5,7 @@
 ### Fixes
 - Card translations: a card built before its language file had loaded (masonry view, cached view, cold start of the companion app) is now redrawn in its language too, attached to the page or not. A language file that fails to load is fetched again (after 1, 2, 4, 8 then 16 s), and the language picked in Home Assistant is preloaded along with the page's.
 - Buttons follow the ha-* charter in the card and the panel: an outline on a see-through face, never filled. Done, Edit, Cancel and Remind now are neutral outlines, Save an accent one, Delete a red one; the panel's filters show the one picked by an accent outline instead of a filled pill. 18 px radius and 13 px medium text, same height; hover tints the face lightly. The card's rows use the 10 px tile radius.
+- Folded top bar: the tab pills and the round buttons look as in the other ha-* panels — a thin grey outline at rest, the selected tab and the active button outlined in the accent (1.5 px) with the icon in the accent, without a tinted fill.
 
 ## 0.6.3 - 2026-12-09
 
