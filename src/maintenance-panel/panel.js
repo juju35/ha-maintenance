@@ -485,9 +485,12 @@ export class MaintenancePanel extends HTMLElement {
       .tile .n { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; } .tile .k { font-size: 13px; color: var(--secondary-text-color); }
       .tile.t-bad .n { color: var(--bad); } .tile.t-warn .n { color: color-mix(in srgb, var(--warn) 80%, var(--primary-text-color)); }
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-      .chip { font: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; color: var(--primary-text-color);
-              border: 1px solid var(--divider-color, rgba(127,127,127,.35)); background: var(--card-background-color, #fff); }
-      .chip.on { color: #0f766e; border-color: #5eead4; background: #ccfbf1; } .night .chip.on { color: #99f6e4; background: #134e4a; border-color: #2c6b66; }
+      /* Filters and buttons never filled (ha-* charter): an outline on a see-through face, the filter picked and the main
+         action with an accent outline, the dangerous one in red. The 13 px text keeps the 14 px line of the former 12 px. */
+      .chip { font: inherit; font-size: 13px; font-weight: 500; line-height: 14px; padding: 6px 12px; border-radius: 18px; cursor: pointer; color: var(--primary-text-color);
+              border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); background: transparent; }
+      .chip:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+      .chip.on { color: color-mix(in srgb, var(--accent) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
       .dico { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; --mdc-icon-size: 18px;
               color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
       .row .tag { display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 0; max-width: 40%; } .row .tag ha-icon { flex: none; --mdc-icon-size: 14px; }
@@ -519,12 +522,12 @@ export class MaintenancePanel extends HTMLElement {
              background: color-mix(in srgb, var(--secondary-text-color) 14%, transparent); }
       .acts { flex: none; display: flex; gap: 6px; justify-content: flex-end; min-width: 64px; }
       .date { flex: none; width: 110px; font-size: 13px; font-weight: 600; color: var(--secondary-text-color); }
-      .btn { font: inherit; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer; color: var(--primary-text-color);
-             background: transparent; border: 1px solid var(--divider-color, rgba(127,127,127,.35)); }
-      .btn:hover { background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent); }
-      .btn.ghost { border-color: transparent; color: var(--secondary-text-color); }
-      .btn.primary { color: color-mix(in srgb, var(--accent) 75%, var(--primary-text-color)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
-      .btn.danger { color: color-mix(in srgb, var(--bad) 75%, var(--primary-text-color)); border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+      .btn { font: inherit; font-size: 13px; font-weight: 500; line-height: 14px; padding: 6px 14px; border-radius: 18px; cursor: pointer; color: var(--primary-text-color);
+             background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+      .btn:not([disabled]):hover { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+      .btn.primary { color: color-mix(in srgb, var(--accent) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+      .btn.danger { color: color-mix(in srgb, var(--bad) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--bad) 60%, transparent); }
+      .btn.danger:not([disabled]):hover { background: color-mix(in srgb, var(--bad) 8%, transparent); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
       .btn[disabled] { opacity: .45; cursor: default; }
       .card { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
       .cols { display: flex; flex-wrap: wrap; gap: 20px; } .col { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }

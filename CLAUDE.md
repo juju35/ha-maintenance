@@ -24,6 +24,7 @@ vulture custom_components .vulture_whitelist.py --min-confidence 60
 npx --yes jscpd@5.4.2 .
 pytest
 npm install --no-save --no-package-lock acorn@8.19.0 && node scripts/build-frontend.mjs && node scripts/split-frontend.mjs --check
+node --test test/*.test.mjs
 ```
 
 ## Releasing — how it works here
