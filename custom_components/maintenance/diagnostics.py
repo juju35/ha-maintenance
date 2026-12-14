@@ -18,6 +18,12 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry) -> dict
             {k: f.get(k) for k in ("entity_id", "key", "category", "unit", "source", "reset", "ignored")}
             for f in tracker.found()
         ],
-        "tasks": [{k: t.get(k) for k in ("every", "unit", "category", "last_done")} for t in tracker.tasks],
+        "tasks": [
+            {
+                **{k: t.get(k) for k in ("every", "unit", "category", "last_done", "repeat", "counter_unit")},
+                "counted": bool(t.get("source")),
+            }
+            for t in tracker.tasks
+        ],
         "history": len(tracker.history),
     }

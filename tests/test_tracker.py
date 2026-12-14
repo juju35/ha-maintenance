@@ -535,7 +535,8 @@ async def test_counted_task(hass: HomeAssistant, tracker, freezer):
     assert (item["remaining"], item["status"]) == (1500, "soon")
     # The same counter read in miles: converted back to km.
     hass.states.async_set("sensor.car_mileage", "15534.3", {"unit_of_measurement": "mi", "device_class": "distance"})
-    assert round(_item(tracker, item_id)["remaining"]) == -0
+    item = _item(tracker, item_id)
+    assert (round(item["remaining"]), item["status"]) == (0, "overdue")
     hass.states.async_set("sensor.car_mileage", "26000", {"unit_of_measurement": "km", "device_class": "distance"})
     assert _item(tracker, item_id)["status"] == "overdue"
     await tracker.async_done(item_id)
@@ -705,3 +706,56 @@ async def test_durations_that_count_up(hass: HomeAssistant, tracker):
     assert "sensor.pool_filter_cycle_duration" not in found
     assert "sensor.pool_filter_operating_hours" not in found
     assert "sensor.pool_filter_remaining_duration" in found
+
+
+async def test_due_event_once_until_done(hass: HomeAssistant, tracker):
+    """A consumable whose pace wavers around the threshold is told soon once; done, it can be told again."""
+    from pytest_homeassistant_custom_component.common import async_capture_events
+
+    events = async_capture_events(hass, "maintenance_due")
+    for value in ("40", "12", "40", "12"):
+        hass.states.async_set("sensor.purifier_filter_life_level", value, {"unit_of_measurement": "%"})
+        await hass.async_block_till_done()
+    assert events == []  # Soon already when first seen: noted, not told.
+    hass.states.async_set("sensor.purifier_filter_life_level", "0", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.purifier_filter_life_level", "12", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.purifier_filter_life_level", "0", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    assert [e.data["status"] for e in events] == ["overdue"]
+    await tracker.async_done("sensor.purifier_filter_life_level")
+    hass.states.async_set("sensor.purifier_filter_life_level", "100", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.purifier_filter_life_level", "10", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    assert [e.data["status"] for e in events] == ["overdue", "soon"]
+
+
+async def test_due_event_across_a_restart(hass: HomeAssistant, tracker, freezer):
+    """What became due while Home Assistant was down is told at the first look after."""
+    from pytest_homeassistant_custom_component.common import async_capture_events
+
+    task = tracker.save_task({"name": "Boiler", "every": 1, "unit": "months", "last_done": "2026-10-25"})
+    await hass.async_block_till_done()
+    entry = tracker.entry
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    freezer.move_to("2026-11-26 12:00:00+01:00")
+    events = async_capture_events(hass, "maintenance_due")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert [(e.data["item"], e.data["status"]) for e in events] == [(f"task:{task['id']}", "overdue")]
+
+
+async def test_calendar_keeps_the_day_of_the_month(hass: HomeAssistant, tracker):
+    task = tracker.save_task({"name": "Rent", "every": 1, "unit": "months", "last_done": "2026-10-31"})
+    assert _item(tracker, f"task:{task['id']}")["due"] == "2026-11-30"
+    tracker.save_task({"id": task["id"], "last_done": "2026-12-31"})
+    response = await hass.services.async_call(
+        "calendar", "get_events",
+        {"entity_id": "calendar.maintenance_due_dates", "start_date_time": "2027-01-01 00:00:00",
+         "duration": {"days": 100}},
+        blocking=True, return_response=True,
+    )  # fmt: skip
+    starts = [e["start"] for e in response["calendar.maintenance_due_dates"]["events"] if e["summary"] == "Rent"]
+    assert starts == ["2027-01-31", "2027-02-28", "2027-03-31"]

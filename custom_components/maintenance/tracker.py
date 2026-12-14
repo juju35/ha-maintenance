@@ -71,6 +71,8 @@ from .strings import text
 
 _LOGGER = logging.getLogger(__name__)
 SAVE_DELAY = 10
+# A `told` entry for an item just done: the status it had, not a new due while the device catches up.
+DONE_MARK = "done:"
 # Seconds between two refreshes driven by a counter alone (its remaining moves, its status does not).
 COUNTER_REFRESH = 60
 
@@ -265,7 +267,11 @@ class MaintenanceTracker:
         self.hass = hass
         self.entry = entry
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
-        self._data: dict[str, Any] = {"tasks": [], "history": [], "samples": {}, "notified": {}}
+        # last: each item's last known status (unavailable keeps the one before); told: the due status last told
+        # by a `maintenance_due` event. Kept on disk, so a change while Home Assistant restarted is still told.
+        self._data: dict[str, Any] = {
+            "tasks": [], "history": [], "samples": {}, "notified": {}, "last": {}, "told": {},
+        }  # fmt: skip
         self._found: dict[str, dict[str, Any]] = {}
         self._listeners: list[CALLBACK_TYPE] = []
         self._unsubs: list[Callable[[], None]] = []
@@ -274,8 +280,8 @@ class MaintenanceTracker:
         self._unsub_counter: Callable[[], None] | None = None
         # The Maintenance device's id (set up before the platforms): the tasks' own devices hang from it.
         self.device_id: str | None = None
-        # Each item's last status, to fire an event when one becomes due (None until the first look: no event at start).
-        self._statuses: dict[str, str] | None = None
+        # No event before the consumables are found: until then they look gone, and would be forgotten.
+        self._discovered = False
 
     # ── Life cycle ──────────────────────────────────────────────────────────
 
@@ -362,25 +368,67 @@ class MaintenanceTracker:
             listener()
 
     def _fire_due(self) -> None:
-        """A `maintenance_due` event for each item that became due soon or overdue since the last look."""
-        items = self.items()
-        before = self._statuses
-        # The last status known for each item: an unavailable one keeps the one it had, so a device that drops off
-        # and comes back is not one that became due again.
-        self._statuses = {
-            i["id"]: (before or {}).get(i["id"]) if i["status"] == STATUS_UNAVAILABLE else i["status"] for i in items
-        }
-        if before is None:
+        """A `maintenance_due` event for each item that became due soon or overdue.
+
+        Once per item until it is done: soon is told once, overdue once (a consumable whose pace wavers around the
+        threshold is not told again each time it comes back to soon). A tank or a liquid, which has no Done, can be
+        told again once it is fine. An item seen for the first time is not one that became due: noted, not told.
+        """
+        if not self._discovered:
             return
+        last: dict[str, str] = self._data["last"]
+        told: dict[str, str] = self._data["told"]
+        items = self.items(include_ignored=True)
+        changed = False
         for item in items:
-            status, previous = item["status"], before.get(item["id"])
-            # A new item is not one that became due: only a change of status is told.
-            if status in (STATUS_OVERDUE, STATUS_SOON) and previous is not None and status != previous:
-                self.hass.bus.async_fire(
-                    EVENT_DUE,
-                    {"item": item["id"], "name": item["name"], "kind": item["kind"], "status": status,
-                     "previous": previous, "due": item.get("due")},
-                )  # fmt: skip
+            status, key = item["status"], item["id"]
+            if status == STATUS_UNAVAILABLE:
+                continue  # Keeps the status it had: a device that drops off and comes back has not become due.
+            previous = last.get(key)
+            if previous != status:
+                last[key] = status
+                changed = True
+            if previous is None or item.get("ignored"):
+                # New, or not tracked: noted as already told, so it is not told when it comes (back) in.
+                if status in (STATUS_OVERDUE, STATUS_SOON) and told.get(key) != status:
+                    told[key] = status
+                    changed = True
+                continue
+            if told.get(key, "").startswith(DONE_MARK):
+                if status == told[key].removeprefix(DONE_MARK):
+                    continue  # Done, the device not updated yet (its reset is on the way): not due again.
+                del told[key]
+                changed = True
+            if status == STATUS_OK:
+                if item.get("state") is not None and told.pop(key, None):
+                    changed = True
+                continue
+            if told.get(key) == STATUS_OVERDUE or (status == STATUS_SOON and told.get(key) == STATUS_SOON):
+                continue
+            told[key] = status
+            changed = True
+            self.hass.bus.async_fire(
+                EVENT_DUE,
+                {"item": key, "name": item["name"], "kind": item["kind"], "status": status, "previous": previous,
+                 "due": item.get("due")},
+            )  # fmt: skip
+        present = {i["id"] for i in items}
+        for table in (last, told):
+            for key in [k for k in table if k not in present]:
+                del table[key]
+                changed = True
+        if changed:
+            self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
+
+    def _forget_told(self, key: str) -> None:
+        """Done (or replaced): the next time it becomes due is told again.
+
+        Marked with the status it had, not dropped: until the item shows another status (the device's sensor can take
+        a moment to show its reset), that status is not a new due.
+        """
+        self._data["told"].pop(key, None)
+        if (status := self._data["last"].get(key)) in (STATUS_OVERDUE, STATUS_SOON):
+            self._data["told"][key] = DONE_MARK + status
 
     # ── Consumables ─────────────────────────────────────────────────────────
 
@@ -396,6 +444,7 @@ class MaintenanceTracker:
                 info["ignored"] = state.entity_id in ignored
                 found[state.entity_id] = info
         self._found = found
+        self._discovered = True
         self._sample()
         if self._unsub_states:
             self._unsub_states()
@@ -559,6 +608,7 @@ class MaintenanceTracker:
             series = samples.setdefault(entity_id, [])
             if series and value > series[-1][1] + 0.5:
                 series.clear()
+                self._forget_told(entity_id)  # Replaced without Done: due again later is told again.
             if series and series[-1][0] == today:
                 if series[-1][1] != value:
                     series[-1][1] = value
@@ -629,7 +679,7 @@ class MaintenanceTracker:
         for task in self.tasks:
             if task.get("unit") == UNIT_USAGE:
                 status = self._task_item(task, today)["status"]
-                if status != STATUS_UNAVAILABLE and status != (self._statuses or {}).get(f"task:{task['id']}"):
+                if status != STATUS_UNAVAILABLE and status != self._data["last"].get(f"task:{task['id']}"):
                     return True
         return False
 
@@ -669,6 +719,7 @@ class MaintenanceTracker:
                 task.pop(key, None)
         after = {k: task.get(k) for k in before}
         if after != before:
+            self._forget_told(f"task:{task['id']}")
             self._recount(task, source_changed=after["source"] != before["source"] or after["unit"] != before["unit"])
         self._rename_device(task)
         self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
@@ -977,6 +1028,7 @@ class MaintenanceTracker:
             state = self.hass.states.get(item_id)
             name, kind = _SUFFIX.sub("", state.name if state else item_id).strip(), KIND_CONSUMABLE
         self._data["notified"].pop(item_id, None)
+        self._forget_told(item_id)
         record = {"time": when.isoformat(), "item": item_id, "name": name, "kind": kind, "by": by}
         self.history.insert(0, record)
         # By the moment, not the text: times on either side of a clock change carry another UTC offset.

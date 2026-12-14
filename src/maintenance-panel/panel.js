@@ -150,10 +150,12 @@ export class MaintenancePanel extends HTMLElement {
       var now = new Date();
       var today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       this._form = Object.assign({}, MTP_BLANK, { last_done: today });
+      this._invalid = '';
       this._render();
     } else if (act === 'edit') {
       var task = (this._data?.tasks || []).find((x) => `task:${x.id}` === el.dataset.item);
       this._form = task ? Object.assign({}, task) : null;
+      this._invalid = '';
       this._render();
     } else if (act === 'cancel') {
       this._form = null;
