@@ -691,9 +691,16 @@ class MaintenanceTracker:
         else:
             task.pop("due_reading", None)
 
+    def _task_device(self, devices: dr.DeviceRegistry, task_id: str) -> dr.DeviceEntry | None:
+        """A task's own device: looked up within this entry where Home Assistant can (2026.9+), by identifier before."""
+        identifier = (DOMAIN, task_device_id(self.entry.entry_id, task_id))
+        if hasattr(devices, "async_get_device_by_identifier"):
+            return devices.async_get_device_by_identifier(identifier, self.entry.entry_id)
+        return devices.async_get_device(identifiers={identifier})
+
     def _rename_device(self, task: dict[str, Any]) -> None:
         devices = dr.async_get(self.hass)
-        device = devices.async_get_device(identifiers={(DOMAIN, task_device_id(self.entry.entry_id, task["id"]))})
+        device = self._task_device(devices, task["id"])
         if device is not None and device.name != task["name"]:
             devices.async_update_device(device.id, name=task["name"])
 
@@ -703,7 +710,7 @@ class MaintenanceTracker:
         self._data["notified"].pop(f"task:{task_id}", None)
         self._data["samples"].pop(f"task:{task_id}", None)
         devices = dr.async_get(self.hass)
-        device = devices.async_get_device(identifiers={(DOMAIN, task_device_id(self.entry.entry_id, task_id))})
+        device = self._task_device(devices, task_id)
         if device is not None:
             # Its entities (due, next due, remaining, done) go with it.
             devices.async_update_device(device.id, remove_config_entry_id=self.entry.entry_id)

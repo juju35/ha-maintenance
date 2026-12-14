@@ -590,7 +590,7 @@ async def test_task_entities(hass: HomeAssistant, tracker):
     tracker.save_task({"id": task_id, "name": "Heat pump", "every": 3, "unit": "months"})
     await hass.async_block_till_done()
     assert er.async_get(hass).async_get("sensor.smoke_detectors_remaining") is None
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"{tracker.entry.entry_id}_task_{task_id}")})
+    device = tracker._task_device(dr.async_get(hass), task_id)
     assert device.name == "Heat pump"
     await hass.services.async_call(DOMAIN, "remove_task", {"item": response["item"]}, blocking=True)
     await hass.async_block_till_done()

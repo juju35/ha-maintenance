@@ -8,7 +8,7 @@ import vm from "node:vm";
 
 // Anything the panel touches at load or render that this test does not look at: a callable, constructible sink.
 const sink = () =>
-  new Proxy(function () {}, {
+  new Proxy(() => {}, {
     get: (_t, k) => (k === Symbol.toPrimitive ? () => "" : k === "then" ? undefined : sink()),
     apply: () => sink(),
     construct: () => sink(),
