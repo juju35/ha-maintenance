@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.0 - 2026-12-14
+## 1.0.0 - 2026-12-14
 
 ### Features
 - Tasks counted by a sensor: pick the unit **Counter** and a sensor that counts up (mileage, hours run, cycles) — an oil change every 15,000 km, a heat pump filter every 500 h. Shows what is left to count, the days left at the current pace (and that date in the calendar); soon at the percentage threshold of the interval left or within the days threshold. A counter that changes unit (km to miles) is converted. A counter that moves often (an energy total) refreshes what follows from it at most once a minute; a due crossed is told at once.
