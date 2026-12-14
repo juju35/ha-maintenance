@@ -6,13 +6,29 @@ subtitle: A tour of the Maintenance page in the sidebar, tab by tab.
 ---
 
 > [!SUMMARY]
-> **Due** is your daily list: what to do, the most urgent first, with **Done**. **Calendar** shows the next 30 days, **History** what was done, **Settings** the thresholds, the reminder and the consumables followed.
+> **Due** is your daily list: what to do, the most urgent first, with **Done**, and the task editor. **Calendar** shows the next 30 days, **History** what was done, **Settings** the thresholds, the reminder and the consumables followed.
 
 The panel is for administrators. A red badge on its sidebar entry shows while something is overdue.
 
 ## Due
 
 Every item, the most urgent first: *To do* then *Up to date*. Filter by **Consumables** or **Tasks**, tap **Done**, and **Add a task**.
+
+Under each task, a line says when it's due and how often — or, for a task counted by a sensor, what is left to count (*4,200 km left · ≈ 61 days · every 15,000 km*). A task you never did reads *Never done*.
+
+## The task editor
+
+**Add a task** (the **+** button) or **Edit** on a task opens it above the list:
+
+- **Name**, **Every** and **Unit** (days, weeks, months or **counter**);
+- **Counter**, with the unit counter: the sensors that count up;
+- **Repeat**: *After done* or *Steady rhythm*;
+- **Category**, **Last done** (today for a new task; empty: never done) and **Icon**.
+
+A field missing to save — the name, or the counter of a counted task — is outlined in red, and the editor stays open. **Delete** removes the task with its own entities.
+
+> [!EXAMPLE]
+> Forgot to tap **Done** when you descaled the kettle last Sunday? **Edit** it, set **Last done** to Sunday, **Save**: the next date counts from Sunday.
 
 ![Due tab](shot:panel-due|700)
 

@@ -13,10 +13,11 @@ subtitle: Start here — what Maintenance does and how it works.
 ## What Maintenance does
 
 - **Consumables found automatically**: the vacuum's brushes and filter, the purifier's filter, the printer's ink — read from the sensors your devices already have.
-- **Your own tasks**: every N days, weeks or months, counted from the last time you did them.
+- **Your own tasks**: every N days, weeks or months — or every so many km, hours or cycles of a sensor that counts (the car's mileage, a heat pump's hours) — after the last time you did them or on a steady rhythm.
 - **One list, most urgent first**: *overdue*, *soon*, *up to date*.
 - **A daily reminder** of what became overdue or soon, each item only once.
 - **Done** in one tap — and when the device has a reset button (Roborock, Xiaomi…), Maintenance presses it for you.
+- **Ready for your automations**: each task has its own entities (Due, Next due, Done button), and an event fires when something becomes due.
 
 ![The Maintenance panel](shot:panel-due|700)
 
