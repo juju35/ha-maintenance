@@ -31,6 +31,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
+    async_call_later,
     async_track_state_change_event,
     async_track_time_change,
     async_track_time_interval,
@@ -70,6 +71,8 @@ from .strings import text
 
 _LOGGER = logging.getLogger(__name__)
 SAVE_DELAY = 10
+# Seconds between two refreshes driven by a counter alone (its remaining moves, its status does not).
+COUNTER_REFRESH = 60
 
 # What a consumable sensor is called, its category when the device does not tell, its icon and, for a time left,
 # its usual lifetime in hours (to show a percentage).
@@ -129,7 +132,10 @@ _NEEDED = (
     "erforderlich", "faellig", "fallig", "necessaire", "requis", "remplacer",
 )  # fmt: skip
 # A duration that counts up (time used, run time) is not a time left.
-_COUNTS_UP = ("used", "runtime", "run_time", "elapsed", "total", "working")
+_COUNTS_UP = (
+    "used", "runtime", "run_time", "elapsed", "total", "working", "operating", "uptime", "cycle", "duration", "since",
+    "last", "period", "interval",
+)  # fmt: skip
 # Sensors the words alone get wrong, known by their integration and translation key: what they are, their category,
 # their icon and whether they count wear up (0 % on a new part, 100 % when it is due) rather than what is left.
 KNOWN_CONSUMABLES: dict[tuple[str, str], tuple[str, str, str, bool]] = {
@@ -265,6 +271,7 @@ class MaintenanceTracker:
         self._unsubs: list[Callable[[], None]] = []
         self._unsub_states: Callable[[], None] | None = None
         self._unsub_started: Callable[[], None] | None = None
+        self._unsub_counter: Callable[[], None] | None = None
         # Each item's last status, to fire an event when one becomes due (None until the first look: no event at start).
         self._statuses: dict[str, str] | None = None
 
@@ -300,6 +307,9 @@ class MaintenanceTracker:
         if self._unsub_states:
             self._unsub_states()
             self._unsub_states = None
+        if self._unsub_counter:
+            self._unsub_counter()
+            self._unsub_counter = None
         await self._store.async_save(self._data)
 
     def _start_timers(self) -> None:
@@ -352,7 +362,12 @@ class MaintenanceTracker:
     def _fire_due(self) -> None:
         """A `maintenance_due` event for each item that became due soon or overdue since the last look."""
         items = self.items()
-        before, self._statuses = self._statuses, {i["id"]: i["status"] for i in items}
+        before = self._statuses
+        # The last status known for each item: an unavailable one keeps the one it had, so a device that drops off
+        # and comes back is not one that became due again.
+        self._statuses = {
+            i["id"]: (before or {}).get(i["id"]) if i["status"] == STATUS_UNAVAILABLE else i["status"] for i in items
+        }
         if before is None:
             return
         for item in items:
@@ -590,8 +605,31 @@ class MaintenanceTracker:
         return max(0, round(value / -pace))
 
     @callback
-    def _async_state_changed(self, _event: Event) -> None:
+    def _async_state_changed(self, event: Event) -> None:
+        if event.data["entity_id"] in self._found:
+            self._changed(save=False)
+            return
+        # A counter (mileage, energy, hours run) can change every few seconds: what follows from it is worked out
+        # again at most once a minute, unless that crosses a due (a status changes), which is told at once.
+        if self._counter_statuses_changed():
+            self._changed(save=False)
+        elif self._unsub_counter is None:
+            self._unsub_counter = async_call_later(self.hass, COUNTER_REFRESH, self._async_counter_refresh)
+
+    @callback
+    def _async_counter_refresh(self, _now: datetime) -> None:
+        self._unsub_counter = None
         self._changed(save=False)
+
+    def _counter_statuses_changed(self) -> bool:
+        """Whether a counted task's status is no longer the one last told."""
+        today = dt_util.now().date()
+        for task in self.tasks:
+            if task.get("unit") == UNIT_USAGE:
+                status = self._task_item(task, today)["status"]
+                if status != STATUS_UNAVAILABLE and status != (self._statuses or {}).get(f"task:{task['id']}"):
+                    return True
+        return False
 
     async def _async_hourly(self, _now: datetime) -> None:
         self.async_discover()
@@ -631,7 +669,8 @@ class MaintenanceTracker:
         if after != before:
             self._recount(task, source_changed=after["source"] != before["source"] or after["unit"] != before["unit"])
         self._rename_device(task)
-        self._changed()
+        self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
+        # Looks again (a counted task's counter is followed from now on) and tells everyone once.
         self.async_discover()
         return task
 
@@ -931,7 +970,8 @@ class MaintenanceTracker:
         self._data["notified"].pop(item_id, None)
         record = {"time": when.isoformat(), "item": item_id, "name": name, "kind": kind, "by": by}
         self.history.insert(0, record)
-        self.history.sort(key=lambda r: r["time"], reverse=True)
+        # By the moment, not the text: times on either side of a clock change carry another UTC offset.
+        self.history.sort(key=lambda r: datetime.fromisoformat(r["time"]), reverse=True)
         del self.history[MAX_HISTORY:]
         self.hass.bus.async_fire(EVENT_DONE, record)
         self._changed()

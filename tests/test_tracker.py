@@ -633,3 +633,75 @@ async def test_maintenance_binary_sensors(hass: HomeAssistant, tracker):
     assert "binary_sensor.pool_filter_pump" not in found
     assert "sensor.pool_filter_runtime" not in found
     assert _item(tracker, "binary_sensor.hood_onderhoud_nodig")["status"] == "overdue"
+
+
+async def test_due_event_not_on_a_device_coming_back(hass: HomeAssistant, tracker):
+    """A consumable that drops off and comes back with the same status is not one that became due again."""
+    from pytest_homeassistant_custom_component.common import async_capture_events
+
+    events = async_capture_events(hass, "maintenance_due")
+    for _ in range(3):
+        hass.states.async_set("sensor.purifier_filter_life_level", "unavailable", {"unit_of_measurement": "%"})
+        await hass.async_block_till_done()
+        hass.states.async_set("sensor.purifier_filter_life_level", "12", {"unit_of_measurement": "%"})
+        await hass.async_block_till_done()
+    assert events == []
+    hass.states.async_set("sensor.purifier_filter_life_level", "unavailable", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.purifier_filter_life_level", "0", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    assert [(e.data["item"], e.data["status"], e.data["previous"]) for e in events] == [
+        ("sensor.purifier_filter_life_level", "overdue", "soon")
+    ]
+
+
+async def test_history_sorted_across_a_clock_change(hass: HomeAssistant, tracker):
+    """Done on a day in summer time, logged after one in winter time: sorted by the moment, not by the text."""
+    tracker.history[:] = [
+        {"time": "2026-10-26T08:00:00+01:00", "item": "x", "name": "Later", "kind": "task", "by": None},
+    ]
+    task = tracker.save_task({"name": "Earlier", "every": 1, "unit": "months", "last_done": "2026-09-01"})
+    await tracker.async_done(f"task:{task['id']}", day=date(2026, 10, 25))
+    names = [r["name"] for r in tracker.history]
+    assert names == ["Later", "Earlier"]
+
+
+async def test_counter_refresh_throttled(hass: HomeAssistant, tracker, freezer):
+    """A counter that moves often redraws at most once a minute, but a due crossed is told at once."""
+    from pytest_homeassistant_custom_component.common import async_capture_events, async_fire_time_changed
+
+    hass.states.async_set(
+        "sensor.energy_total", "100", {"unit_of_measurement": "kWh", "state_class": "total_increasing"}
+    )
+    tracker.save_task({"name": "Clean the heat pump", "every": 50, "unit": "usage", "source": "sensor.energy_total"})
+    await hass.async_block_till_done()
+    calls = []
+    tracker.async_add_listener(lambda: calls.append(1))
+    for reading in ("101", "102", "103"):
+        hass.states.async_set("sensor.energy_total", reading, {"unit_of_measurement": "kWh"})
+        await hass.async_block_till_done()
+    assert calls == []
+    freezer.tick(61)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert len(calls) == 1
+    events = async_capture_events(hass, "maintenance_due")
+    hass.states.async_set("sensor.energy_total", "151", {"unit_of_measurement": "kWh"})
+    await hass.async_block_till_done()
+    assert len(calls) == 2
+    assert [e.data["status"] for e in events] == ["overdue"]
+
+
+async def test_durations_that_count_up(hass: HomeAssistant, tracker):
+    other = MockConfigEntry(domain="test")
+    other.add_to_hass(hass)
+    pool = _device(hass, other, "Pool")
+    hours = {"unit_of_measurement": "h", "device_class": "duration"}
+    _entity(hass, other, pool, "sensor", "pool_filter_cycle_duration", "3", hours, platform="tuya")
+    _entity(hass, other, pool, "sensor", "pool_filter_operating_hours", "900", hours, platform="tuya")
+    _entity(hass, other, pool, "sensor", "pool_filter_remaining_duration", "40", hours, platform="tuya")
+    tracker.async_discover()
+    found = {f["entity_id"] for f in tracker.found()}
+    assert "sensor.pool_filter_cycle_duration" not in found
+    assert "sensor.pool_filter_operating_hours" not in found
+    assert "sensor.pool_filter_remaining_duration" in found

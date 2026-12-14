@@ -156,7 +156,7 @@ And one device per manual task, named after it:
 |---|---|
 | Due (binary sensor) | On while the task is overdue (never done included) |
 | Next due (sensor, date) | The day it is due; a counted task: the day it should be at the current pace |
-| Remaining (sensor) | Counted tasks: what is left to count, in the counter's unit (below 0 once overdue) |
+| Remaining (sensor) | Counted tasks: what is left to count, in the counter's unit (below 0 once overdue; refreshed at most once a minute, a due crossed at once) |
 | Done (button) | Marks it done today |
 
 ### Card

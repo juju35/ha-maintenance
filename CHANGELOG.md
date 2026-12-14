@@ -3,12 +3,12 @@
 ## 0.8.0 - 2026-12-14
 
 ### Features
-- Tasks counted by a sensor: pick the unit **Counter** and a sensor that counts up (mileage, hours run, cycles) — an oil change every 15,000 km, a heat pump filter every 500 h. Shows what is left to count, the days left at the current pace (and that date in the calendar); soon at the percentage threshold of the interval left or within the days threshold. A counter that changes unit (km to miles) is converted.
+- Tasks counted by a sensor: pick the unit **Counter** and a sensor that counts up (mileage, hours run, cycles) — an oil change every 15,000 km, a heat pump filter every 500 h. Shows what is left to count, the days left at the current pace (and that date in the calendar); soon at the percentage threshold of the interval left or within the days threshold. A counter that changes unit (km to miles) is converted. A counter that moves often (an energy total) refreshes what follows from it at most once a minute; a due crossed is told at once.
 - Repeat on a **steady rhythm**: done late, the next time keeps its date (bins every Tuesday stay on Tuesday), rounds missed altogether are skipped; **after done** (from the last time) stays the default.
 - A task with no last done date was **never done**: due right away. The panel's editor still starts on today; cleared, the task is never done.
 - **Done on a day gone by**: `maintenance.done` takes an optional `date` (and so does the panel's command); the task counts from that day, and the history keeps that day.
 - Each task has its **own device**, named after it, with **Due** (binary sensor, on while overdue), **Next due** (date), **Remaining** (counted tasks) and a **Done** button — for automations and dashboards. Removing the task removes them; renaming it renames the device.
-- **`maintenance_due` event** when an item becomes due soon or overdue; the statuses are worked out again at midnight, so a task due today is due from midnight, not at the next hourly look.
+- **`maintenance_due` event** when an item becomes due soon or overdue (not again when a device drops off and comes back); the statuses are worked out again at midnight, so a task due today is due from midnight, not at the next hourly look.
 - More found by themselves: binary sensors of a device that says it wants seeing to — maintenance, descaling or a filter to replace/clean (cooker hood, coffee machine, purifier…), in English, French, German and Dutch; a pool filter pump running is not one. A consumable's duration sensor counts as a time left (unless it counts up: used, run time, total), and Dutch, German and French words for brush and time left are understood.
 
 ## 0.7.0 - 2026-12-13

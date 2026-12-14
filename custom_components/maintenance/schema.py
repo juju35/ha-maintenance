@@ -8,6 +8,7 @@ import voluptuous as vol
 
 from .const import MAX_EVERY, MAX_EVERY_USAGE, UNIT_USAGE
 
+
 def valid_task(task: dict[str, Any]) -> dict[str, Any]:
     """Days, weeks and months up to 999 (whole); a counter needs its sensor, and goes up to a million."""
     if task.get("unit") == UNIT_USAGE:

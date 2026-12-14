@@ -11,7 +11,9 @@ from .task_entities import TaskEntity, async_follow_tasks
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
     async_follow_tasks(
-        entry.runtime_data, async_add_entities, lambda tracker, task: [("done", lambda: TaskDone(tracker, task, "done"))]
+        entry.runtime_data,
+        async_add_entities,
+        lambda tracker, task: [("done", lambda: TaskDone(tracker, task, "done"))],
     )
 
 

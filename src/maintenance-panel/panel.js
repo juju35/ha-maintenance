@@ -157,13 +157,19 @@ export class MaintenancePanel extends HTMLElement {
       this._render();
     } else if (act === 'cancel') {
       this._form = null;
+      this._invalid = '';
       this._render();
     } else if (act === 'save-task') {
       var form = this._form;
-      if (!form?.name?.trim()) return;
-      this._form = null;
       var counted = form.unit === 'usage';
-      if (counted && !form.source) return;
+      // Kept open, the missing field outlined: a task counted by a sensor needs its sensor.
+      if (!form?.name?.trim() || (counted && !form.source)) {
+        this._invalid = !form?.name?.trim() ? 'name' : 'source';
+        this._render();
+        return;
+      }
+      this._form = null;
+      this._invalid = '';
       var payload = { name: form.name.trim(), every: Number(form.every) || 1, unit: form.unit, category: form.category, repeat: form.repeat || 'after_done' };
       if (counted) payload.source = form.source;
       if (form.id) payload.id = form.id;
@@ -192,6 +198,10 @@ export class MaintenancePanel extends HTMLElement {
     var el = ev.target;
     if (el?.dataset?.field && this._form) {
       this._form[el.dataset.field] = el.value;
+      if (this._invalid === el.dataset.field && el.value) {
+        this._invalid = '';
+        this._render();
+      }
       // Counted by a sensor or not: the counter field comes or goes.
       if (el.dataset.field === 'unit') this._render();
       return;
@@ -215,7 +225,7 @@ export class MaintenancePanel extends HTMLElement {
     var d = item.days_left;
     var when = d == null ? '' : d < 0 ? mtpFill(t.overdue_days, { n: -d }) : d === 0 ? t.due_today : d < 60 ? mtpFill(t.in_days, { n: d }) : mtpFill(t.in_months, { n: Math.round(d / 30) });
     if (item.state) return item.state === 'problem' ? t.attention : '';
-    if (item.kind === 'task') return mtTaskDetail(item, t, when);
+    if (item.kind === 'task') return mtTaskDetail(item, t, when, this._hass?.locale?.language || this._hass?.language);
     var left = item.percent != null ? mtpFill(t.left_pct, { p: item.percent }) : '';
     var pace = d != null ? mtpFill(t.left_days, { n: d }) : item.hours != null ? mtpFill(t.left_hours, { n: item.hours }) : '';
     return item.value <= 0 ? t.empty : [left, pace].filter(Boolean).join(' · ');
@@ -368,10 +378,10 @@ export class MaintenancePanel extends HTMLElement {
     var opt = (value, text, current) => `<option value="${value}"${String(value) === String(current) ? ' selected' : ''}>${mtpEsc(text)}</option>`;
     return `<section class="card form editor" data-key="editor-${mtpEsc(f.id || 'new')}"><h2>${mtpEsc(f.id ? t.edit : t.add_task)}</h2>
       <div class="grid4">
-        <label class="field wide"><span>${mtpEsc(t.f_name)}</span><input type="text" maxlength="80" data-field="name" value="${mtpEsc(f.name)}"></label>
+        <label class="field wide${this._invalid === 'name' ? ' invalid' : ''}"><span>${mtpEsc(t.f_name)}</span><input type="text" maxlength="80" data-field="name" value="${mtpEsc(f.name)}"></label>
         <label class="field"><span>${mtpEsc(t.f_every)}</span><input type="number" min="${counted ? '0.1' : '1'}" max="${counted ? '1000000' : '999'}" step="${counted ? 'any' : '1'}" data-field="every" value="${mtpEsc(f.every)}"></label>
         <label class="field"><span>${mtpEsc(t.f_unit)}</span><select data-field="unit">${['days', 'weeks', 'months', 'usage'].map((u) => opt(u, t[`u_${u}`], f.unit)).join('')}</select></label>
-        ${counted ? `<label class="field wide"><span>${mtpEsc(t.f_source)}</span><select data-field="source">${counters.length ? `<option value=""></option>${counters.map((c) => opt(c.entity_id, `${c.name}${c.unit ? ` (${c.unit})` : ''}`, f.source)).join('')}` : `<option value="">${mtpEsc(t.no_counter)}</option>`}</select></label>` : ''}
+        ${counted ? `<label class="field span2${this._invalid === 'source' ? ' invalid' : ''}"><span>${mtpEsc(t.f_source)}</span><select data-field="source">${counters.length ? `<option value=""></option>${counters.map((c) => opt(c.entity_id, `${c.name}${c.unit ? ` (${c.unit})` : ''}`, f.source)).join('')}` : `<option value="">${mtpEsc(t.no_counter)}</option>`}</select></label>` : ''}
         <label class="field"><span>${mtpEsc(t.f_repeat)}</span><select data-field="repeat">${['after_done', 'every'].map((r) => opt(r, t[`r_${r}`], f.repeat || 'after_done')).join('')}</select></label>
         <label class="field"><span>${mtpEsc(t.f_category)}</span><select data-field="category">${MTP_CATEGORIES.map((k) => opt(k, t[`cat_${k}`], f.category)).join('')}</select></label>
         <label class="field"><span>${mtpEsc(t.f_last)}</span><input type="date" data-field="last_done" value="${mtpEsc(f.last_done || '')}"></label>
@@ -546,6 +556,7 @@ export class MaintenancePanel extends HTMLElement {
       .card { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
       .cols { display: flex; flex-wrap: wrap; gap: 20px; } .col { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
       .form { gap: 14px; } .grid4 { display: grid; grid-template-columns: 2fr repeat(5, minmax(0, 1fr)); gap: 12px; }
+      .field.span2 { grid-column: span 2; } .field.invalid input, .field.invalid select { border-color: var(--error-color, #db4437); }
       @media (max-width: 860px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .field.wide { grid-column: 1 / -1; } }
       .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); }
       .field input, .field select { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; color: var(--primary-text-color);
