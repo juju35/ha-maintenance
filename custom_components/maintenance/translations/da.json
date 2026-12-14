@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Fulgt"
+      },
+      "task_next_due": {
+        "name": "Næste gang"
+      },
+      "task_remaining": {
+        "name": "Tilbage"
       }
     },
     "calendar": {
       "due": {
         "name": "Forfaldsdatoer"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "Forfalden"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Udført"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Element",
           "description": "Et forbrugsstofs sensor (sensor.…) eller en opgave (task:…), som i panelet."
+        },
+        "date": {
+          "name": "Udført den",
+          "description": "En tidligere dag, hvor det blev gjort uden at trykke Udført. I dag, hvis tom."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Enhed",
-          "description": "Dage, uger eller måneder."
+          "description": "Dage, uger, måneder eller en tæller."
+        },
+        "repeat": {
+          "name": "Gentagelse",
+          "description": "Efter udført: næste gang ét interval efter. Fast rytme: gjort for sent, bliver næste gang, hvor den ville have været."
+        },
+        "source": {
+          "name": "Tæller",
+          "description": "Med enheden Tæller: en sensor, der tæller op (driftstimer, kørte km, cyklusser); intervallet i dens enhed."
         },
         "last_done": {
           "name": "Sidst udført",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Dage",
         "weeks": "Uger",
-        "months": "Måneder"
+        "months": "Måneder",
+        "usage": "Tæller"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "For alle",
         "non_admin": "For ikke-administratorer"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "Efter udført",
+        "every": "Fast rytme"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Ukendt element: {item}."
+    },
+    "future_date": {
+      "message": "Den dag er ikke kommet endnu: vælg i dag eller en tidligere dag."
     }
   }
 }

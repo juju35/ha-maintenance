@@ -30,6 +30,10 @@ Its sensor is unavailable (the device is off or unreachable). It stays listed bu
 
 Only devices with a reset button entity (Roborock, Xiaomi…) can be reset; for the others, reset the counter in the device's own app. The date in Maintenance starts again either way.
 
+## My counter isn't offered for a task
+
+The **Counter** list holds the sensors that count up: a total (state class *total* or *total increasing*), a distance or a duration, with a number for a state. A sensor that is unavailable right now isn't offered; a task counted by a sensor that goes unavailable is greyed out until it comes back.
+
 ## Something else
 
 Open an [issue](https://github.com/juju35/ha-maintenance/issues) with what you see; a screenshot of the panel helps.

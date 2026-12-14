@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Acompanhados"
+      },
+      "task_next_due": {
+        "name": "Próximo prazo"
+      },
+      "task_remaining": {
+        "name": "Restante"
       }
     },
     "calendar": {
       "due": {
         "name": "Prazos"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "Por fazer"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Feito"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Item",
           "description": "O sensor de um consumível (sensor.…) ou uma tarefa (task:…), como no painel."
+        },
+        "date": {
+          "name": "Feito em",
+          "description": "Um dia passado, quando foi feito sem carregar em Feito. Hoje se vazio."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Unidade",
-          "description": "Dias, semanas ou meses."
+          "description": "Dias, semanas, meses ou um contador."
+        },
+        "repeat": {
+          "name": "Repetição",
+          "description": "Depois de feito: a próxima vez um intervalo depois. Ritmo fixo: feito com atraso, a próxima vez fica onde estaria."
+        },
+        "source": {
+          "name": "Contador",
+          "description": "Com a unidade Contador: um sensor que conta para cima (horas de funcionamento, km percorridos, ciclos); o intervalo na sua unidade."
         },
         "last_done": {
           "name": "Última vez",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Dias",
         "weeks": "Semanas",
-        "months": "Meses"
+        "months": "Meses",
+        "usage": "Contador"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "Para todos",
         "non_admin": "Para não administradores"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "Depois de feito",
+        "every": "Ritmo fixo"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Item desconhecido: {item}."
+    },
+    "future_date": {
+      "message": "Esse dia ainda não chegou: escolha hoje ou um dia passado."
     }
   }
 }

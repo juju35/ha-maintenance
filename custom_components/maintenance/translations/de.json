@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Verfolgt"
+      },
+      "task_next_due": {
+        "name": "Nächste Fälligkeit"
+      },
+      "task_remaining": {
+        "name": "Verbleibend"
       }
     },
     "calendar": {
       "due": {
         "name": "Fälligkeiten"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "Fällig"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Erledigt"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Element",
           "description": "Der Sensor eines Verbrauchsmaterials (sensor.…) oder eine Aufgabe (task:…), wie im Panel."
+        },
+        "date": {
+          "name": "Erledigt am",
+          "description": "Ein vergangener Tag, an dem es erledigt, aber nicht bestätigt wurde. Heute, wenn leer."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Einheit",
-          "description": "Tage, Wochen oder Monate."
+          "description": "Tage, Wochen, Monate oder ein Zähler."
+        },
+        "repeat": {
+          "name": "Wiederholung",
+          "description": "Nach Erledigung: das nächste Mal ein Intervall danach. Fester Rhythmus: verspätet erledigt, bleibt das nächste Mal, wo es gewesen wäre."
+        },
+        "source": {
+          "name": "Zähler",
+          "description": "Mit der Einheit Zähler: ein aufwärts zählender Sensor (Betriebsstunden, gefahrene km, Zyklen); das Intervall in seiner Einheit."
         },
         "last_done": {
           "name": "Zuletzt erledigt",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Tage",
         "weeks": "Wochen",
-        "months": "Monate"
+        "months": "Monate",
+        "usage": "Zähler"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "Für alle",
         "non_admin": "Für Nicht-Admins"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "Nach Erledigung",
+        "every": "Fester Rhythmus"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Unbekanntes Element: {item}."
+    },
+    "future_date": {
+      "message": "Dieser Tag ist noch nicht gekommen: heute oder einen vergangenen Tag wählen."
     }
   }
 }

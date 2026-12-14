@@ -14,6 +14,9 @@ subtitle: The words of this guide and of the panel, in plain language.
 |---|---|---|
 | **Consumable** | A part of a device that wears out, read from its sensor | The vacuum's filter, the printer's ink |
 | **Task** | A chore you add, every N days, weeks or months | Descale the water heater every 12 months |
+| **Counter** | A sensor that counts up, for a task that follows use rather than the calendar | The car's mileage, a pump's hours |
+| **Steady rhythm** | Done late, the next time keeps its date | Bins every Tuesday |
+| **Never done** | A task with no last done date: due right away | A chore you have just thought of |
 | **Overdue** | Past its due date, or empty | The smoke detector test, 3 days late |
 | **Soon** | Due within 14 days, or a consumable at 15 % or less | A filter at 12 % |
 | **Up to date** | Nothing to do yet | A brush at 80 % |

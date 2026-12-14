@@ -2,7 +2,7 @@
 title: Tasks
 order: 4
 icon: mdiCalendarCheck
-subtitle: Your own recurring chores, every N days, weeks or months.
+subtitle: Your own recurring chores, every N days, weeks or months, or every so many hours, km or cycles of a counter.
 ---
 
 > [!SUMMARY]
@@ -15,13 +15,25 @@ subtitle: Your own recurring chores, every N days, weeks or months.
 | Field | What it's for |
 |---|---|
 | **Name** | What to do: *Descale the water heater* |
-| **Every** + **Unit** | How often: 12 months, 2 weeks, 90 days… |
+| **Every** + **Unit** | How often: 12 months, 2 weeks, 90 days… or, with the unit **counter**, 15,000 km, 500 h… |
+| **Counter** | With the unit counter: the sensor that counts (mileage, hours run, cycles) |
+| **Repeat** | **After done** (the next time counts from when you did it) or **Steady rhythm** (done late, the next time keeps its date) |
 | **Category** | Home, Safety, Garden, Vehicle, Other… |
-| **Last done** | When you last did it (today when left empty) |
+| **Last done** | When you last did it (today by default); empty: never done, due right away |
 | Icon | The icon in the list |
 
 > [!EXAMPLE]
 > *Test the smoke detectors*, every **6 months**, category **Safety**, last done on 1 June: it's due on 1 December, shown as **soon** from 17 November, and **overdue** from 2 December.
+
+## Count with a sensor
+
+Some chores follow how much a device was used, not the calendar: the car's oil every 15,000 km, the heat pump's filter every 500 hours. Pick the unit **counter** and the sensor that counts up; the interval is in that sensor's unit.
+
+> [!EXAMPLE]
+> *Oil change*, every **15,000** with the counter **Car mileage** (km), done at 10,000 km: it shows **4,200 km left** at 20,800 km, and once Maintenance has seen a few days of driving, **≈ 61 days** at your pace (that date also goes in the calendar). It's **soon** at 15 % left or within 14 days, **overdue** at 25,000 km.
+
+> [!NOTE]
+> The counters offered are the sensors that count up (a total, a distance, a duration). If the counter changes unit (km to miles), it is converted.
 
 ## Ideas of tasks
 
@@ -33,11 +45,20 @@ subtitle: Your own recurring chores, every N days, weeks or months.
 | Bleed the radiators | 12 months |
 | Boiler service | 12 months |
 | Check the tyre pressure | 1 month |
+| Change the car's oil | 15,000 km (counter) |
+| Clean the heat pump filter | 500 h (counter) |
 | Clean the fridge | 3 months |
 
 ## When it's due
 
 A task is due its interval after the last time it was done: **soon** within 14 days of that date, **overdue** past it. Tap **Done** and it starts again from today.
+
+With **Steady rhythm**, a task done late keeps its rhythm: bins out every Tuesday, put out on Wednesday, are due again the next Tuesday. Rounds missed altogether are skipped, not piled up.
+
+> [!EXAMPLE]
+> *Water the plants*, every **1 week**, steady rhythm, due on Monday 7: done on Wednesday 9, it's due again on Monday 14 (after done, it would be Wednesday 16).
+
+Forgot to tap **Done**? **Edit** the task and set **Last done** to the day you did it, or call `maintenance.done` with a `date`: it counts from that day.
 
 ## Edit or remove
 
@@ -50,9 +71,32 @@ action: maintenance.add_task
 data:
   name: Descale the water heater
   every: 12
-  unit: months          # days, weeks or months
+  unit: months          # days, weeks, months or usage (with source)
+  repeat: after_done    # or every (steady rhythm)
   last_done: "2026-05-01"   # today when left out
   category: home
 ```
 
-`maintenance.done` marks an item done and `maintenance.remove_task` removes a task. Each Done fires a `maintenance_done` event.
+```yaml
+action: maintenance.add_task
+data:
+  name: Oil change
+  every: 15000
+  unit: usage
+  source: sensor.car_mileage
+  category: vehicle
+```
+
+`maintenance.done` marks an item done (`date`: a day gone by) and `maintenance.remove_task` removes a task. Each Done fires a `maintenance_done` event, and an item that becomes due soon or overdue fires `maintenance_due`.
+
+## Each task's own entities
+
+Each task gets its own device, named after it, with:
+
+- **Due** (binary sensor) — on while the task is overdue
+- **Next due** (date sensor) — the day it's due (a counted task: the day it should be, at your pace)
+- **Remaining** (sensor, counted tasks) — what is left to count, in the counter's unit
+- **Done** (button) — the same as tapping Done
+
+> [!EXAMPLE]
+> Flash the hall light when the bins are due: trigger on `binary_sensor.bins_due` turning on. Or put the **Done** button on a dashboard by the door.

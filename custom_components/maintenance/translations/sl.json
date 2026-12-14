@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Spremljano"
+      },
+      "task_next_due": {
+        "name": "Naslednji rok"
+      },
+      "task_remaining": {
+        "name": "Preostane"
       }
     },
     "calendar": {
       "due": {
         "name": "Roki"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "Za opraviti"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Opravljeno"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Element",
           "description": "Senzor potrošnega materiala (sensor.…) ali opravilo (task:…), kot v plošči."
+        },
+        "date": {
+          "name": "Opravljeno dne",
+          "description": "Pretekli dan, ko je bilo opravljeno brez pritiska na Opravljeno. Danes, če je prazno."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Enota",
-          "description": "Dnevi, tedni ali meseci."
+          "description": "Dnevi, tedni, meseci ali števec."
+        },
+        "repeat": {
+          "name": "Ponavljanje",
+          "description": "Po opravljenem: naslednjič en interval pozneje. Stalni ritem: opravljeno pozno, naslednjič ostane, kjer bi bil."
+        },
+        "source": {
+          "name": "Števec",
+          "description": "Z enoto Števec: senzor, ki šteje navzgor (obratovalne ure, prevoženi km, cikli); interval v njegovi enoti."
         },
         "last_done": {
           "name": "Nazadnje opravljeno",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Dnevi",
         "weeks": "Tedni",
-        "months": "Meseci"
+        "months": "Meseci",
+        "usage": "Števec"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "Za vse",
         "non_admin": "Za neskrbnike"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "Po opravljenem",
+        "every": "Stalni ritem"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Neznan element: {item}."
+    },
+    "future_date": {
+      "message": "Ta dan še ni prišel: izberite danes ali pretekli dan."
     }
   }
 }

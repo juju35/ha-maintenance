@@ -14,6 +14,7 @@ Manual tasks repeat every N days, weeks or months from the last time they were d
 from __future__ import annotations
 
 import logging
+import math
 import re
 import unicodedata
 import uuid
@@ -22,6 +23,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 import voluptuous as vol
+from homeassistant.components.sensor import UNIT_CONVERTERS
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, UnitOfTime
 from homeassistant.core import CALLBACK_TYPE, CoreState, Event, HomeAssistant, callback
@@ -47,18 +49,22 @@ from .const import (
     DEFAULT_SOON_PERCENT,
     DOMAIN,
     EVENT_DONE,
+    EVENT_DUE,
     KIND_CONSUMABLE,
     KIND_TASK,
     MAX_HISTORY,
     MAX_SAMPLES,
     MIN_SAMPLE_DAYS,
     PANEL_URL,
+    REPEAT_AFTER_DONE,
+    REPEAT_EVERY,
     STATUS_OK,
     STATUS_OVERDUE,
     STATUS_SOON,
     STATUS_UNAVAILABLE,
     STATUSES,
     STORAGE_VERSION,
+    UNIT_USAGE,
 )
 from .strings import text
 
@@ -71,6 +77,9 @@ CONSUMABLES: tuple[tuple[str, str, str, float | None], ...] = (
     ("main_brush", "vacuum", "mdi:brush", 300),
     ("side_brush", "vacuum", "mdi:brush-variant", 200),
     ("brush", "vacuum", "mdi:brush", 300),
+    # Dutch and German (accents dropped: Bürste is burste).
+    ("borstel", "vacuum", "mdi:brush", 300),
+    ("burste", "vacuum", "mdi:brush", 300),
     ("mop", "vacuum", "mdi:water", 180),
     ("dust_bag", "vacuum", "mdi:delete-variant", None),
     ("sensor_dirty", "vacuum", "mdi:eye-outline", 30),
@@ -96,7 +105,31 @@ STATUS_CONSUMABLES: tuple[tuple[str, str], ...] = (
     ("water_shortage", "mdi:water-alert"),
     ("dust_bin", "mdi:delete-variant"),
     ("dust_bag", "mdi:delete-variant"),
+    # A device that says itself it wants seeing to (a cooker hood, a coffee machine, a boiler…): on means due.
+    ("maintenance", "mdi:wrench-clock"),
+    ("wartung", "mdi:wrench-clock"),
+    ("onderhoud", "mdi:wrench-clock"),
+    ("entretien", "mdi:wrench-clock"),
+    ("descale", "mdi:kettle-alert-outline"),
+    ("descaling", "mdi:kettle-alert-outline"),
+    ("decalcification", "mdi:kettle-alert-outline"),
+    ("entkalken", "mdi:kettle-alert-outline"),
+    ("ontkalken", "mdi:kettle-alert-outline"),
+    ("detartrage", "mdi:kettle-alert-outline"),
+    ("filter", "mdi:air-filter"),
+    ("filters", "mdi:air-filter"),
+    ("filtre", "mdi:air-filter"),
 )
+# The status words above that are too common alone (a pool's filter pump running is not a filter to change): with no
+# problem device class, the name also has to say that something is needed.
+_GENERIC_STATUS = {"filter", "filters", "filtre", "maintenance", "wartung", "onderhoud", "entretien"}
+_NEEDED = (
+    "needed", "required", "due", "replace", "replacement", "change", "clean", "dirty", "alert", "warning", "reminder",
+    "nodig",
+    "erforderlich", "faellig", "fallig", "necessaire", "requis", "remplacer",
+)  # fmt: skip
+# A duration that counts up (time used, run time) is not a time left.
+_COUNTS_UP = ("used", "runtime", "run_time", "elapsed", "total", "working")
 # Sensors the words alone get wrong, known by their integration and translation key: what they are, their category,
 # their icon and whether they count wear up (0 % on a new part, 100 % when it is due) rather than what is left.
 KNOWN_CONSUMABLES: dict[tuple[str, str], tuple[str, str, str, bool]] = {
@@ -105,7 +138,11 @@ KNOWN_CONSUMABLES: dict[tuple[str, str], tuple[str, str, str, bool]] = {
     # Philips Shaver: counts down, no consumable word in it.
     ("philips_shaver", "head_remaining"): ("shaver_head", "home", "mdi:razor-double-edge", False),
 }
-_LEFT = ("left", "remaining", "life", "lifespan", "level", "time", "usage", "consumable")
+_LEFT = (
+    "left", "remaining", "life", "lifespan", "level", "time", "usage", "consumable",
+    # Dutch, German and French, when no translation key says it in English.
+    "resterend", "resterende", "levensduur", "verbleibend", "restzeit", "lebensdauer", "restant", "restante",
+)  # fmt: skip
 _NEVER = (
     "battery", "signal", "humidity", "temperature", "rssi", "pm2", "pm10", "voc", "co2", "water_level", "moisture",
     "illuminance", "noise", "drying", "attached",
@@ -148,6 +185,51 @@ def add_interval(start: date, every: int, unit: str) -> date:
     return date(year, month, min(start.day, 28))
 
 
+def task_device_id(entry_id: str, task_id: str) -> str:
+    """The identifier of a task's own device (its due, next due, remaining and done entities)."""
+    return f"{entry_id}_task_{task_id}"
+
+
+def task_due(task: dict[str, Any]) -> date | None:
+    """A task on the calendar: the day it is due again; None if it was never done (due right away)."""
+    if not task.get("last_done"):
+        return None
+    if task.get("due"):
+        return date.fromisoformat(task["due"])
+    return add_interval(date.fromisoformat(task["last_done"]), int(task["every"]), task["unit"])
+
+
+def next_round(due: date, every: int, unit: str, day: date) -> date:
+    """The next due date of a task on a steady rhythm, done on ``day`` for the round due on ``due``.
+
+    Done far ahead of a round (before the one before it was due), that round stays. Otherwise the next round, and
+    rounds missed altogether are skipped, not piled up. Counted from ``due`` each time, so the 31st stays the 31st.
+    """
+    if day < add_interval(due, -every, unit):
+        return due
+    rounds = 1
+    while add_interval(due, rounds * every, unit) <= day:
+        rounds += 1
+    return add_interval(due, rounds * every, unit)
+
+
+def _reached(position: float, target: float) -> bool:
+    """Whether a counter at ``position`` reached ``target`` (rounded: 0.1 + 0.2 reaches 0.3)."""
+    return round(position - target, 6) >= 0
+
+
+def next_reading(due: float, every: float, reading: float) -> float:
+    """The next due reading of a counted task on a steady rhythm, done at ``reading`` for the round due at ``due``."""
+    if not _reached(reading, due - every):
+        return due
+    rounds = max(1, math.floor((reading - due) / every) + 1)
+    while _reached(reading, due + rounds * every):
+        rounds += 1
+    while rounds > 1 and not _reached(reading, due + (rounds - 1) * every):
+        rounds -= 1
+    return round(due + rounds * every, 6)
+
+
 def _words(*parts: str | None) -> str:
     """The words of every part (accents dropped: « latérale » is latérale, not lat_rale) between underscores."""
     plain = (unicodedata.normalize("NFKD", p).encode("ascii", "ignore").decode() for p in parts if p)
@@ -183,6 +265,8 @@ class MaintenanceTracker:
         self._unsubs: list[Callable[[], None]] = []
         self._unsub_states: Callable[[], None] | None = None
         self._unsub_started: Callable[[], None] | None = None
+        # Each item's last status, to fire an event when one becomes due (None until the first look: no event at start).
+        self._statuses: dict[str, str] | None = None
 
     # ── Life cycle ──────────────────────────────────────────────────────────
 
@@ -191,8 +275,7 @@ class MaintenanceTracker:
         if stored:
             for key in self._data:
                 self._data[key] = stored.get(key, self._data[key])
-        self._unsubs.append(async_track_time_interval(self.hass, self._async_hourly, timedelta(hours=1)))
-        self._schedule_reminder()
+        self._start_timers()
         if self.hass.state is CoreState.running:
             self.async_discover()
         else:
@@ -219,19 +302,27 @@ class MaintenanceTracker:
             self._unsub_states = None
         await self._store.async_save(self._data)
 
-    def _schedule_reminder(self) -> None:
+    def _start_timers(self) -> None:
+        """Every hour a new look for consumables, at midnight the new day's statuses, and the daily reminder."""
         when = parse_time(self.options.get(CONF_REMINDER_TIME), DEFAULT_REMINDER_TIME)
-        self._unsubs.append(
-            async_track_time_change(self.hass, self._async_remind, hour=when.hour, minute=when.minute, second=0)
-        )
+        self._unsubs = [
+            async_track_time_interval(self.hass, self._async_hourly, timedelta(hours=1)),
+            async_track_time_change(self.hass, self._async_midnight, hour=0, minute=0, second=1),
+            async_track_time_change(self.hass, self._async_remind, hour=when.hour, minute=when.minute, second=0),
+        ]
+
+    @callback
+    def _async_midnight(self, _now: datetime) -> None:
+        """A task due today is due from midnight on, not at the next hourly look."""
+        self._sample()
+        self._changed(save=False)
 
     @callback
     def async_options_changed(self) -> None:
         """New options: the reminder time may have moved, ignored sensors changed."""
         for unsub in self._unsubs:
             unsub()
-        self._unsubs = [async_track_time_interval(self.hass, self._async_hourly, timedelta(hours=1))]
-        self._schedule_reminder()
+        self._start_timers()
         self.async_discover()
 
     @property
@@ -254,8 +345,25 @@ class MaintenanceTracker:
     def _changed(self, save: bool = True) -> None:
         if save:
             self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
+        self._fire_due()
         for listener in list(self._listeners):
             listener()
+
+    def _fire_due(self) -> None:
+        """A `maintenance_due` event for each item that became due soon or overdue since the last look."""
+        items = self.items()
+        before, self._statuses = self._statuses, {i["id"]: i["status"] for i in items}
+        if before is None:
+            return
+        for item in items:
+            status, previous = item["status"], before.get(item["id"])
+            # A new item is not one that became due: only a change of status is told.
+            if status in (STATUS_OVERDUE, STATUS_SOON) and previous is not None and status != previous:
+                self.hass.bus.async_fire(
+                    EVENT_DUE,
+                    {"item": item["id"], "name": item["name"], "kind": item["kind"], "status": status,
+                     "previous": previous, "due": item.get("due")},
+                )  # fmt: skip
 
     # ── Consumables ─────────────────────────────────────────────────────────
 
@@ -274,7 +382,11 @@ class MaintenanceTracker:
         self._sample()
         if self._unsub_states:
             self._unsub_states()
-        self._unsub_states = async_track_state_change_event(self.hass, list(found), self._async_state_changed)
+        # The counters of the counted tasks too: their remaining moves with them.
+        sources = {t["source"] for t in self.tasks if t.get("unit") == UNIT_USAGE and t.get("source")}
+        self._unsub_states = async_track_state_change_event(
+            self.hass, sorted(set(found) | sources), self._async_state_changed
+        )
         self._changed(save=False)
 
     def _consumable(self, state, entities: er.EntityRegistry, devices: dr.DeviceRegistry) -> dict[str, Any] | None:
@@ -307,7 +419,11 @@ class MaintenanceTracker:
             if not (strong or left):
                 return None
         elif unit in _TIME_UNITS:
-            if not left:
+            # A duration about a consumable counts down to it, unless its name says it counts up.
+            duration = state.attributes.get("device_class") == "duration" and not any(
+                f"_{w}" in words for w in _COUNTS_UP
+            )
+            if not (left or duration):
                 return None
         else:
             return None
@@ -349,6 +465,9 @@ class MaintenanceTracker:
         if match is None:
             return None
         key, icon = match
+        generic = key in _GENERIC_STATUS and state.attributes.get("device_class") != "problem"
+        if generic and not any(f"_{w}_" in words for w in _NEEDED):
+            return None
         device = devices.async_get(entry.device_id)
         return {
             "key": key,
@@ -431,23 +550,44 @@ class MaintenanceTracker:
             series.append([today, value])
             del series[:-MAX_SAMPLES]
             changed = True
-        for entity_id in [e for e in samples if e not in self._found]:
+        tasks = {f"task:{t['id']}": t for t in self.tasks if t.get("unit") == UNIT_USAGE}
+        for key, task in tasks.items():
+            changed |= self._adopt_reading(task)
+            reading = self._reading(task)
+            if reading is None:
+                continue
+            series = samples.setdefault(key, [])
+            if series and reading < series[-1][1] - 0.5:
+                series.clear()  # The counter went back (reset, replaced): start again.
+            if series and series[-1][0] == today:
+                if series[-1][1] != reading:
+                    series[-1][1] = reading
+                    changed = True
+                continue
+            series.append([today, reading])
+            del series[:-MAX_SAMPLES]
+            changed = True
+        for entity_id in [e for e in samples if e not in self._found and e not in tasks]:
             del samples[entity_id]
             changed = True
         if changed:
             self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
 
-    def _days_left(self, entity_id: str, value: float) -> int | None:
-        """Days until it runs out at the pace of the samples; None until there are enough."""
-        series = self._data["samples"].get(entity_id) or []
+    def _pace(self, key: str) -> float | None:
+        """How much the samples moved a day (down for a consumable, up for a counter); None until enough days."""
+        series = self._data["samples"].get(key) or []
         if len(series) < 2:
             return None
         first, last = series[0], series[-1]
         days = (date.fromisoformat(last[0]) - date.fromisoformat(first[0])).days
-        used = first[1] - last[1]
-        if days < MIN_SAMPLE_DAYS or used <= 0:
+        return (last[1] - first[1]) / days if days >= MIN_SAMPLE_DAYS else None
+
+    def _days_left(self, entity_id: str, value: float) -> int | None:
+        """Days until it runs out at the pace of the samples; None until there are enough."""
+        pace = self._pace(entity_id)
+        if pace is None or pace >= 0:
             return None
-        return max(0, round(value / (used / days)))
+        return max(0, round(value / -pace))
 
     @callback
     def _async_state_changed(self, _event: Event) -> None:
@@ -463,25 +603,126 @@ class MaintenanceTracker:
         return self._data["tasks"]
 
     def save_task(self, fields: dict[str, Any]) -> dict[str, Any]:
-        """Create a task, or change one (fields with its id)."""
+        """Create a task, or change one (fields with its id).
+
+        ``last_done`` None (given, not left out) is a task never done: due right away. A change of the interval,
+        the last time it was done or the counter counts again from the last time it was done.
+        """
         task = next((t for t in self.tasks if t["id"] == fields.get("id")), None)
         if task is None:
             task = {"id": uuid.uuid4().hex[:10], "last_done": dt_util.now().date().isoformat()}
             self.tasks.append(task)
-        for key in ("name", "every", "unit", "category", "icon", "last_done"):
+        before = {k: task.get(k) for k in ("every", "unit", "last_done", "repeat", "source")}
+        for key in ("name", "every", "unit", "category", "icon", "repeat", "source"):
             if fields.get(key) is not None:
-                task[key] = str(fields[key]) if key == "last_done" else fields[key]
+                task[key] = fields[key]
+        if "last_done" in fields:
+            task["last_done"] = str(fields["last_done"]) if fields["last_done"] else None
         task.setdefault("category", "home")
         task.setdefault("icon", "mdi:wrench")
+        task.setdefault("repeat", REPEAT_AFTER_DONE)
+        if task.get("unit") == UNIT_USAGE:
+            task["every"] = float(task["every"]) if float(task["every"]) % 1 else int(task["every"])
+        else:
+            task["every"] = int(task["every"])
+            for key in ("source", "counter_unit", "done_reading", "due_reading"):
+                task.pop(key, None)
+        after = {k: task.get(k) for k in before}
+        if after != before:
+            self._recount(task, source_changed=after["source"] != before["source"] or after["unit"] != before["unit"])
+        self._rename_device(task)
         self._changed()
+        self.async_discover()
         return task
+
+    def _recount(self, task: dict[str, Any], source_changed: bool) -> None:
+        """Work out the next due again, from the last time it was done, with the task as it is now."""
+        task.pop("due", None)
+        if task.get("unit") != UNIT_USAGE:
+            if task.get("last_done"):
+                task["due"] = add_interval(date.fromisoformat(task["last_done"]), int(task["every"]), task["unit"])
+                task["due"] = task["due"].isoformat()
+            return
+        if source_changed:
+            # Another counter: what the old one read means nothing to it. Counted from its reading now.
+            task.pop("counter_unit", None)
+            task["done_reading"] = self._reading(task) if task.get("last_done") else None
+        if task.get("done_reading") is not None:
+            task["due_reading"] = round(task["done_reading"] + task["every"], 6)
+        else:
+            task.pop("due_reading", None)
+
+    def _rename_device(self, task: dict[str, Any]) -> None:
+        devices = dr.async_get(self.hass)
+        device = devices.async_get_device(identifiers={(DOMAIN, task_device_id(self.entry.entry_id, task["id"]))})
+        if device is not None and device.name != task["name"]:
+            devices.async_update_device(device.id, name=task["name"])
 
     def remove_task(self, task_id: str) -> bool:
         before = len(self.tasks)
         self._data["tasks"] = [t for t in self.tasks if t["id"] != task_id]
         self._data["notified"].pop(f"task:{task_id}", None)
+        self._data["samples"].pop(f"task:{task_id}", None)
+        devices = dr.async_get(self.hass)
+        device = devices.async_get_device(identifiers={(DOMAIN, task_device_id(self.entry.entry_id, task_id))})
+        if device is not None:
+            # Its entities (due, next due, remaining, done) go with it.
+            devices.async_update_device(device.id, remove_config_entry_id=self.entry.entry_id)
         self._changed()
         return len(self.tasks) < before
+
+    def task(self, task_id: str) -> dict[str, Any] | None:
+        return next((t for t in self.tasks if t["id"] == task_id), None)
+
+    # ── Counted tasks ───────────────────────────────────────────────────────
+
+    def _reading(self, task: dict[str, Any]) -> float | None:
+        """What a counted task's counter reads now, in the unit the task counts in (converted when it changed)."""
+        state = self.hass.states.get(task.get("source") or "")
+        if state is None:
+            return None
+        try:
+            value = float(state.state)
+        except ValueError:
+            return None
+        if not math.isfinite(value):
+            return None
+        unit, wanted = state.attributes.get("unit_of_measurement"), task.get("counter_unit")
+        if wanted is None or unit == wanted:
+            return value
+        converter = UNIT_CONVERTERS.get(state.attributes.get("device_class"))
+        if converter is None or unit not in converter.VALID_UNITS or wanted not in converter.VALID_UNITS:
+            return None
+        return converter.convert(value, unit, wanted)
+
+    def _adopt_reading(self, task: dict[str, Any]) -> bool:
+        """Keep the counter's unit at its first reading, and count from the first reading a task done got."""
+        state = self.hass.states.get(task.get("source") or "")
+        changed = False
+        unit = state.attributes.get("unit_of_measurement") if state is not None else None
+        if task.get("counter_unit") is None and unit and self._reading(task) is not None:
+            task["counter_unit"] = unit
+            changed = True
+        if task.get("last_done") and task.get("done_reading") is None and (reading := self._reading(task)) is not None:
+            task["done_reading"] = reading
+            task["due_reading"] = round(reading + task["every"], 6)
+            changed = True
+        return changed
+
+    def counters(self) -> list[dict[str, Any]]:
+        """The sensors a task can count with: those that count up (hours run, km driven, cycles…), for the panel."""
+        out = []
+        for state in self.hass.states.async_all("sensor"):
+            counts_up = state.attributes.get("state_class") in ("total", "total_increasing")
+            if not (counts_up or state.attributes.get("device_class") in ("distance", "duration")):
+                continue
+            try:
+                float(state.state)
+            except ValueError:
+                continue
+            out.append({"entity_id": state.entity_id, "name": state.name,
+                        "unit": state.attributes.get("unit_of_measurement")})  # fmt: skip
+        return sorted(out, key=lambda c: c["name"].lower())
 
     # ── Items ───────────────────────────────────────────────────────────────
 
@@ -498,28 +739,71 @@ class MaintenanceTracker:
         rank = {s: i for i, s in enumerate((*STATUSES, STATUS_UNAVAILABLE))}
         return sorted(out, key=lambda i: (rank[i["status"]], i["days_left"] if i["days_left"] is not None else 10**6))
 
+    def item(self, item_id: str) -> dict[str, Any] | None:
+        """One item (a task's entities ask for theirs at each change)."""
+        if item_id.startswith("task:"):
+            task = self.task(item_id.removeprefix("task:"))
+            return self._task_item(task, dt_util.now().date()) if task else None
+        return next((i for i in self.items(include_ignored=True) if i["id"] == item_id), None)
+
     def _task_item(self, task: dict[str, Any], today: date) -> dict[str, Any]:
-        last = date.fromisoformat(task["last_done"])
-        due = add_interval(last, int(task["every"]), task["unit"])
-        days = (due - today).days
-        status = STATUS_OVERDUE if days < 0 else STATUS_SOON if days <= self.soon_days else STATUS_OK
-        return {
+        item = {
             "id": f"task:{task['id']}",
             "kind": KIND_TASK,
             "name": task["name"],
             "category": task.get("category", "home"),
             "icon": task.get("icon", "mdi:wrench"),
             "source": "",
-            "every": int(task["every"]),
+            "every": task["every"],
             "unit": task["unit"],
-            "last_done": task["last_done"],
-            "due": due.isoformat(),
-            "days_left": days,
+            "repeat": task.get("repeat", REPEAT_AFTER_DONE),
+            "last_done": task.get("last_done"),
+            "never": not task.get("last_done"),
             "percent": None,
             "value": None,
-            "status": status,
             "can_reset": False,
         }
+        if task["unit"] == UNIT_USAGE:
+            return item | self._counted(task, today)
+        due = task_due(task) or today
+        days = (due - today).days
+        never = item["never"]
+        status = STATUS_OVERDUE if days < 0 or never else STATUS_SOON if days <= self.soon_days else STATUS_OK
+        return item | {"due": due.isoformat(), "days_left": days, "status": status}
+
+    def _counted(self, task: dict[str, Any], today: date) -> dict[str, Any]:
+        """A task counted by a sensor: what is left to count, and when it should be reached at the current pace."""
+        reading = self._reading(task)
+        out: dict[str, Any] = {"counter": task.get("source"), "counter_unit": task.get("counter_unit"),
+                               "reading": reading, "remaining": None, "due": None, "days_left": None}  # fmt: skip
+        if reading is None:
+            return out | {"status": STATUS_UNAVAILABLE}
+        if not task.get("last_done"):
+            return out | {"status": STATUS_OVERDUE, "due": today.isoformat(), "days_left": 0}
+        due = task.get("due_reading")
+        if due is None:
+            due = round(
+                (task.get("done_reading") if task.get("done_reading") is not None else reading) + task["every"], 6
+            )
+        remaining = round(due - reading, 6)
+        percent = max(0.0, min(100.0, remaining / task["every"] * 100)) if task["every"] else 0.0
+        days = self._days_to(f"task:{task['id']}", remaining)
+        low = percent <= self.soon_percent or (days is not None and days <= self.soon_days)
+        status = STATUS_OVERDUE if remaining <= 0 else STATUS_SOON if low else STATUS_OK
+        return out | {
+            "remaining": int(remaining) if remaining == int(remaining) else remaining,
+            "percent": round(percent),
+            "days_left": days,
+            "due": (today + timedelta(days=days)).isoformat() if days is not None else None,
+            "status": status,
+        }
+
+    def _days_to(self, key: str, remaining: float) -> int | None:
+        """Days until a counter has counted ``remaining`` more, at the pace of its samples; None until enough."""
+        if remaining <= 0:
+            return 0
+        pace = self._pace(key)
+        return math.ceil(remaining / pace) if pace is not None and pace > 0 else None
 
     def _consumable_item(self, entity_id: str, info: dict[str, Any], today: date) -> dict[str, Any] | None:
         if info.get("binary"):
@@ -611,7 +895,7 @@ class MaintenanceTracker:
         """What the card shows (and the sensors' attributes carry)."""
         items = self.items()
         keep = ("id", "kind", "name", "category", "icon", "source", "percent", "hours", "days_left", "due", "status")
-        keep += ("every", "unit", "can_reset", "state")
+        keep += ("every", "unit", "can_reset", "state", "never", "remaining", "counter_unit")
         return {"counts": self.counts(items), "items": [{k: i.get(k) for k in keep} for i in items[:limit]]}
 
     @property
@@ -620,14 +904,20 @@ class MaintenanceTracker:
 
     # ── Done ────────────────────────────────────────────────────────────────
 
-    async def async_done(self, item_id: str, by: str | None = None) -> dict[str, Any]:
-        """A task done today, or a consumable replaced (the device's reset button pressed when it has one)."""
+    async def async_done(self, item_id: str, by: str | None = None, day: date | None = None) -> dict[str, Any]:
+        """A task done, or a consumable replaced (the device's reset button pressed when it has one).
+
+        ``day``: done on a day gone by (forgot to press Done). The task counts from that day, whatever its rhythm.
+        """
         now = dt_util.now()
+        if day is not None and day > now.date():
+            raise ValueError("future")
+        when = now if day is None or day == now.date() else dt_util.start_of_local_day(day)
         if item_id.startswith("task:"):
-            task = next((t for t in self.tasks if f"task:{t['id']}" == item_id), None)
+            task = self.task(item_id.removeprefix("task:"))
             if task is None:
                 raise KeyError(item_id)
-            task["last_done"] = now.date().isoformat()
+            self._task_done(task, when.date(), late=day is not None and day != now.date())
             name, kind = task["name"], KIND_TASK
         else:
             info = self._found.get(item_id)
@@ -639,12 +929,41 @@ class MaintenanceTracker:
             state = self.hass.states.get(item_id)
             name, kind = _SUFFIX.sub("", state.name if state else item_id).strip(), KIND_CONSUMABLE
         self._data["notified"].pop(item_id, None)
-        record = {"time": now.isoformat(), "item": item_id, "name": name, "kind": kind, "by": by}
+        record = {"time": when.isoformat(), "item": item_id, "name": name, "kind": kind, "by": by}
         self.history.insert(0, record)
+        self.history.sort(key=lambda r: r["time"], reverse=True)
         del self.history[MAX_HISTORY:]
         self.hass.bus.async_fire(EVENT_DONE, record)
         self._changed()
         return record
+
+    def _task_done(self, task: dict[str, Any], day: date, late: bool) -> None:
+        """The next due of a task done on ``day``: from that day, or the next round on a steady rhythm."""
+        steady = task.get("repeat") == REPEAT_EVERY and task.get("last_done") and not late
+        # A second press the same day (a counter: at the same reading) changes nothing.
+        again = steady and task.get("last_done") == day.isoformat()
+        if task["unit"] == UNIT_USAGE:
+            self._adopt_reading(task)
+            reading = self._reading(task)
+            due = task.get("due_reading")
+            again = steady and reading is not None and task.get("done_reading") == reading
+            if again:
+                pass
+            elif reading is None:
+                task["done_reading"] = task["due_reading"] = None  # Counted from its next reading.
+            elif steady and due is not None:
+                task["due_reading"] = next_reading(due, task["every"], reading)
+                task["done_reading"] = reading
+            else:
+                task["done_reading"] = reading
+                task["due_reading"] = round(reading + task["every"], 6)
+        elif not again:
+            due = task_due(task)
+            if steady and due is not None:
+                task["due"] = next_round(due, int(task["every"]), task["unit"], day).isoformat()
+            else:
+                task["due"] = add_interval(day, int(task["every"]), task["unit"]).isoformat()
+        task["last_done"] = day.isoformat()
 
     # ── Reminders ───────────────────────────────────────────────────────────
 

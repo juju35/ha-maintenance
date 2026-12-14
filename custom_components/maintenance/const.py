@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "maintenance"
 TITLE: Final = "Maintenance"
-VERSION: Final = "0.7.0"
+VERSION: Final = "0.8.0"
 
 # Status of an item, most urgent first.
 STATUS_OVERDUE: Final = "overdue"
@@ -21,6 +21,17 @@ KIND_CONSUMABLE: Final = "consumable"
 
 CATEGORIES: Final = ("vacuum", "purifier", "printer", "safety", "home", "garden", "vehicle", "other")
 UNITS: Final = ("days", "weeks", "months")
+# A task counted by a sensor that counts up (hours run, km driven, cycles) instead of days on the calendar.
+UNIT_USAGE: Final = "usage"
+TASK_UNITS: Final = (*UNITS, UNIT_USAGE)
+# How the next time is counted: from the day it was done, or on a steady rhythm (done late, the next time stays
+# where it would have been: bins out every Tuesday stays on Tuesday).
+REPEAT_AFTER_DONE: Final = "after_done"
+REPEAT_EVERY: Final = "every"
+REPEATS: Final = (REPEAT_AFTER_DONE, REPEAT_EVERY)
+# The largest interval: days, weeks and months up to 999, a counter up to a million (km, hours, cycles…).
+MAX_EVERY: Final = 999
+MAX_EVERY_USAGE: Final = 1_000_000
 
 # Options (all have a default: nothing to fill in at setup).
 CONF_SOON_DAYS: Final = "soon_days"
@@ -48,8 +59,14 @@ ATTR_UNIT: Final = "unit"
 ATTR_LAST_DONE: Final = "last_done"
 ATTR_CATEGORY: Final = "category"
 ATTR_ICON: Final = "icon"
+ATTR_REPEAT: Final = "repeat"
+ATTR_SOURCE: Final = "source"
+# The day it was done, when not today (forgot to press Done).
+ATTR_DATE: Final = "date"
 
 EVENT_DONE: Final = f"{DOMAIN}_done"
+# An item that became due soon or overdue.
+EVENT_DUE: Final = f"{DOMAIN}_due"
 
 # Not "maintenance": Home Assistant already serves a panel at that path.
 PANEL_URL: Final = "home-maintenance"

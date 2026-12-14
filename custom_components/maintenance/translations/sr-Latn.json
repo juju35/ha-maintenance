@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Praćeno"
+      },
+      "task_next_due": {
+        "name": "Sledeći rok"
+      },
+      "task_remaining": {
+        "name": "Preostalo"
       }
     },
     "calendar": {
       "due": {
         "name": "Rokovi"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "Za uraditi"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Urađeno"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Stavka",
           "description": "Senzor potrošnog materijala (sensor.…) ili zadatak (task:…), kao u panelu."
+        },
+        "date": {
+          "name": "Urađeno dana",
+          "description": "Protekli dan, kada je urađeno bez pritiska na Urađeno. Danas ako je prazno."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Jedinica",
-          "description": "Dani, nedelje ili meseci."
+          "description": "Dani, nedelje, meseci ili brojač."
+        },
+        "repeat": {
+          "name": "Ponavljanje",
+          "description": "Posle urađenog: sledeći put jedan interval kasnije. Stalan ritam: urađeno kasno, sledeći put ostaje gde bi bio."
+        },
+        "source": {
+          "name": "Brojač",
+          "description": "Sa jedinicom Brojač: senzor koji broji naviše (sati rada, pređeni km, ciklusi); interval u njegovoj jedinici."
         },
         "last_done": {
           "name": "Poslednji put",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Dani",
         "weeks": "Nedelje",
-        "months": "Meseci"
+        "months": "Meseci",
+        "usage": "Brojač"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "Za sve",
         "non_admin": "Za korisnike koji nisu administratori"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "Posle urađenog",
+        "every": "Stalan ritam"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Nepoznata stavka: {item}."
+    },
+    "future_date": {
+      "message": "Taj dan još nije došao: izaberite danas ili protekli dan."
     }
   }
 }

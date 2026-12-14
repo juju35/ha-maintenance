@@ -4,6 +4,7 @@ import { MTP_BLANK, MTP_CATEGORIES, MTP_TABS, MTP_TONE, mtpDeviceIcon, mtpEsc, m
 import { maintenancePanelFold } from "./fold.js";
 import { MT_PANEL_I18N } from "./i18n/mt-panel-i18n.js";
 import { mtWorkshopScene } from "../maintenance-card/scene.js";
+import { mtTaskDetail } from "../maintenance-card/task-line.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
 // light theme (deeper soft shadow, rows tinted from the text colour) as in a dark one (cards raised a step with a thin
@@ -145,7 +146,10 @@ export class MaintenancePanel extends HTMLElement {
       this._render();
     } else if (act === 'done') this._ws({ type: 'maintenance/done', item: el.dataset.item }, t.saved);
     else if (act === 'new') {
-      this._form = Object.assign({}, MTP_BLANK);
+      // Last done today by default; cleared, the task was never done and is due right away.
+      var now = new Date();
+      var today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      this._form = Object.assign({}, MTP_BLANK, { last_done: today });
       this._render();
     } else if (act === 'edit') {
       var task = (this._data?.tasks || []).find((x) => `task:${x.id}` === el.dataset.item);
@@ -158,9 +162,12 @@ export class MaintenancePanel extends HTMLElement {
       var form = this._form;
       if (!form?.name?.trim()) return;
       this._form = null;
-      var payload = { name: form.name.trim(), every: Number(form.every) || 1, unit: form.unit, category: form.category };
+      var counted = form.unit === 'usage';
+      if (counted && !form.source) return;
+      var payload = { name: form.name.trim(), every: Number(form.every) || 1, unit: form.unit, category: form.category, repeat: form.repeat || 'after_done' };
+      if (counted) payload.source = form.source;
       if (form.id) payload.id = form.id;
-      if (form.last_done) payload.last_done = form.last_done;
+      payload.last_done = form.last_done || null;
       var icon = String(form.icon || '').trim();
       if (/^[a-z0-9-]+:[a-z0-9-]+$/.test(icon)) payload.icon = icon;
       this._ws({ type: 'maintenance/task', task: payload }, t.saved);
@@ -185,6 +192,8 @@ export class MaintenancePanel extends HTMLElement {
     var el = ev.target;
     if (el?.dataset?.field && this._form) {
       this._form[el.dataset.field] = el.value;
+      // Counted by a sensor or not: the counter field comes or goes.
+      if (el.dataset.field === 'unit') this._render();
       return;
     }
     if (el?.dataset?.track) {
@@ -206,7 +215,7 @@ export class MaintenancePanel extends HTMLElement {
     var d = item.days_left;
     var when = d == null ? '' : d < 0 ? mtpFill(t.overdue_days, { n: -d }) : d === 0 ? t.due_today : d < 60 ? mtpFill(t.in_days, { n: d }) : mtpFill(t.in_months, { n: Math.round(d / 30) });
     if (item.state) return item.state === 'problem' ? t.attention : '';
-    if (item.kind === 'task') return `${when} · ${mtpFill(t[`every_${item.unit}`] || t.every_days, { n: item.every })}`;
+    if (item.kind === 'task') return mtTaskDetail(item, t, when);
     var left = item.percent != null ? mtpFill(t.left_pct, { p: item.percent }) : '';
     var pace = d != null ? mtpFill(t.left_days, { n: d }) : item.hours != null ? mtpFill(t.left_hours, { n: item.hours }) : '';
     return item.value <= 0 ? t.empty : [left, pace].filter(Boolean).join(' · ');
@@ -353,12 +362,17 @@ export class MaintenancePanel extends HTMLElement {
 
   _editor(t) {
     var f = this._form;
+    var counted = f.unit === 'usage';
+    var counters = this._data?.counters || [];
+    if (f.source && !counters.some((c) => c.entity_id === f.source)) counters = [{ entity_id: f.source, name: f.source }, ...counters];
     var opt = (value, text, current) => `<option value="${value}"${String(value) === String(current) ? ' selected' : ''}>${mtpEsc(text)}</option>`;
     return `<section class="card form editor" data-key="editor-${mtpEsc(f.id || 'new')}"><h2>${mtpEsc(f.id ? t.edit : t.add_task)}</h2>
       <div class="grid4">
         <label class="field wide"><span>${mtpEsc(t.f_name)}</span><input type="text" maxlength="80" data-field="name" value="${mtpEsc(f.name)}"></label>
-        <label class="field"><span>${mtpEsc(t.f_every)}</span><input type="number" min="1" max="999" data-field="every" value="${mtpEsc(f.every)}"></label>
-        <label class="field"><span>${mtpEsc(t.f_unit)}</span><select data-field="unit">${['days', 'weeks', 'months'].map((u) => opt(u, t[`u_${u}`], f.unit)).join('')}</select></label>
+        <label class="field"><span>${mtpEsc(t.f_every)}</span><input type="number" min="${counted ? '0.1' : '1'}" max="${counted ? '1000000' : '999'}" step="${counted ? 'any' : '1'}" data-field="every" value="${mtpEsc(f.every)}"></label>
+        <label class="field"><span>${mtpEsc(t.f_unit)}</span><select data-field="unit">${['days', 'weeks', 'months', 'usage'].map((u) => opt(u, t[`u_${u}`], f.unit)).join('')}</select></label>
+        ${counted ? `<label class="field wide"><span>${mtpEsc(t.f_source)}</span><select data-field="source">${counters.length ? `<option value=""></option>${counters.map((c) => opt(c.entity_id, `${c.name}${c.unit ? ` (${c.unit})` : ''}`, f.source)).join('')}` : `<option value="">${mtpEsc(t.no_counter)}</option>`}</select></label>` : ''}
+        <label class="field"><span>${mtpEsc(t.f_repeat)}</span><select data-field="repeat">${['after_done', 'every'].map((r) => opt(r, t[`r_${r}`], f.repeat || 'after_done')).join('')}</select></label>
         <label class="field"><span>${mtpEsc(t.f_category)}</span><select data-field="category">${MTP_CATEGORIES.map((k) => opt(k, t[`cat_${k}`], f.category)).join('')}</select></label>
         <label class="field"><span>${mtpEsc(t.f_last)}</span><input type="date" data-field="last_done" value="${mtpEsc(f.last_done || '')}"></label>
         <label class="field"><span>${mtpEsc(t.f_icon)}</span><input type="text" maxlength="60" placeholder="mdi:wrench" data-field="icon" value="${mtpEsc(f.icon || '')}"></label>

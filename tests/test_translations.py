@@ -68,12 +68,14 @@ def test_serbian_scripts():
 def test_selectors():
     import yaml
 
-    from custom_components.maintenance.const import CATEGORIES, UNITS
+    from custom_components.maintenance.const import CATEGORIES, REPEATS, TASK_UNITS
 
     services = yaml.safe_load((TRANSLATIONS.parent / "services.yaml").read_text(encoding="utf-8"))
     fields = services["add_task"]["fields"]
-    assert fields["unit"]["selector"]["select"]["options"] == list(UNITS)
+    assert fields["unit"]["selector"]["select"]["options"] == list(TASK_UNITS)
     assert fields["category"]["selector"]["select"]["options"] == list(CATEGORIES)
     selector = json.loads((TRANSLATIONS / "en.json").read_text(encoding="utf-8"))["selector"]
-    assert sorted(selector["unit"]["options"]) == sorted(UNITS)
+    assert sorted(selector["unit"]["options"]) == sorted(TASK_UNITS)
     assert sorted(selector["category"]["options"]) == sorted(CATEGORIES)
+    assert fields["repeat"]["selector"]["select"]["options"] == list(REPEATS)
+    assert sorted(selector["repeat"]["options"]) == sorted(REPEATS)
