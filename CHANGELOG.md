@@ -8,7 +8,7 @@
 - A task with no last done date was **never done**: due right away. The panel's editor still starts on today; cleared, the task is never done.
 - **Done on a day gone by**: `maintenance.done` takes an optional `date` (and so does the panel's command); the task counts from that day, and the history keeps that day.
 - Each task has its **own device**, named after it, with **Due** (binary sensor, on while overdue), **Next due** (date), **Remaining** (counted tasks) and a **Done** button — for automations and dashboards. Removing the task removes them; renaming it renames the device.
-- **`maintenance_due` event** when an item becomes due soon or overdue (not again when a device drops off and comes back); the statuses are worked out again at midnight, so a task due today is due from midnight, not at the next hourly look.
+- **`maintenance_due` event** when an item becomes due soon or overdue — once each until it is done, also when it happened while Home Assistant restarted, not again when a device drops off and comes back; the statuses are worked out again at midnight, so a task due today is due from midnight, not at the next hourly look.
 - More found by themselves: binary sensors of a device that says it wants seeing to — maintenance, descaling or a filter to replace/clean (cooker hood, coffee machine, purifier…), in English, French, German and Dutch; a pool filter pump running is not one. A consumable's duration sensor counts as a time left (unless it counts up: used, run time, total), and Dutch, German and French words for brush and time left are understood.
 
 ## 0.7.0 - 2026-12-13

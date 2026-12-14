@@ -137,7 +137,7 @@ data:
 | `maintenance.add_task` | Adds a manual task; returns its `item` id |
 | `maintenance.remove_task` | Removes a manual task |
 
-Each Done also fires a `maintenance_done` event. An item that becomes due soon or overdue fires `maintenance_due` (`item`, `name`, `kind`, `status`, `previous`, `due`).
+Each Done also fires a `maintenance_done` event. An item that becomes due soon or overdue fires `maintenance_due` (`item`, `name`, `kind`, `status`, `previous`, `due`): soon once and overdue once until it is done (or replaced), including what became due while Home Assistant was restarting.
 
 ### Entities
 
