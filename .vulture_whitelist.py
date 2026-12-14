@@ -21,3 +21,7 @@ _._unrecorded_attributes  # unused attribute (custom_components/maintenance/sens
 _.async_added_to_hass  # unused method (custom_components/maintenance/sensor.py:49)
 _.native_value  # unused property (custom_components/maintenance/sensor.py:56)
 _.extra_state_attributes  # unused property (custom_components/maintenance/sensor.py:60)
+_.is_on  # unused property (custom_components/maintenance/binary_sensor.py)
+_.async_press  # unused method (custom_components/maintenance/button.py)
+_.native_unit_of_measurement  # unused property (custom_components/maintenance/sensor.py)
+_.available  # unused property (custom_components/maintenance/task_entities.py)

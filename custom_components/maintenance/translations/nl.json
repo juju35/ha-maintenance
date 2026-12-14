@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Gevolgd"
+      },
+      "task_next_due": {
+        "name": "Volgende keer"
+      },
+      "task_remaining": {
+        "name": "Resterend"
       }
     },
     "calendar": {
       "due": {
         "name": "Vervaldata"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "Te doen"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Gedaan"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Item",
           "description": "De sensor van een verbruiksartikel (sensor.…) of een taak (task:…), zoals in het paneel."
+        },
+        "date": {
+          "name": "Gedaan op",
+          "description": "Een dag in het verleden, toen het gedaan is zonder op Gedaan te drukken. Vandaag als leeg."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Eenheid",
-          "description": "Dagen, weken of maanden."
+          "description": "Dagen, weken, maanden of een teller."
+        },
+        "repeat": {
+          "name": "Herhaling",
+          "description": "Na gedaan: de volgende keer één interval erna. Vast ritme: te laat gedaan, de volgende keer blijft waar hij zou zijn."
+        },
+        "source": {
+          "name": "Teller",
+          "description": "Met de eenheid Teller: een sensor die optelt (draaiuren, gereden km, cycli); het interval in zijn eenheid."
         },
         "last_done": {
           "name": "Laatst gedaan",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Dagen",
         "weeks": "Weken",
-        "months": "Maanden"
+        "months": "Maanden",
+        "usage": "Teller"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "Voor iedereen",
         "non_admin": "Voor niet-beheerders"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "Na gedaan",
+        "every": "Vast ritme"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Onbekend item: {item}."
+    },
+    "future_date": {
+      "message": "Die dag is nog niet gekomen: kies vandaag of een dag in het verleden."
     }
   }
 }

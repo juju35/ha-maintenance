@@ -26,7 +26,7 @@ Open **Maintenance → Due**. The consumables of your devices are already there,
 
 ## 4. Add a chore
 
-**Due → Add a task**: give it a name, how often (**Every** + **Unit**), a category and when you **last did** it. See [Tasks](tasks.md) for ideas.
+**Due → Add a task**: give it a name, how often (**Every** + **Unit**), a category and when you **last did** it. For a chore that follows use rather than the calendar (the car's oil, a filter every 500 hours), pick the unit **counter** and the sensor that counts. See [Tasks](tasks.md) for ideas.
 
 ## 5. Choose where the reminder goes
 

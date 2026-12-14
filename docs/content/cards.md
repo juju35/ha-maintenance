@@ -6,7 +6,7 @@ subtitle: What's due, on a dashboard.
 ---
 
 > [!SUMMARY]
-> One card, nothing to install: the items most urgent first, each with its **Done** button, under an illustrated header that tells you at a glance if something is overdue.
+> One card, nothing to install: the items most urgent first, each with its **Done** button, under an illustrated header that tells you at a glance if something is overdue. A task counted by a sensor shows what is left to count (*4,200 km left*).
 
 ## Add the card
 
@@ -38,3 +38,10 @@ Every option is in the visual editor.
 ## The sensors
 
 Maintenance also creates three sensors — **Overdue**, **Due soon**, **Tracked** — and the **Due dates** calendar, to use anywhere.
+
+Each task also gets its own device, named after it: **Due** (on while it's overdue), **Next due** (a date), **Remaining** (a task counted by a sensor) and a **Done** button. Put them on any card — a tile for the **Done** button by the door, say.
+
+```yaml
+type: tile
+entity: button.bins_done
+```

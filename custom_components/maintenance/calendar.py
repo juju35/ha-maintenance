@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import KIND_TASK
+from .const import KIND_TASK, UNIT_USAGE
 from .sensor import device_info
 from .tracker import MaintenanceTracker, add_interval
 
@@ -42,17 +42,19 @@ class MaintenanceCalendar(CalendarEntity):
         for item in self.tracker.items():
             if not item.get("due"):
                 continue
-            day = date.fromisoformat(item["due"])
-            for _ in range(MAX_OCCURRENCES):
+            first = day = date.fromisoformat(item["due"])
+            for rounds in range(1, MAX_OCCURRENCES + 1):
                 if day >= end:
                     break
                 if day >= start:
                     events.append(
                         CalendarEvent(start=day, end=day + timedelta(days=1), summary=item["name"], uid=item["id"])
                     )
-                if item["kind"] != KIND_TASK:
+                # A consumable, or a task counted by a sensor: one estimated date, no rounds to come.
+                if item["kind"] != KIND_TASK or item["unit"] == UNIT_USAGE:
                     break
-                day = add_interval(day, item["every"], item["unit"])
+                # Counted from the first each time: due on the 31st, the next ones stay on the 31st (or the last).
+                day = add_interval(first, rounds * item["every"], item["unit"])
         return sorted(events, key=lambda e: e.start)
 
     @property

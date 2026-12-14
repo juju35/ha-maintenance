@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Följda"
+      },
+      "task_next_due": {
+        "name": "Nästa gång"
+      },
+      "task_remaining": {
+        "name": "Kvar"
       }
     },
     "calendar": {
       "due": {
         "name": "Förfallodatum"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "Att göra"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Klar"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Objekt",
           "description": "Ett förbrukningsmaterials sensor (sensor.…) eller en uppgift (task:…), som i panelen."
+        },
+        "date": {
+          "name": "Klar den",
+          "description": "En tidigare dag, då det gjordes utan att trycka på Klar. I dag om tomt."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Enhet",
-          "description": "Dagar, veckor eller månader."
+          "description": "Dagar, veckor, månader eller en räknare."
+        },
+        "repeat": {
+          "name": "Upprepning",
+          "description": "Efter utfört: nästa gång ett intervall efter. Fast rytm: gjort sent, nästa gång blir kvar där den skulle ha varit."
+        },
+        "source": {
+          "name": "Räknare",
+          "description": "Med enheten Räknare: en sensor som räknar uppåt (drifttimmar, körda km, cykler); intervallet i dess enhet."
         },
         "last_done": {
           "name": "Senast gjord",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Dagar",
         "weeks": "Veckor",
-        "months": "Månader"
+        "months": "Månader",
+        "usage": "Räknare"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "För alla",
         "non_admin": "För icke-administratörer"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "Efter utfört",
+        "every": "Fast rytm"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Okänt objekt: {item}."
+    },
+    "future_date": {
+      "message": "Den dagen har inte kommit än: välj i dag eller en tidigare dag."
     }
   }
 }

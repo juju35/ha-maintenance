@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Śledzone"
+      },
+      "task_next_due": {
+        "name": "Następny termin"
+      },
+      "task_remaining": {
+        "name": "Pozostało"
       }
     },
     "calendar": {
       "due": {
         "name": "Terminy"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "Do zrobienia"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Zrobione"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Element",
           "description": "Czujnik materiału (sensor.…) lub zadanie (task:…), jak w panelu."
+        },
+        "date": {
+          "name": "Zrobione dnia",
+          "description": "Miniony dzień, gdy zrobiono bez naciśnięcia Zrobione. Dziś, jeśli puste."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Jednostka",
-          "description": "Dni, tygodnie lub miesiące."
+          "description": "Dni, tygodnie, miesiące lub licznik."
+        },
+        "repeat": {
+          "name": "Powtarzanie",
+          "description": "Po wykonaniu: następny raz jeden interwał później. Stały rytm: zrobione z opóźnieniem, następny raz zostaje tam, gdzie byłby."
+        },
+        "source": {
+          "name": "Licznik",
+          "description": "Z jednostką Licznik: czujnik liczący w górę (godziny pracy, przejechane km, cykle); interwał w jego jednostce."
         },
         "last_done": {
           "name": "Ostatnio zrobione",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Dni",
         "weeks": "Tygodnie",
-        "months": "Miesiące"
+        "months": "Miesiące",
+        "usage": "Licznik"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "Dla wszystkich",
         "non_admin": "Dla nie-administratorów"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "Po wykonaniu",
+        "every": "Stały rytm"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Nieznany element: {item}."
+    },
+    "future_date": {
+      "message": "Ten dzień jeszcze nie nadszedł: wybierz dziś lub miniony dzień."
     }
   }
 }

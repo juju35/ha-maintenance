@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Sledováno"
+      },
+      "task_next_due": {
+        "name": "Další termín"
+      },
+      "task_remaining": {
+        "name": "Zbývá"
       }
     },
     "calendar": {
       "due": {
         "name": "Termíny"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "K provedení"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Hotovo"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Položka",
           "description": "Senzor spotřebního materiálu (sensor.…) nebo úkol (task:…), jako v panelu."
+        },
+        "date": {
+          "name": "Hotovo dne",
+          "description": "Minulý den, kdy se to udělalo bez stisknutí Hotovo. Dnes, pokud prázdné."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Jednotka",
-          "description": "Dny, týdny nebo měsíce."
+          "description": "Dny, týdny, měsíce nebo počítadlo."
+        },
+        "repeat": {
+          "name": "Opakování",
+          "description": "Po provedení: příště o interval později. Pevný rytmus: uděláno pozdě, příště zůstává tam, kde by bylo."
+        },
+        "source": {
+          "name": "Počítadlo",
+          "description": "S jednotkou Počítadlo: senzor, který počítá nahoru (provozní hodiny, ujeté km, cykly); interval v jeho jednotce."
         },
         "last_done": {
           "name": "Naposledy uděláno",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Dny",
         "weeks": "Týdny",
-        "months": "Měsíce"
+        "months": "Měsíce",
+        "usage": "Počítadlo"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "Pro všechny",
         "non_admin": "Pro neadministrátory"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "Po provedení",
+        "every": "Pevný rytmus"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Neznámá položka: {item}."
+    },
+    "future_date": {
+      "message": "Ten den ještě nenastal: vyberte dnešek nebo minulý den."
     }
   }
 }

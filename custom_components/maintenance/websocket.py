@@ -21,9 +21,12 @@ from .const import (
     DEFAULT_REMINDER_TIME,
     DOMAIN,
     HIDE_HEADER_CHOICES,
-    UNITS,
+    REPEAT_AFTER_DONE,
+    REPEATS,
+    TASK_UNITS,
     VERSION,
 )
+from .schema import valid_task
 from .tracker import MaintenanceTracker, parse_time
 
 OPTION_SCHEMA = vol.Schema(
@@ -36,17 +39,23 @@ OPTION_SCHEMA = vol.Schema(
         vol.Optional(CONF_HIDE_HEADER): vol.In(HIDE_HEADER_CHOICES),
     }
 )
-TASK_SCHEMA = vol.Schema(
-    {
-        vol.Optional("id"): str,
-        vol.Required("name"): vol.All(str, vol.Strip, vol.Length(min=1, max=80)),
-        vol.Required("every"): vol.All(vol.Coerce(int), vol.Range(min=1, max=999)),
-        vol.Required("unit"): vol.In(UNITS),
-        vol.Optional("category", default="home"): vol.In(CATEGORIES),
-        vol.Optional("icon"): cv.icon,
-        # A real date (2026-13-45 matched the old pattern and broke every item's due date), kept as ISO text.
-        vol.Optional("last_done"): vol.All(cv.date, lambda d: d.isoformat()),
-    }
+TASK_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Optional("id"): str,
+            vol.Required("name"): vol.All(str, vol.Strip, vol.Length(min=1, max=80)),
+            vol.Required("every"): vol.All(vol.Coerce(float), vol.Range(min=0, min_included=False)),
+            vol.Required("unit"): vol.In(TASK_UNITS),
+            vol.Optional("repeat", default=REPEAT_AFTER_DONE): vol.In(REPEATS),
+            vol.Optional("source"): vol.Any(None, vol.All(cv.entity_id, cv.entity_domain("sensor"))),
+            vol.Optional("category", default="home"): vol.In(CATEGORIES),
+            vol.Optional("icon"): cv.icon,
+            # A real date (2026-13-45 matched the old pattern and broke every item's due date), kept as ISO text;
+            # None: never done, due right away.
+            vol.Optional("last_done"): vol.Any(None, vol.All(cv.date, lambda d: d.isoformat())),
+        }
+    ),
+    valid_task,
 )
 
 
@@ -92,22 +101,28 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 {k: f.get(k) for k in ("entity_id", "name", "category", "source", "ignored")} for f in tracker.found()
             ],
             "services": tracker.notify_services(),
+            "counters": tracker.counters(),
             "options": dict(tracker.entry.options),
         },
     )
 
 
 @websocket_api.require_admin
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/done", vol.Required("item"): str})
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/done", vol.Required("item"): str, vol.Optional("date"): cv.date}
+)
 @websocket_api.async_response
 async def ws_done(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     if (tracker := _loaded(hass, connection, msg)) is None:
         return
     user = connection.user
     try:
-        record = await tracker.async_done(msg["item"], user.name if user else None)
+        record = await tracker.async_done(msg["item"], user.name if user else None, msg.get("date"))
     except KeyError:
         connection.send_error(msg["id"], "not_found", f"Unknown item {msg['item']}")
+        return
+    except ValueError:
+        connection.send_error(msg["id"], "invalid", "That day has yet to come")
         return
     connection.send_result(msg["id"], record)
 

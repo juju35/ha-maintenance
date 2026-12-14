@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, TITLE
+from .const import DOMAIN, TITLE, UNIT_USAGE
+from .task_entities import TaskEntity, async_follow_tasks
 from .tracker import MaintenanceTracker
 
 KEYS = ("overdue", "soon", "tracked")
@@ -27,6 +29,48 @@ def device_info(tracker: MaintenanceTracker) -> DeviceInfo:
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
     tracker: MaintenanceTracker = entry.runtime_data
     async_add_entities(MaintenanceSensor(tracker, key) for key in KEYS)
+    async_follow_tasks(tracker, async_add_entities, _task_sensors)
+
+
+def _task_sensors(tracker: MaintenanceTracker, task: dict[str, Any]):
+    yield "next_due", lambda: TaskNextDue(tracker, task, "next_due")
+    if task.get("unit") == UNIT_USAGE:
+        yield "remaining", lambda: TaskRemaining(tracker, task, "remaining")
+
+
+class TaskNextDue(TaskEntity, SensorEntity):
+    """The day a task is due (a counted task: the day it should be, at the counter's pace; unknown until known)."""
+
+    _attr_device_class = SensorDeviceClass.DATE
+
+    @property
+    def native_value(self) -> date | None:
+        item = self.item
+        return date.fromisoformat(item["due"]) if item and item.get("due") else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        item = self.item
+        return {"last_done": item["last_done"], "status": item["status"]} if item else None
+
+
+class TaskRemaining(TaskEntity, SensorEntity):
+    """What a counted task's counter still has to count, in its unit; below 0 once overdue."""
+
+    @property
+    def native_value(self) -> float | None:
+        item = self.item
+        return item.get("remaining") if item else None
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        task = self.tracker.task(self.task_id)
+        return task.get("counter_unit") if task else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        task = self.tracker.task(self.task_id)
+        return {"entity_id": task.get("source"), "last_done": task.get("last_done")} if task else None
 
 
 class MaintenanceSensor(SensorEntity):

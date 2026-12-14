@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Urmărite"
+      },
+      "task_next_due": {
+        "name": "Următorul termen"
+      },
+      "task_remaining": {
+        "name": "Rămas"
       }
     },
     "calendar": {
       "due": {
         "name": "Scadențe"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "De făcut"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Făcut"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Element",
           "description": "Senzorul unui consumabil (sensor.…) sau o sarcină (task:…), ca în panou."
+        },
+        "date": {
+          "name": "Făcut pe",
+          "description": "O zi trecută, când s-a făcut fără a apăsa Făcut. Azi dacă e gol."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Unitate",
-          "description": "Zile, săptămâni sau luni."
+          "description": "Zile, săptămâni, luni sau un contor."
+        },
+        "repeat": {
+          "name": "Repetare",
+          "description": "După efectuare: data următoare la un interval după. Ritm fix: făcut cu întârziere, data următoare rămâne unde ar fi fost."
+        },
+        "source": {
+          "name": "Contor",
+          "description": "Cu unitatea Contor: un senzor care numără crescător (ore de funcționare, km parcurși, cicluri); intervalul în unitatea lui."
         },
         "last_done": {
           "name": "Ultima dată",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Zile",
         "weeks": "Săptămâni",
-        "months": "Luni"
+        "months": "Luni",
+        "usage": "Contor"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "Pentru toți",
         "non_admin": "Pentru non-administratori"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "După efectuare",
+        "every": "Ritm fix"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Element necunoscut: {item}."
+    },
+    "future_date": {
+      "message": "Ziua aceea nu a venit încă: alegeți azi sau o zi trecută."
     }
   }
 }

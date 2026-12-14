@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Sledované"
+      },
+      "task_next_due": {
+        "name": "Ďalší termín"
+      },
+      "task_remaining": {
+        "name": "Zostáva"
       }
     },
     "calendar": {
       "due": {
         "name": "Termíny"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "Na vykonanie"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Hotovo"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Položka",
           "description": "Senzor spotrebného materiálu (sensor.…) alebo úloha (task:…), ako v paneli."
+        },
+        "date": {
+          "name": "Hotovo dňa",
+          "description": "Minulý deň, keď sa to urobilo bez stlačenia Hotovo. Dnes, ak je prázdne."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Jednotka",
-          "description": "Dni, týždne alebo mesiace."
+          "description": "Dni, týždne, mesiace alebo počítadlo."
+        },
+        "repeat": {
+          "name": "Opakovanie",
+          "description": "Po vykonaní: ďalšíkrát o interval neskôr. Pevný rytmus: urobené neskoro, ďalšíkrát zostáva tam, kde by bol."
+        },
+        "source": {
+          "name": "Počítadlo",
+          "description": "S jednotkou Počítadlo: senzor, ktorý počíta nahor (prevádzkové hodiny, najazdené km, cykly); interval v jeho jednotke."
         },
         "last_done": {
           "name": "Naposledy urobené",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Dni",
         "weeks": "Týždne",
-        "months": "Mesiace"
+        "months": "Mesiace",
+        "usage": "Počítadlo"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "Pre všetkých",
         "non_admin": "Pre neadministrátorov"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "Po vykonaní",
+        "every": "Pevný rytmus"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Neznáma položka: {item}."
+    },
+    "future_date": {
+      "message": "Ten deň ešte neprišiel: vyberte dnes alebo minulý deň."
     }
   }
 }

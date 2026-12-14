@@ -5,6 +5,10 @@ done:
       example: "sensor.vacuum_filter_time_left"
       selector:
         text:
+    date:
+      example: "2026-12-10"
+      selector:
+        date:
 add_task:
   fields:
     name:
@@ -18,7 +22,8 @@ add_task:
       selector:
         number:
           min: 1
-          max: 999
+          max: 1000000
+          step: any
           mode: box
     unit:
       default: months
@@ -29,6 +34,20 @@ add_task:
             - days
             - weeks
             - months
+            - usage
+    repeat:
+      default: after_done
+      selector:
+        select:
+          translation_key: repeat
+          options:
+            - after_done
+            - every
+    source:
+      example: "sensor.car_mileage"
+      selector:
+        entity:
+          domain: sensor
     last_done:
       selector:
         date:

@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Sekoti"
+      },
+      "task_next_due": {
+        "name": "Nākamais termiņš"
+      },
+      "task_remaining": {
+        "name": "Atlicis"
       }
     },
     "calendar": {
       "due": {
         "name": "Termiņi"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "Jāpaveic"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Paveikts"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Vienums",
           "description": "Palīgmateriāla sensors (sensor.…) vai uzdevums (task:…), kā panelī."
+        },
+        "date": {
+          "name": "Paveikts",
+          "description": "Pagājusi diena, kad paveikts, nenospiežot Paveikts. Šodien, ja tukšs."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Vienība",
-          "description": "Dienas, nedēļas vai mēneši."
+          "description": "Dienas, nedēļas, mēneši vai skaitītājs."
+        },
+        "repeat": {
+          "name": "Atkārtošana",
+          "description": "Pēc paveikšanas: nākamreiz pēc viena intervāla. Pastāvīgs ritms: paveikts vēlu, nākamreiz paliek, kur būtu bijis."
+        },
+        "source": {
+          "name": "Skaitītājs",
+          "description": "Ar vienību Skaitītājs: sensors, kas skaita augšup (darba stundas, nobraukti km, cikli); intervāls tā vienībās."
         },
         "last_done": {
           "name": "Pēdējo reizi izdarīts",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Dienas",
         "weeks": "Nedēļas",
-        "months": "Mēneši"
+        "months": "Mēneši",
+        "usage": "Skaitītājs"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "Visiem",
         "non_admin": "Ne-administratoriem"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "Pēc paveikšanas",
+        "every": "Pastāvīgs ritms"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Nezināms vienums: {item}."
+    },
+    "future_date": {
+      "message": "Šī diena vēl nav pienākusi: izvēlieties šodienu vai pagājušu dienu."
     }
   }
 }

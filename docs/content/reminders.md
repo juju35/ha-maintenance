@@ -34,3 +34,25 @@ The **Due dates** calendar holds the due date of every task and consumable, and 
 
 > [!TIP]
 > The calendar works with any calendar card, or in an automation (`trigger: calendar`) — for instance to put the boiler service on the family agenda.
+
+## Your own automations
+
+Besides the daily reminder, an item that becomes **soon** or **overdue** fires a `maintenance_due` event (with its `item`, `name`, `status` and `previous` status), the moment it happens — for a task, at midnight on the day. Each is told once until the item is done, and what became due while Home Assistant was restarting is told when it comes back. Each task also has its own **Due** binary sensor (see [Tasks](tasks.md)).
+
+> [!EXAMPLE]
+> Say it on the kitchen speaker when something becomes overdue:
+>
+> ```yaml
+> triggers:
+>   - trigger: event
+>     event_type: maintenance_due
+>     event_data:
+>       status: overdue
+> actions:
+>   - action: tts.speak
+>     target:
+>       entity_id: tts.home_assistant_cloud
+>     data:
+>       media_player_entity_id: media_player.kitchen
+>       message: "{{ trigger.event.data.name }} is overdue"
+> ```

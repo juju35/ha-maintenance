@@ -8,43 +8,55 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     ATTR_CATEGORY,
+    ATTR_DATE,
     ATTR_EVERY,
     ATTR_ICON,
     ATTR_ITEM,
     ATTR_LAST_DONE,
     ATTR_NAME,
+    ATTR_REPEAT,
+    ATTR_SOURCE,
     ATTR_UNIT,
     CATEGORIES,
     DOMAIN,
+    REPEAT_AFTER_DONE,
+    REPEATS,
     SERVICE_ADD_TASK,
     SERVICE_DONE,
     SERVICE_REMOVE_TASK,
-    UNITS,
+    TASK_UNITS,
+    TITLE,
 )
 from .panel import async_register_panel, async_remove_card, async_unregister_panel
+from .schema import valid_task
 from .tracker import MaintenanceTracker
 from .websocket import async_register_websocket
 
-PLATFORMS = [Platform.CALENDAR, Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.CALENDAR, Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type MaintenanceConfigEntry = ConfigEntry[MaintenanceTracker]
 
-DONE_SCHEMA = vol.Schema({vol.Required(ATTR_ITEM): cv.string})
-TASK_SCHEMA = vol.Schema(
-    {
-        vol.Required(ATTR_NAME): vol.All(cv.string, vol.Strip, vol.Length(min=1, max=80)),
-        vol.Required(ATTR_EVERY): vol.All(vol.Coerce(int), vol.Range(min=1, max=999)),
-        vol.Optional(ATTR_UNIT, default="months"): vol.In(UNITS),
-        vol.Optional(ATTR_LAST_DONE): cv.date,
-        vol.Optional(ATTR_CATEGORY, default="home"): vol.In(CATEGORIES),
-        vol.Optional(ATTR_ICON): cv.icon,
-    }
-)
+ITEM_SCHEMA = vol.Schema({vol.Required(ATTR_ITEM): cv.string})
+DONE_SCHEMA = vol.Schema({vol.Required(ATTR_ITEM): cv.string, vol.Optional(ATTR_DATE): cv.date})
+
+
+TASK_FIELDS = {
+    vol.Required(ATTR_NAME): vol.All(cv.string, vol.Strip, vol.Length(min=1, max=80)),
+    vol.Required(ATTR_EVERY): vol.All(vol.Coerce(float), vol.Range(min=0, min_included=False)),
+    vol.Optional(ATTR_UNIT, default="months"): vol.In(TASK_UNITS),
+    vol.Optional(ATTR_REPEAT, default=REPEAT_AFTER_DONE): vol.In(REPEATS),
+    vol.Optional(ATTR_SOURCE): vol.All(cv.entity_id, cv.entity_domain("sensor")),
+    vol.Optional(ATTR_LAST_DONE): cv.date,
+    vol.Optional(ATTR_CATEGORY, default="home"): vol.In(CATEGORIES),
+    vol.Optional(ATTR_ICON): cv.icon,
+}
+TASK_SCHEMA = vol.All(vol.Schema(TASK_FIELDS), valid_task)
 
 
 def tracker_of(hass: HomeAssistant) -> MaintenanceTracker:
@@ -62,11 +74,15 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def done(call: ServiceCall) -> ServiceResponse:
         user = await hass.auth.async_get_user(call.context.user_id) if call.context.user_id else None
         try:
-            record = await tracker_of(hass).async_done(call.data[ATTR_ITEM], user.name if user else None)
+            record = await tracker_of(hass).async_done(
+                call.data[ATTR_ITEM], user.name if user else None, call.data.get(ATTR_DATE)
+            )
         except KeyError as err:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="unknown_item", translation_placeholders={"item": str(err)}
             ) from err
+        except ValueError as err:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="future_date") from err
         return {"item": record["item"], "time": record["time"]}
 
     async def add_task(call: ServiceCall) -> ServiceResponse:
@@ -88,7 +104,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_TASK, add_task, TASK_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
-    hass.services.async_register(DOMAIN, SERVICE_REMOVE_TASK, remove_task, DONE_SCHEMA)
+    hass.services.async_register(DOMAIN, SERVICE_REMOVE_TASK, remove_task, ITEM_SCHEMA)
     async_register_websocket(hass)
     return True
 
@@ -97,6 +113,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: MaintenanceConfigEntry) 
     tracker = MaintenanceTracker(hass, entry)
     await tracker.async_load()
     entry.runtime_data = tracker
+    # The Maintenance device first: each task's own device hangs from it, whichever platform comes first.
+    tracker.device_id = (
+        dr.async_get(hass)
+        .async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=TITLE,
+            manufacturer="juju35",
+            entry_type=dr.DeviceEntryType.SERVICE,
+        )
+        .id
+    )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await async_register_panel(hass)

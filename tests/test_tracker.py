@@ -474,3 +474,288 @@ async def test_philips_consumables(hass: HomeAssistant, tracker):
     assert (head_item["percent"], head_item["status"], found["sensor.shaver_shaver_head_remaining"]["key"]) == (
         80, "ok", "shaver_head",
     )  # fmt: skip
+
+
+async def test_steady_rhythm(hass: HomeAssistant, tracker, freezer):
+    """On a steady rhythm a task done late is due again on the day it would have been; missed rounds are skipped."""
+    task = tracker.save_task(
+        {"name": "Bins", "every": 1, "unit": "weeks", "repeat": "every", "last_done": "2026-11-10"}
+    )
+    item_id = f"task:{task['id']}"
+    assert _item(tracker, item_id)["due"] == "2026-11-17"
+    await tracker.async_done(item_id)  # 2026-11-20: three days late
+    assert _item(tracker, item_id)["due"] == "2026-11-24"
+    await tracker.async_done(item_id)  # Pressed again the same day: nothing changes.
+    assert _item(tracker, item_id)["due"] == "2026-11-24"
+    freezer.move_to("2026-12-10 10:00:00+01:00")
+    await tracker.async_done(item_id)  # Two rounds missed.
+    assert _item(tracker, item_id)["due"] == "2026-12-15"
+    after = tracker.save_task({"name": "Filter", "every": 1, "unit": "weeks", "last_done": "2026-11-10"})
+    await tracker.async_done(f"task:{after['id']}")
+    assert _item(tracker, f"task:{after['id']}")["due"] == "2026-12-17"
+
+
+async def test_done_on_a_past_day(hass: HomeAssistant, tracker):
+    task = tracker.save_task({"name": "Descale", "every": 2, "unit": "months", "last_done": "2026-08-01"})
+    item_id = f"task:{task['id']}"
+    await hass.services.async_call(DOMAIN, "done", {"item": item_id, "date": "2026-11-05"}, blocking=True)
+    item = _item(tracker, item_id)
+    assert (item["last_done"], item["due"]) == ("2026-11-05", "2027-01-05")
+    assert tracker.history[0]["time"].startswith("2026-11-05T00:00")
+    from homeassistant.exceptions import ServiceValidationError
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "done", {"item": item_id, "date": "2026-12-25"}, blocking=True)
+
+
+async def test_never_done(hass: HomeAssistant, tracker, hass_ws_client):
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/task", "task": {"name": "Gutters", "every": 6, "unit": "months", "last_done": None}}
+    )
+    task = (await client.receive_json())["result"]
+    item = _item(tracker, f"task:{task['id']}")
+    assert (item["never"], item["status"], item["due"]) == (True, "overdue", "2026-11-20")
+    await tracker.async_done(f"task:{task['id']}")
+    assert _item(tracker, f"task:{task['id']}")["due"] == "2027-05-20"
+
+
+async def test_counted_task(hass: HomeAssistant, tracker, freezer):
+    """A task counted by a sensor: what is left, the unit kept, the pace, steady rhythm on the counter."""
+    hass.states.async_set("sensor.car_mileage", "10000", {"unit_of_measurement": "km", "device_class": "distance",
+                                                          "state_class": "total_increasing"})  # fmt: skip
+    task = tracker.save_task({"name": "Oil change", "every": 15000, "unit": "usage", "source": "sensor.car_mileage"})
+    item_id = f"task:{task['id']}"
+    assert {c["entity_id"] for c in tracker.counters()} == {"sensor.car_mileage"}
+    item = _item(tracker, item_id)
+    assert (item["remaining"], item["counter_unit"], item["status"], item["percent"]) == (15000, "km", "ok", 100)
+    hass.states.async_set("sensor.car_mileage", "23500", {"unit_of_measurement": "km", "device_class": "distance"})
+    await hass.async_block_till_done()
+    item = _item(tracker, item_id)
+    assert (item["remaining"], item["status"]) == (1500, "soon")
+    # The same counter read in miles: converted back to km.
+    hass.states.async_set("sensor.car_mileage", "15534.3", {"unit_of_measurement": "mi", "device_class": "distance"})
+    item = _item(tracker, item_id)
+    assert (round(item["remaining"]), item["status"]) == (0, "overdue")
+    hass.states.async_set("sensor.car_mileage", "26000", {"unit_of_measurement": "km", "device_class": "distance"})
+    assert _item(tracker, item_id)["status"] == "overdue"
+    await tracker.async_done(item_id)
+    assert _item(tracker, item_id)["remaining"] == 15000
+    # The pace: 300 km a day for 10 days, 3000 km left → about 10 days.
+    tracker._data["samples"][item_id] = [["2026-11-10", 35000.0], ["2026-11-20", 38000.0]]
+    hass.states.async_set("sensor.car_mileage", "38000", {"unit_of_measurement": "km", "device_class": "distance"})
+    item = _item(tracker, item_id)
+    assert (item["remaining"], item["days_left"], item["due"]) == (3000, 10, "2026-11-30")
+    steady = tracker.save_task(
+        {"name": "Tyres", "every": 1000, "unit": "usage", "source": "sensor.car_mileage", "repeat": "every"}
+    )
+    steady_id = f"task:{steady['id']}"
+    assert _item(tracker, steady_id)["remaining"] == 1000
+    hass.states.async_set("sensor.car_mileage", "39200", {"unit_of_measurement": "km", "device_class": "distance"})
+    await tracker.async_done(steady_id)  # Due at 39000, done at 39200: next at 40000, not 40200.
+    assert _item(tracker, steady_id)["remaining"] == 800
+
+
+async def test_counted_task_needs_its_sensor(hass: HomeAssistant, tracker):
+    import voluptuous as vol
+
+    with pytest.raises(vol.Invalid):
+        await hass.services.async_call(
+            DOMAIN, "add_task", {"name": "Pump", "every": 500, "unit": "usage"}, blocking=True
+        )
+    with pytest.raises(vol.Invalid):
+        await hass.services.async_call(
+            DOMAIN, "add_task", {"name": "Gutters", "every": 1.5, "unit": "months"}, blocking=True
+        )
+
+
+async def test_task_entities(hass: HomeAssistant, tracker):
+    """Each task has its own device: Due, Next due, Done (and Remaining when counted); removed with the task."""
+    response = await hass.services.async_call(
+        DOMAIN, "add_task", {"name": "Smoke detectors", "every": 1, "unit": "months", "last_done": "2026-10-01"},
+        blocking=True, return_response=True,
+    )  # fmt: skip
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.smoke_detectors_due").state == "on"
+    assert hass.states.get("sensor.smoke_detectors_next_due").state == "2026-11-01"
+    assert hass.states.get("sensor.smoke_detectors_remaining") is None
+    await hass.services.async_call("button", "press", {"entity_id": "button.smoke_detectors_done"}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.smoke_detectors_due").state == "off"
+    assert hass.states.get("sensor.smoke_detectors_next_due").state == "2026-12-20"
+    hass.states.async_set("sensor.pump_hours", "120", {"unit_of_measurement": "h", "state_class": "total_increasing"})
+    task_id = response["item"].removeprefix("task:")
+    tracker.save_task({"id": task_id, "every": 500, "unit": "usage", "source": "sensor.pump_hours"})
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.smoke_detectors_remaining").state == "500"
+    tracker.save_task({"id": task_id, "name": "Heat pump", "every": 3, "unit": "months"})
+    await hass.async_block_till_done()
+    assert er.async_get(hass).async_get("sensor.smoke_detectors_remaining") is None
+    device = tracker._task_device(dr.async_get(hass), task_id)
+    assert device.name == "Heat pump"
+    await hass.services.async_call(DOMAIN, "remove_task", {"item": response["item"]}, blocking=True)
+    await hass.async_block_till_done()
+    assert er.async_get(hass).async_get("binary_sensor.smoke_detectors_due") is None
+    assert dr.async_get(hass).async_get(device.id) is None
+
+
+async def test_due_event(hass: HomeAssistant, tracker, freezer):
+    from pytest_homeassistant_custom_component.common import async_capture_events, async_fire_time_changed
+
+    events = async_capture_events(hass, "maintenance_due")
+    tracker.save_task({"name": "Boiler", "every": 1, "unit": "months", "last_done": "2026-10-25"})
+    assert events == []  # A new task is not one that became due.
+    midnight = dt_util.start_of_local_day(date(2026, 11, 26)) + timedelta(seconds=1)
+    freezer.move_to(midnight)
+    async_fire_time_changed(hass, midnight)
+    await hass.async_block_till_done()
+    assert [(e.data["name"], e.data["status"], e.data["previous"]) for e in events] == [("Boiler", "overdue", "soon")]
+
+
+async def test_maintenance_binary_sensors(hass: HomeAssistant, tracker):
+    """A device that says it wants seeing to (cooker hood, coffee machine) is found; a filter pump running is not."""
+    other = MockConfigEntry(domain="test")
+    other.add_to_hass(hass)
+    hood = _device(hass, other, "Hood")
+    _entity(hass, other, hood, "binary_sensor", "hood_onderhoud_nodig", "on", platform="homeconnect")
+    _entity(hass, other, hood, "binary_sensor", "hood_grease_filter_saturated", "off", {"device_class": "problem"},
+            platform="homeconnect")  # fmt: skip
+    coffee = _device(hass, other, "Coffee")
+    _entity(hass, other, coffee, "binary_sensor", "coffee_descaling_needed", "off", platform="homeconnect")
+    pool = _device(hass, other, "Pool")
+    _entity(hass, other, pool, "binary_sensor", "pool_filter_pump", "on", platform="tuya")
+    hours = {"unit_of_measurement": "h", "device_class": "duration"}
+    _entity(hass, other, pool, "sensor", "pool_filter_cartridge", "40", hours, platform="tuya")
+    _entity(hass, other, pool, "sensor", "pool_filter_runtime", "400", hours, platform="tuya")
+    tracker.async_discover()
+    found = {f["entity_id"] for f in tracker.found()}
+    assert {"binary_sensor.hood_onderhoud_nodig", "binary_sensor.hood_grease_filter_saturated",
+            "binary_sensor.coffee_descaling_needed", "sensor.pool_filter_cartridge"} <= found  # fmt: skip
+    assert "binary_sensor.pool_filter_pump" not in found
+    assert "sensor.pool_filter_runtime" not in found
+    assert _item(tracker, "binary_sensor.hood_onderhoud_nodig")["status"] == "overdue"
+
+
+async def test_due_event_not_on_a_device_coming_back(hass: HomeAssistant, tracker):
+    """A consumable that drops off and comes back with the same status is not one that became due again."""
+    from pytest_homeassistant_custom_component.common import async_capture_events
+
+    events = async_capture_events(hass, "maintenance_due")
+    for _ in range(3):
+        hass.states.async_set("sensor.purifier_filter_life_level", "unavailable", {"unit_of_measurement": "%"})
+        await hass.async_block_till_done()
+        hass.states.async_set("sensor.purifier_filter_life_level", "12", {"unit_of_measurement": "%"})
+        await hass.async_block_till_done()
+    assert events == []
+    hass.states.async_set("sensor.purifier_filter_life_level", "unavailable", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.purifier_filter_life_level", "0", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    assert [(e.data["item"], e.data["status"], e.data["previous"]) for e in events] == [
+        ("sensor.purifier_filter_life_level", "overdue", "soon")
+    ]
+
+
+async def test_history_sorted_across_a_clock_change(hass: HomeAssistant, tracker):
+    """Done on a day in summer time, logged after one in winter time: sorted by the moment, not by the text."""
+    tracker.history[:] = [
+        {"time": "2026-10-26T08:00:00+01:00", "item": "x", "name": "Later", "kind": "task", "by": None},
+    ]
+    task = tracker.save_task({"name": "Earlier", "every": 1, "unit": "months", "last_done": "2026-09-01"})
+    await tracker.async_done(f"task:{task['id']}", day=date(2026, 10, 25))
+    names = [r["name"] for r in tracker.history]
+    assert names == ["Later", "Earlier"]
+
+
+async def test_counter_refresh_throttled(hass: HomeAssistant, tracker, freezer):
+    """A counter that moves often redraws at most once a minute, but a due crossed is told at once."""
+    from pytest_homeassistant_custom_component.common import async_capture_events, async_fire_time_changed
+
+    hass.states.async_set(
+        "sensor.energy_total", "100", {"unit_of_measurement": "kWh", "state_class": "total_increasing"}
+    )
+    tracker.save_task({"name": "Clean the heat pump", "every": 50, "unit": "usage", "source": "sensor.energy_total"})
+    await hass.async_block_till_done()
+    calls = []
+    tracker.async_add_listener(lambda: calls.append(1))
+    for reading in ("101", "102", "103"):
+        hass.states.async_set("sensor.energy_total", reading, {"unit_of_measurement": "kWh"})
+        await hass.async_block_till_done()
+    assert calls == []
+    freezer.tick(61)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert len(calls) == 1
+    events = async_capture_events(hass, "maintenance_due")
+    hass.states.async_set("sensor.energy_total", "151", {"unit_of_measurement": "kWh"})
+    await hass.async_block_till_done()
+    assert len(calls) == 2
+    assert [e.data["status"] for e in events] == ["overdue"]
+
+
+async def test_durations_that_count_up(hass: HomeAssistant, tracker):
+    other = MockConfigEntry(domain="test")
+    other.add_to_hass(hass)
+    pool = _device(hass, other, "Pool")
+    hours = {"unit_of_measurement": "h", "device_class": "duration"}
+    _entity(hass, other, pool, "sensor", "pool_filter_cycle_duration", "3", hours, platform="tuya")
+    _entity(hass, other, pool, "sensor", "pool_filter_operating_hours", "900", hours, platform="tuya")
+    _entity(hass, other, pool, "sensor", "pool_filter_remaining_duration", "40", hours, platform="tuya")
+    tracker.async_discover()
+    found = {f["entity_id"] for f in tracker.found()}
+    assert "sensor.pool_filter_cycle_duration" not in found
+    assert "sensor.pool_filter_operating_hours" not in found
+    assert "sensor.pool_filter_remaining_duration" in found
+
+
+async def test_due_event_once_until_done(hass: HomeAssistant, tracker):
+    """A consumable whose pace wavers around the threshold is told soon once; done, it can be told again."""
+    from pytest_homeassistant_custom_component.common import async_capture_events
+
+    events = async_capture_events(hass, "maintenance_due")
+    for value in ("40", "12", "40", "12"):
+        hass.states.async_set("sensor.purifier_filter_life_level", value, {"unit_of_measurement": "%"})
+        await hass.async_block_till_done()
+    assert events == []  # Soon already when first seen: noted, not told.
+    hass.states.async_set("sensor.purifier_filter_life_level", "0", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.purifier_filter_life_level", "12", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.purifier_filter_life_level", "0", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    assert [e.data["status"] for e in events] == ["overdue"]
+    await tracker.async_done("sensor.purifier_filter_life_level")
+    hass.states.async_set("sensor.purifier_filter_life_level", "100", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.purifier_filter_life_level", "10", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    assert [e.data["status"] for e in events] == ["overdue", "soon"]
+
+
+async def test_due_event_across_a_restart(hass: HomeAssistant, tracker, freezer):
+    """What became due while Home Assistant was down is told at the first look after."""
+    from pytest_homeassistant_custom_component.common import async_capture_events
+
+    task = tracker.save_task({"name": "Boiler", "every": 1, "unit": "months", "last_done": "2026-10-25"})
+    await hass.async_block_till_done()
+    entry = tracker.entry
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    freezer.move_to("2026-11-26 12:00:00+01:00")
+    events = async_capture_events(hass, "maintenance_due")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert [(e.data["item"], e.data["status"]) for e in events] == [(f"task:{task['id']}", "overdue")]
+
+
+async def test_calendar_keeps_the_day_of_the_month(hass: HomeAssistant, tracker):
+    task = tracker.save_task({"name": "Rent", "every": 1, "unit": "months", "last_done": "2026-10-31"})
+    assert _item(tracker, f"task:{task['id']}")["due"] == "2026-11-30"
+    tracker.save_task({"id": task["id"], "last_done": "2026-12-31"})
+    response = await hass.services.async_call(
+        "calendar", "get_events",
+        {"entity_id": "calendar.maintenance_due_dates", "start_date_time": "2027-01-01 00:00:00",
+         "duration": {"days": 100}},
+        blocking=True, return_response=True,
+    )  # fmt: skip
+    starts = [e["start"] for e in response["calendar.maintenance_due_dates"]["events"] if e["summary"] == "Rent"]
+    assert starts == ["2027-01-31", "2027-02-28", "2027-03-31"]

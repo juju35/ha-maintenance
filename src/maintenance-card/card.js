@@ -1,6 +1,7 @@
 import { pickerDefine } from "./card-picker.js";
 import { MT_CARD_I18N } from "./i18n/mt-card-i18n.js";
 import { mtWorkshopScene } from "./scene.js";
+import { mtTaskDetail } from "./task-line.js";
 
 export var MT_DEFAULTS = { rows: 5, illustration_theme: 'auto' };
 export var MT_TONES = { overdue: 'bad', soon: 'warn', ok: 'ok', unavailable: 'idle' };
@@ -25,12 +26,9 @@ export var mtWhen = (item, t) => {
   return d < 60 ? mtFill(t.in_days, { n: d }) : mtFill(t.in_months, { n: Math.round(d / 30) });
 };
 // The line under an item's name.
-export var mtDetail = (item, t) => {
+export var mtDetail = (item, t, lang) => {
   if (item.status === 'unavailable') return t.unavailable;
-  if (item.kind === 'task') {
-    var every = mtFill(t[`every_${item.unit}`] || t.every_days, { n: item.every });
-    return [mtWhen(item, t), every].filter(Boolean).join(' · ');
-  }
+  if (item.kind === 'task') return mtTaskDetail(item, t, mtWhen(item, t), lang);
   // A tank or a liquid only says whether it needs seeing to.
   if (item.state) return item.state === 'problem' ? t.attention : '';
   if (item.status === 'overdue' && !item.percent) return t.empty;
@@ -147,7 +145,7 @@ export class MaintenanceCard extends HTMLElement {
       subtitle = [mtFill(t.tracked_n, { n: counts.tracked || 0 }), overdue ? mtFill(t.overdue_n, { n: overdue }) : '']
         .filter(Boolean)
         .join(' · ');
-      if (!overdue && next) subtitle = mtFill(t.next, { name: next.name, when: mtWhen(next, t) || mtDetail(next, t) });
+      if (!overdue && next) subtitle = mtFill(t.next, { name: next.name, when: mtWhen(next, t) || mtDetail(next, t, lang) });
       var soon = Number(counts.soon) || 0;
       pill = overdue ? mtFill(t.overdue_n, { n: overdue }) : soon ? mtFill(t.soon_n, { n: soon }) : t.all_good;
       var rows = items.slice(0, Math.max(1, Number(this._config.rows) || 5));
@@ -157,7 +155,7 @@ export class MaintenanceCard extends HTMLElement {
               var tn = MT_TONES[i.status] || 'ok';
               var done = i.status === 'overdue' || i.status === 'soon' ? `<button class="btn" type="button" data-done="${mtEsc(i.id)}">${mtEsc(t.done)}</button>` : '';
               return `<div class="row r-${tn}" data-key="${mtEsc(i.id)}"><span class="dot"><ha-icon icon="${mtEsc(i.icon || 'mdi:wrench')}"></ha-icon></span>
-                <span class="txt"><span class="nm">${mtEsc(i.name)}</span><span class="sub">${mtEsc(mtDetail(i, t))}</span></span>
+                <span class="txt"><span class="nm">${mtEsc(i.name)}</span><span class="sub">${mtEsc(mtDetail(i, t, lang))}</span></span>
                 <span class="chip">${mtEsc(i.source || t.manual)}</span>${done}</div>`;
             })
             .join('')}</div>`

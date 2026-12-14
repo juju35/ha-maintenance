@@ -41,13 +41,16 @@ Home Assistant integration for the **household maintenance**: the consumables of
 - **Consumables found automatically** — any sensor whose name says what it is (filter, brush, mop, ink, toner, cartridge, drum…) and whose unit says how much is left (a percentage, or a time left in hours), plus the problem binary sensors of tanks and liquids (clean water empty, dirty water full, cleaning fluid…); found from the entity's translation key too, so it works whatever the language Home Assistant runs in; battery, signal and air-quality sensors are left out
 - **Days left estimated** from one sample a day, so a filter at 12 % shows "≈ 18 days" at its current pace
 - **Done** presses the device's own **reset button** when it has one (Roborock, Xiaomi…), and keeps a line in the history
-- **Manual tasks** every N days, weeks or months, from the last time they were done, in categories (home, safety, garden, vehicle…)
+- **Manual tasks** every N days, weeks or months, in categories (home, safety, garden, vehicle…) — or **counted by a sensor** (every 15,000 km of the car's mileage, every 500 hours of a heat pump), with the days left estimated at your pace
+- **Repeat** after done (from the last time) or on a **steady rhythm** (done late, the next time keeps its date); a task never done is due right away; **done on a day gone by** when you forgot to press Done
+- **Devices that say they want seeing to** found too: a binary sensor for maintenance, descaling or a filter to replace (cooker hood, coffee machine, purifier…), and the duration sensors of a consumable
 - **Statuses** — overdue, soon (within 14 days or at 15 % by default) and up to date, most urgent first; a consumable whose sensor is unavailable stays listed, greyed out, last (never counted nor reminded)
 - **Daily reminder** of what became overdue or soon, each item once, through any notify action or [Notify Hub](https://github.com/juju35/ha-notify-hub)
 - **Calendar** entity with the due dates (and the next occurrences of the tasks)
 - **Panel** (administrators) — Due (filters, Done, the task editor with name, interval, category, last done and icon), Calendar (the next 30 days), History, Settings (thresholds, reminders, the consumables tracked); a red badge on the sidebar entry while something is overdue; the illustrated top bar can be hidden (for everyone or for non-admins), the tabs stay
 - **Card** — the items most urgent first with the Done button, under an animated illustrated header, light and dark
-- **Sensors** — overdue, due soon, tracked
+- **Sensors** — overdue, due soon, tracked; and for **each task** its own device with Due, Next due, Remaining (counted tasks) and a Done button
+- **`maintenance_due` event** when an item becomes due soon or overdue (at midnight for a task due that day), for your automations
 - 22 languages
 
 ## Supported integrations
@@ -109,19 +112,32 @@ action: maintenance.add_task
 data:
   name: Descale the water heater
   every: 12
-  unit: months          # days, weeks or months
+  unit: months          # days, weeks, months or usage
+  repeat: after_done    # optional: after_done (default) or every (steady rhythm)
   last_done: "2026-05-01"   # optional: today when left out
   category: home        # optional
   icon: mdi:water-boiler    # optional
 ```
 
+A task counted by a sensor that counts up: `unit: usage`, `source` the sensor, `every` in its unit (up to 1,000,000).
+
+```yaml
+action: maintenance.add_task
+data:
+  name: Oil change
+  every: 15000
+  unit: usage
+  source: sensor.car_mileage
+  category: vehicle
+```
+
 | Action | What it does |
 |---|---|
-| `maintenance.done` | Marks an item done (`item`: a consumable's sensor or `task:…`); returns the time |
+| `maintenance.done` | Marks an item done (`item`: a consumable's sensor or `task:…`; optional `date`: a day gone by, the task counts from it); returns the time |
 | `maintenance.add_task` | Adds a manual task; returns its `item` id |
 | `maintenance.remove_task` | Removes a manual task |
 
-Each Done also fires a `maintenance_done` event.
+Each Done also fires a `maintenance_done` event. An item that becomes due soon or overdue fires `maintenance_due` (`item`, `name`, `kind`, `status`, `previous`, `due`): soon once and overdue once until it is done (or replaced), including what became due while Home Assistant was restarting.
 
 ### Entities
 
@@ -133,6 +149,15 @@ One device, **Maintenance**, with (named in Home Assistant's language):
 | Due soon (sensor) | Items due soon |
 | Tracked (sensor) | Items tracked |
 | Due dates (calendar) | Due dates of the tasks and the consumables |
+
+And one device per manual task, named after it:
+
+| Entity | What it shows |
+|---|---|
+| Due (binary sensor) | On while the task is overdue (never done included) |
+| Next due (sensor, date) | The day it is due; a counted task: the day it should be at the current pace |
+| Remaining (sensor) | Counted tasks: what is left to count, in the counter's unit (below 0 once overdue; refreshed at most once a minute, a due crossed at once) |
+| Done (button) | Marks it done today |
 
 ### Card
 
@@ -172,7 +197,7 @@ Every option is in the visual editor (the illustration theme included).
 
 1. Every hour (and at startup), the sensors are scanned for consumables; each one is sampled once a day.
 2. A consumable is **overdue** when empty, **soon** at or below the percentage threshold or when its estimated days left fall within the days threshold.
-3. A task is due its interval after the last time it was done: **overdue** past that date, **soon** within the days threshold.
+3. A task is due its interval after the last time it was done (on a steady rhythm: one interval after the round it was done for, missed rounds skipped): **overdue** past that date, **soon** within the days threshold. A counted task is due once its counter has counted the interval since it was done: **soon** at or below the percentage threshold of the interval left, or when its estimated days left (from one reading a day) fall within the days threshold. A counter that changes unit is converted to the one it had first.
 4. At the reminder time, what became overdue or soon since the last reminder is sent once.
 
 ## Development

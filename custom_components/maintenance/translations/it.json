@@ -41,11 +41,27 @@
       },
       "tracked": {
         "name": "Monitorati"
+      },
+      "task_next_due": {
+        "name": "Prossima scadenza"
+      },
+      "task_remaining": {
+        "name": "Rimanente"
       }
     },
     "calendar": {
       "due": {
         "name": "Scadenze"
+      }
+    },
+    "binary_sensor": {
+      "task_due": {
+        "name": "Da fare"
+      }
+    },
+    "button": {
+      "task_done": {
+        "name": "Fatto"
       }
     }
   },
@@ -57,6 +73,10 @@
         "item": {
           "name": "Elemento",
           "description": "Il sensore di un consumabile (sensor.…) o un'attività (task:…), come nel pannello."
+        },
+        "date": {
+          "name": "Fatto il",
+          "description": "Un giorno passato, quando è stato fatto senza premere Fatto. Oggi se vuoto."
         }
       }
     },
@@ -74,7 +94,15 @@
         },
         "unit": {
           "name": "Unità",
-          "description": "Giorni, settimane o mesi."
+          "description": "Giorni, settimane, mesi o un contatore."
+        },
+        "repeat": {
+          "name": "Ripetizione",
+          "description": "Dopo averlo fatto: la prossima volta un intervallo dopo. Ritmo fisso: fatto in ritardo, la prossima volta resta dove sarebbe stata."
+        },
+        "source": {
+          "name": "Contatore",
+          "description": "Con l'unità Contatore: un sensore che conta in avanti (ore di funzionamento, km percorsi, cicli); l'intervallo è nella sua unità."
         },
         "last_done": {
           "name": "Ultima volta",
@@ -106,7 +134,8 @@
       "options": {
         "days": "Giorni",
         "weeks": "Settimane",
-        "months": "Mesi"
+        "months": "Mesi",
+        "usage": "Contatore"
       }
     },
     "category": {
@@ -127,6 +156,12 @@
         "all": "Per tutti",
         "non_admin": "Per i non amministratori"
       }
+    },
+    "repeat": {
+      "options": {
+        "after_done": "Dopo averlo fatto",
+        "every": "Ritmo fisso"
+      }
     }
   },
   "exceptions": {
@@ -135,6 +170,9 @@
     },
     "unknown_item": {
       "message": "Elemento sconosciuto: {item}."
+    },
+    "future_date": {
+      "message": "Quel giorno non è ancora arrivato: scegli oggi o un giorno passato."
     }
   }
 }

@@ -4,7 +4,7 @@ export var MTP_CATEGORIES = ['vacuum', 'purifier', 'printer', 'safety', 'home', 
 export var MTP_DEVICE_ICONS = { vacuum: 'mdi:robot-vacuum', purifier: 'mdi:air-purifier', printer: 'mdi:printer', safety: 'mdi:shield-home', home: 'mdi:home', garden: 'mdi:flower', vehicle: 'mdi:car', other: 'mdi:devices', task: 'mdi:clipboard-check-outline' };
 export var mtpDeviceIcon = (item) => MTP_DEVICE_ICONS[item.kind === 'task' ? 'task' : item.category] || MTP_DEVICE_ICONS.other;
 export var MTP_TONE = { overdue: 'bad', soon: 'warn', ok: 'ok', unavailable: 'idle' };
-export var MTP_BLANK = { name: '', every: 1, unit: 'months', category: 'home' };
+export var MTP_BLANK = { name: '', every: 1, unit: 'months', category: 'home', repeat: 'after_done', source: '' };
 
 export var mtpEsc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
