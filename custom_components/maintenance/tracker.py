@@ -272,6 +272,8 @@ class MaintenanceTracker:
         self._unsub_states: Callable[[], None] | None = None
         self._unsub_started: Callable[[], None] | None = None
         self._unsub_counter: Callable[[], None] | None = None
+        # The Maintenance device's id (set up before the platforms): the tasks' own devices hang from it.
+        self.device_id: str | None = None
         # Each item's last status, to fire an event when one becomes due (None until the first look: no event at start).
         self._statuses: dict[str, str] | None = None
 
@@ -713,7 +715,7 @@ class MaintenanceTracker:
         device = self._task_device(devices, task_id)
         if device is not None:
             # Its entities (due, next due, remaining, done) go with it.
-            devices.async_update_device(device.id, remove_config_entry_id=self.entry.entry_id)
+            devices.async_remove_device(device.id)
         self._changed()
         return len(self.tasks) < before
 

@@ -8,6 +8,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
@@ -29,6 +30,7 @@ from .const import (
     SERVICE_DONE,
     SERVICE_REMOVE_TASK,
     TASK_UNITS,
+    TITLE,
 )
 from .panel import async_register_panel, async_remove_card, async_unregister_panel
 from .schema import valid_task
@@ -111,6 +113,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: MaintenanceConfigEntry) 
     tracker = MaintenanceTracker(hass, entry)
     await tracker.async_load()
     entry.runtime_data = tracker
+    # The Maintenance device first: each task's own device hangs from it, whichever platform comes first.
+    tracker.device_id = (
+        dr.async_get(hass)
+        .async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=TITLE,
+            manufacturer="juju35",
+            entry_type=dr.DeviceEntryType.SERVICE,
+        )
+        .id
+    )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await async_register_panel(hass)

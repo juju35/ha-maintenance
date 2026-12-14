@@ -23,6 +23,13 @@ from .tracker import MaintenanceTracker, task_device_id
 Factory = Callable[[MaintenanceTracker, dict[str, Any]], Iterable[tuple[str, Callable[[], Entity]]]]
 
 
+def _via(tracker: MaintenanceTracker) -> dict[str, Any]:
+    """Hang from the Maintenance device: by its id where Home Assistant takes it (2026.8+), by identifier before."""
+    if "via_device_id" in getattr(DeviceInfo, "__annotations__", {}) and tracker.device_id:
+        return {"via_device_id": tracker.device_id}
+    return {"via_device": (DOMAIN, tracker.entry.entry_id)}
+
+
 def task_unique_id(tracker: MaintenanceTracker, task_id: str, key: str) -> str:
     return f"{tracker.entry.entry_id}_task_{task_id}_{key}"
 
@@ -72,7 +79,7 @@ class TaskEntity(Entity):
             manufacturer="juju35",
             model="Maintenance task",
             entry_type=DeviceEntryType.SERVICE,
-            via_device=(DOMAIN, tracker.entry.entry_id),
+            **_via(tracker),
         )
 
     @property
