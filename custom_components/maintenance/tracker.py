@@ -286,7 +286,7 @@ class MaintenanceTracker:
         # by a `maintenance_due` event. Kept on disk, so a change while Home Assistant restarted is still told.
         self._data: dict[str, Any] = {
             "tasks": [], "history": [], "samples": {}, "notified": {}, "last": {}, "told": {},
-            "home_connect": {},
+            "home_connect": {}, "smarttub": {},
         }  # fmt: skip
         # A first off can be Home Connect's startup default. Wait for another report before
         # clearing an outstanding event restored from disk or seen before a disconnect.
@@ -471,6 +471,8 @@ class MaintenanceTracker:
                 found[state.entity_id] = info
         self._found = found
         for entity_id, info in found.items():
+            if info.get("smarttub"):
+                self._sync_reminder(entity_id)
             if "priority" in info:
                 self._sync_event(entity_id)
         self._discovered = True
@@ -491,6 +493,23 @@ class MaintenanceTracker:
         entry = entities.async_get(state.entity_id)
         if entry is not None and entry.platform == DOMAIN:
             return None
+        if (
+            entry
+            and entry.platform == "smarttub"
+            and entry.translation_key == "reminder"
+            and state.domain == "binary_sensor"
+        ):
+            device = devices.async_get(entry.device_id) if entry.device_id else None
+            return {
+                "smarttub": True,
+                "category": "home",
+                "icon": "mdi:hot-tub",
+                "unit": "days",
+                "source": self._source(entry),
+                "device_id": entry.device_id,
+                "device": (device.name_by_user or device.name) if device else None,
+                "reset": None,
+            }
         if (
             entry
             and entry.platform == "home_connect"
@@ -710,6 +729,8 @@ class MaintenanceTracker:
     @callback
     def _async_state_changed(self, event: Event) -> None:
         if event.data["entity_id"] in self._found:
+            if self._found[event.data["entity_id"]].get("smarttub"):
+                self._sync_reminder(event.data["entity_id"])
             if "priority" in self._found[event.data["entity_id"]]:
                 self._sync_event(event.data["entity_id"])
             self._changed(save=False)
@@ -1027,6 +1048,8 @@ class MaintenanceTracker:
         return math.ceil(remaining / pace) if pace is not None and pace > 0 else None
 
     def _consumable_item(self, entity_id: str, info: dict[str, Any], today: date) -> dict[str, Any] | None:
+        if info.get("smarttub"):
+            return self._reminder_item(entity_id, info, today)
         if info.get("binary"):
             return self._status_item(entity_id, info)
         value = self._left(entity_id, info)
@@ -1075,6 +1098,48 @@ class MaintenanceTracker:
             "days_left": None, "due": None, "status": STATUS_UNAVAILABLE, "can_reset": info.get("reset") is not None,
             "ignored": info["ignored"], **_device_of(_SUFFIX.sub("", state.name if state else entity_id).strip(), info),
         }  # fmt: skip
+
+    @staticmethod
+    def _reminder_days(state) -> tuple[int | None, str | None]:
+        """Only a measured whole day count can establish a date. Zero means due today."""
+        if state is None or state.state not in ("on", "off"):
+            return None, "unavailable"
+        if "days" not in state.attributes:
+            return None, "missing"
+        raw = state.attributes["days"]
+        try:
+            days = float(raw)
+        except (ValueError, TypeError, OverflowError):
+            return None, "invalid"
+        if isinstance(raw, bool) or not days.is_integer() or not 0 <= days <= 36500:
+            return None, "invalid"
+        return int(days), None
+
+    def _sync_reminder(self, entity_id: str) -> None:
+        """Keep the original deadline on rediscovery, restart or unrelated attribute changes."""
+        state = self.hass.states.get(entity_id)
+        days, _ = self._reminder_days(state)
+        anchors = self._data["smarttub"]
+        if days is None or state is None or anchors.get(entity_id, {}).get("days") == days:
+            return
+        due = dt_util.as_local(state.last_updated).date() + timedelta(days=days)
+        anchors[entity_id] = {"days": days, "due": due.isoformat()}
+        self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
+
+    def _reminder_item(self, entity_id: str, info: dict[str, Any], today: date) -> dict[str, Any]:
+        state = self.hass.states.get(entity_id)
+        days, reason = self._reminder_days(state)
+        item = self._unavailable_item(entity_id, info, state)
+        anchor = self._data["smarttub"].get(entity_id)
+        if reason or not anchor or anchor["days"] != days:
+            return item | {"reading_error": reason or "unavailable"}
+        left = (date.fromisoformat(anchor["due"]) - today).days
+        return item | {
+            "value": days,
+            "days_left": left,
+            "due": anchor["due"],
+            "status": STATUS_OVERDUE if left <= 0 else STATUS_SOON if left <= self.soon_days else STATUS_OK,
+        }
 
     def _status_item(self, entity_id: str, info: dict[str, Any]) -> dict[str, Any] | None:
         """A tank or a liquid: overdue while its problem sensor is on, up to date otherwise."""

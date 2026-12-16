@@ -19,3 +19,14 @@ export var mtTaskDetail = (item, t, when, lang) => {
   var pace = counted && item.remaining > 0 && item.days_left != null ? mtlFill(t.left_days, { n: item.days_left }) : '';
   return (counted ? [left, pace, every] : [when, every]).filter(Boolean).join(' · ');
 };
+
+// A device countdown gives a local calendar date, independent of the browser's time zone.
+export var mtReminderDetail = (item, when, lang) => {
+  if (!item.due) return when;
+  try {
+    var date = new Date(item.due + 'T12:00:00');
+    return [when, date.toLocaleDateString(lang || undefined, { day: 'numeric', month: 'short' })].filter(Boolean).join(' · ');
+  } catch (_err) {
+    return when;
+  }
+};

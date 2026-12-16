@@ -69,6 +69,12 @@ Maintenance reads the consumable sensors that other integrations create. It reco
 
 Any other integration whose sensors follow the same naming works too; a sensor can be left out in the panel's settings.
 
+### SmartTub reminders
+
+Maintenance automatically tracks SmartTub binary sensors with the `reminder` translation key. The `days` attribute sets a local due date even while the state is off. One day on 16 December means 17 December. Zero is due today. The existing **Soon** threshold applies (14 days by default).
+
+The date stays fixed across restarts and repeated readings until the count changes. A new cycle updates the same item without logging a service or resetting the spa. An unavailable sensor or a missing or invalid count shows as unavailable. The panel data distinguishes these cases with `reading_error`.
+
 ### Home Connect event sensors
 
 Enable the relevant sensors in Home Assistant if they are disabled. Maintenance checks the integration and translation key, so translated names and renamed entities work. The Settings list lets you exclude each sensor individually.

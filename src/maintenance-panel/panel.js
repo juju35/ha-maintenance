@@ -4,7 +4,7 @@ import { MTP_BLANK, MTP_CATEGORIES, MTP_TABS, MTP_TONE, mtpDeviceIcon, mtpEsc, m
 import { maintenancePanelFold } from "./fold.js";
 import { MT_PANEL_I18N } from "./i18n/mt-panel-i18n.js";
 import { mtWorkshopScene } from "../maintenance-card/scene.js";
-import { mtTaskDetail } from "../maintenance-card/task-line.js";
+import { mtReminderDetail, mtTaskDetail } from "../maintenance-card/task-line.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
 // light theme (deeper soft shadow, rows tinted from the text colour) as in a dark one (cards raised a step with a thin
@@ -226,6 +226,7 @@ export class MaintenancePanel extends HTMLElement {
     if (item.status === 'unavailable') return t.unavailable;
     var d = item.days_left;
     var when = d == null ? '' : d < 0 ? mtpFill(t.overdue_days, { n: -d }) : d === 0 ? t.due_today : d < 60 ? mtpFill(t.in_days, { n: d }) : mtpFill(t.in_months, { n: Math.round(d / 30) });
+    if (item.unit === 'days' && item.kind !== 'task') return mtReminderDetail(item, when, this._hass?.locale?.language || this._hass?.language);
     if (item.state) return item.state === 'problem' ? t.attention : '';
     if (item.kind === 'task') return mtTaskDetail(item, t, when, this._hass?.locale?.language || this._hass?.language);
     var left = item.percent != null ? mtpFill(t.left_pct, { p: item.percent }) : '';

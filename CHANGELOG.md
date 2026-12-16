@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 2026-12-16
+
+### Features
+- Automatically track SmartTub reminder deadlines from the days attribute, including changes while the sensor stays off (#35).
+
 ## 1.1.0 - 2026-12-16
 
 ### Features
