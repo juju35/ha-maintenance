@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 - 2026-12-16
+
+### Features
+- Recognise Home Connect dishwasher maintenance, salt and rinse aid alerts and both washing machine i-Dos levels. Group related events by device and suppress further reminders for acknowledged alerts (#36).
+
 ## 1.0.0 - 2026-12-14
 
 ### Features
