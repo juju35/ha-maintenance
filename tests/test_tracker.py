@@ -867,3 +867,33 @@ async def test_home_connect_confirmation_and_recovery(hass: HomeAssistant, track
     await report(low, "off")
     tracker.async_discover()
     assert _events(tracker)[0]["status"] == "ok"
+
+
+async def test_smarttub_reminder(hass, tracker, freezer):
+    entity = er.async_get(hass).async_get_or_create("binary_sensor", "smarttub", "spa", translation_key="reminder")
+    key = entity.entity_id
+    hass.states.async_set(key, "off", {"days": 1})
+    tracker.async_discover()
+    assert _item(tracker, key)["due"] == "2026-11-21"
+    assert _item(tracker, key)["status"] == "soon"
+    freezer.tick(timedelta(days=1))
+    tracker.async_discover()
+    assert _item(tracker, key)["days_left"] == 0
+    assert _item(tracker, key)["status"] == "overdue"
+    for state, attrs, reason in (
+        ("unavailable", {}, "unavailable"),
+        ("off", {}, "missing"),
+        ("off", {"days": "abc"}, "invalid"),
+        ("on", {"days": False, "invalid": True}, "invalid"),
+    ):
+        hass.states.async_set(key, state, attrs)
+        await hass.async_block_till_done()
+        assert _item(tracker, key)["reading_error"] == reason
+        assert _item(tracker, key)["due"] is None
+    for days in (0, 1, 3, 24):
+        hass.states.async_set(key, "off", {"days": days})
+        await hass.async_block_till_done()
+        assert _item(tracker, key)["days_left"] == days
+    assert _item(tracker, key)["status"] == "ok"
+    assert not _item(tracker, key)["can_reset"]
+    assert not tracker.history

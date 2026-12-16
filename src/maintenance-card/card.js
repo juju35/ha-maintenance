@@ -1,7 +1,7 @@
 import { pickerDefine } from "./card-picker.js";
 import { MT_CARD_I18N } from "./i18n/mt-card-i18n.js";
 import { mtWorkshopScene } from "./scene.js";
-import { mtTaskDetail } from "./task-line.js";
+import { mtReminderDetail, mtTaskDetail } from "./task-line.js";
 
 export var MT_DEFAULTS = { rows: 5, illustration_theme: 'auto' };
 export var MT_TONES = { overdue: 'bad', soon: 'warn', ok: 'ok', unavailable: 'idle' };
@@ -30,6 +30,7 @@ export var mtDetail = (item, t, lang) => {
   if (item.status === 'unavailable') return t.unavailable;
   if (item.kind === 'task') return mtTaskDetail(item, t, mtWhen(item, t), lang);
   // A tank or a liquid only says whether it needs seeing to.
+  if (item.unit === 'days') return mtReminderDetail(item, mtWhen(item, t), lang);
   if (item.state) return item.state === 'problem' ? t.attention : '';
   if (item.status === 'overdue' && !item.percent) return t.empty;
   var parts = [];
