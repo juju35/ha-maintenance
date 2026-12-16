@@ -97,6 +97,21 @@ CONSUMABLES: tuple[tuple[str, str, str, float | None], ...] = (
     ("filter", "home", "mdi:air-filter", 150),
 )
 _STRONG = ("filter", "brush", "mop", "toner", "ink", "cartridge", "drum", "dust_bag", "sensor_dirty")
+# Home Connect event sensors: need, priority within the need (1 soon, 2 due, 3 blocked), icon.
+_HOME_CONNECT = {
+    "rinse_aid_nearly_empty": ("rinse_aid", 1, "mdi:water"),
+    "rinse_aid_lack": ("rinse_aid", 2, "mdi:water"),
+    "salt_nearly_empty": ("salt", 1, "mdi:shaker-outline"),
+    "salt_lack": ("salt", 2, "mdi:shaker-outline"),
+    "program_blocked_salt_lack": ("salt", 3, "mdi:shaker-outline"),
+    "machine_care_reminder": ("care", 2, "mdi:dishwasher"),
+    "smart_filter_cleaning_reminder": ("filter", 2, "mdi:air-filter"),
+    "machine_care_and_filter_cleaning_reminder": ("combined", 2, "mdi:dishwasher"),
+    "machine_care_and_low_maintenance_filter_cleaning_reminder": ("combined", 2, "mdi:dishwasher"),
+    "poor_i_dos_1_fill_level": ("idos_1", 1, "mdi:water"),
+    "poor_i_dos_2_fill_level": ("idos_2", 1, "mdi:water"),
+}
+
 # A problem binary sensor that says a tank or a liquid needs seeing to: what it is called and its icon.
 STATUS_CONSUMABLES: tuple[tuple[str, str], ...] = (
     ("clean_water_box", "mdi:cup-water"),
@@ -271,7 +286,12 @@ class MaintenanceTracker:
         # by a `maintenance_due` event. Kept on disk, so a change while Home Assistant restarted is still told.
         self._data: dict[str, Any] = {
             "tasks": [], "history": [], "samples": {}, "notified": {}, "last": {}, "told": {},
+            "home_connect": {},
         }  # fmt: skip
+        # A first off can be Home Connect's startup default. Wait for another report before
+        # clearing an outstanding event restored from disk or seen before a disconnect.
+        self._first_off: dict[str, datetime] = {}
+        self._synced: set[str] = set()
         self._found: dict[str, dict[str, Any]] = {}
         self._listeners: list[CALLBACK_TYPE] = []
         self._unsubs: list[Callable[[], None]] = []
@@ -388,7 +408,13 @@ class MaintenanceTracker:
             if previous != status:
                 last[key] = status
                 changed = True
-            if previous is None or item.get("ignored"):
+            if item.get("state") == "confirmed":
+                if self._data["notified"].get(key) != status:
+                    self._data["notified"][key] = status
+                    changed = True
+            elif item.get("home_connect") and status == STATUS_OK and self._data["notified"].pop(key, None):
+                changed = True
+            if previous is None or item.get("ignored") or item.get("state") == "confirmed":
                 # New, or not tracked: noted as already told, so it is not told when it comes (back) in.
                 if status in (STATUS_OVERDUE, STATUS_SOON) and told.get(key) != status:
                     told[key] = status
@@ -444,6 +470,9 @@ class MaintenanceTracker:
                 info["ignored"] = state.entity_id in ignored
                 found[state.entity_id] = info
         self._found = found
+        for entity_id, info in found.items():
+            if "priority" in info:
+                self._sync_event(entity_id)
         self._discovered = True
         self._sample()
         if self._unsub_states:
@@ -462,6 +491,28 @@ class MaintenanceTracker:
         entry = entities.async_get(state.entity_id)
         if entry is not None and entry.platform == DOMAIN:
             return None
+        if (
+            entry
+            and entry.platform == "home_connect"
+            and entry.device_id
+            and state.domain == "sensor"
+            and state.attributes.get("device_class") == "enum"
+            and entry.translation_key in _HOME_CONNECT
+        ):
+            key, priority, icon = _HOME_CONNECT[entry.translation_key]
+            device = devices.async_get(entry.device_id)
+            return {
+                "key": key,
+                "priority": priority,
+                "category": "home",
+                "icon": icon,
+                "unit": None,
+                "lifetime": None,
+                "source": self._source(entry),
+                "device_id": entry.device_id,
+                "device": (device.name_by_user or device.name) if device else None,
+                "reset": None,
+            }
         if entry is not None and (entry.platform, entry.translation_key) in KNOWN_CONSUMABLES:
             return self._known_consumable(entry, devices, unit) if unit == "%" else None
         words = _words(
@@ -659,6 +710,8 @@ class MaintenanceTracker:
     @callback
     def _async_state_changed(self, event: Event) -> None:
         if event.data["entity_id"] in self._found:
+            if "priority" in self._found[event.data["entity_id"]]:
+                self._sync_event(event.data["entity_id"])
             self._changed(save=False)
             return
         # A counter (mileage, energy, hours run) can change every few seconds: what follows from it is worked out
@@ -825,16 +878,85 @@ class MaintenanceTracker:
 
     # ── Items ───────────────────────────────────────────────────────────────
 
+    def _sync_event(self, entity_id: str) -> None:
+        """Remember outstanding events, including acknowledgements, across integration restarts."""
+        active = self._data["home_connect"]
+        state = self.hass.states.get(entity_id)
+        if not state or state.state not in ("present", "confirmed", "off"):
+            self._synced.discard(entity_id)
+            self._first_off.pop(entity_id, None)
+            return
+        if (
+            state.state == "off"
+            and entity_id in active
+            and entity_id not in self._synced
+            and self._first_off.setdefault(entity_id, state.last_reported) == state.last_reported
+        ):
+            return
+        self._first_off.pop(entity_id, None)
+        self._synced.add(entity_id)
+        if state.state == "off":
+            if not active.pop(entity_id, None):
+                return
+        elif active.get(entity_id) == state.state:
+            return
+        else:
+            active[entity_id] = state.state
+        self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
+
+    def _event_items(self, groups: dict[tuple[str, str], list[str]]) -> list[dict[str, Any]]:
+        """Keep a stable item id per need, with the most urgent sensor's name and entity."""
+        rows = {}
+        for group, ids in groups.items():
+            enabled = [e for e in ids if not self._found[e]["ignored"]] or ids
+            candidates = []
+            for entity_id in enabled:
+                state = self.hass.states.get(entity_id)
+                value = state.state if state else None
+                if entity_id in self._first_off or value not in ("off", "confirmed", "present"):
+                    value = "unavailable"
+                priority = self._found[entity_id]["priority"]
+                rank = priority if value in ("present", "confirmed") else 0 if value == "unavailable" else -1
+                candidates.append((rank, value == "present", entity_id, value))
+            rank, _, source, value = max(candidates)
+            info = self._found[source]
+            state = self.hass.states.get(source)
+            item = self._unavailable_item(source, info, state)
+            item.update(id=min(ids), home_connect=True, state=value)
+            if value != "unavailable":
+                item["status"] = STATUS_OK if rank < 0 else STATUS_SOON if rank == 1 else STATUS_OVERDUE
+                if state:
+                    item.update(name=state.name, **_device_of(state.name, info))
+                if value == "present":
+                    item["state"] = "problem"
+            rows[group] = item
+        # A combined reminder covers both jobs. Otherwise keep independent care and filter needs.
+        for device, key in list(rows):
+            if key != "combined":
+                continue
+            combined = rows[device, key]
+            if not combined["ignored"] and combined["status"] == STATUS_OVERDUE:
+                rows.pop((device, "care"), None)
+                rows.pop((device, "filter"), None)
+            elif (device, "care") in rows or (device, "filter") in rows:
+                del rows[device, key]
+        return list(rows.values())
+
     def items(self, include_ignored: bool = False) -> list[dict[str, Any]]:
         """Every tracked item, most urgent first."""
         today = dt_util.now().date()
         out = [self._task_item(t, today) for t in self.tasks]
+        groups: dict[tuple[str, str], list[str]] = {}
         for entity_id, info in self._found.items():
+            if "priority" in info:
+                groups.setdefault((info["device_id"], info["key"]), []).append(entity_id)
+                continue
             if info["ignored"] and not include_ignored:
                 continue
             item = self._consumable_item(entity_id, info, today)
             if item is not None:
                 out.append(item)
+        out.extend(i for i in self._event_items(groups) if include_ignored or not i["ignored"])
         rank = {s: i for i, s in enumerate((*STATUSES, STATUS_UNAVAILABLE))}
         return sorted(out, key=lambda i: (rank[i["status"]], i["days_left"] if i["days_left"] is not None else 10**6))
 
@@ -1074,7 +1196,11 @@ class MaintenanceTracker:
         notified: dict[str, str] = self._data["notified"]
         items = self.items()
         fresh = [
-            i for i in items if i["status"] in (STATUS_OVERDUE, STATUS_SOON) and notified.get(i["id"]) != i["status"]
+            i
+            for i in items
+            if i["status"] in (STATUS_OVERDUE, STATUS_SOON)
+            and i.get("state") != "confirmed"
+            and notified.get(i["id"]) != i["status"]
         ]
         for item in items:
             if item["status"] == STATUS_OK:

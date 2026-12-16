@@ -60,6 +60,7 @@ Maintenance reads the consumable sensors that other integrations create. It reco
 - [Roborock](https://www.home-assistant.io/integrations/roborock/) — main brush, side brush, filter, sensors and dock strainer time left, with their reset buttons; dock clean water, dirty water and cleaning fluid
 - [Xiaomi Miio](https://www.home-assistant.io/integrations/xiaomi_miio/) — vacuum consumables and purifier filter life
 - [Ecovacs](https://www.home-assistant.io/integrations/ecovacs/) — brushes and filter lifespan
+- [Home Connect](https://www.home-assistant.io/integrations/home_connect/) — dishwasher rinse aid, salt, machine care and filter cleaning, plus both washing machine i-Dos reservoirs
 - [HomeKit Device](https://www.home-assistant.io/integrations/homekit_controller/) — purifier filter life level
 - [Internet Printing Protocol (IPP)](https://www.home-assistant.io/integrations/ipp/) — ink and toner levels
 - [Brother Printer](https://www.home-assistant.io/integrations/brother/) — toner and drum remaining
@@ -67,6 +68,15 @@ Maintenance reads the consumable sensors that other integrations create. It reco
 - [Philips Shaver](https://github.com/mtheli/philips_shaver) — shaver head remaining
 
 Any other integration whose sensors follow the same naming works too; a sensor can be left out in the panel's settings.
+
+### Home Connect event sensors
+
+Enable the relevant sensors in Home Assistant if they are disabled. Maintenance checks the integration and translation key, so translated names and renamed entities work. The Settings list lets you exclude each sensor individually.
+
+- A `present` low rinse aid, low salt or low i-Dos level is **Soon**. The two i-Dos reservoirs are tracked separately.
+- Missing rinse aid or salt is **Overdue**. The most urgent reading wins per appliance and supply, with a blocked program ahead of missing salt.
+- Machine care and filter cleaning are **Overdue**. A combined reminder covers both jobs in a single row.
+- A `confirmed` alert keeps its status without another reminder. An unavailable sensor does not mark the job done. After a restart or disconnection, the first `off` for an outstanding alert is treated as unavailable until a further report. The hourly scan picks up repeated reports. Clearing a synchronized alert never logs a refill.
 
 ## Prerequisites
 

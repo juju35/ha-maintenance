@@ -759,3 +759,111 @@ async def test_calendar_keeps_the_day_of_the_month(hass: HomeAssistant, tracker)
     )  # fmt: skip
     starts = [e["start"] for e in response["calendar.maintenance_due_dates"]["events"] if e["summary"] == "Rent"]
     assert starts == ["2027-01-31", "2027-02-28", "2027-03-31"]
+
+
+@pytest.fixture
+def home_events(hass: HomeAssistant):
+    other = MockConfigEntry(domain="test")
+    other.add_to_hass(hass)
+    registry = er.async_get(hass)
+    device = _device(hass, other, "Kitchen")
+    ids = []
+
+    def add(key, value="off", platform="home_connect", device_id=device):
+        object_id = f"renamed_{len(ids)}"
+        entry = registry.async_get_or_create(
+            "sensor",
+            platform,
+            object_id,
+            suggested_object_id=object_id,
+            device_id=device_id,
+            config_entry=other,
+            translation_key=key,
+        )
+        ids.append(entry.entity_id)
+        hass.states.async_set(entry.entity_id, value, {"device_class": "enum"})
+        return entry.entity_id
+
+    return add
+
+
+def _events(tracker):
+    return [i for i in tracker.items() if i.get("home_connect")]
+
+
+async def test_home_connect_grouping(hass: HomeAssistant, tracker, home_events):
+    """Renamed enum sensors, two dishwashers, two detergent tanks and no program events."""
+    home_events("rinse_aid_nearly_empty", "present")
+    rinse = home_events("rinse_aid_lack", "present")
+    home_events("salt_nearly_empty", "present")
+    home_events("salt_lack", "present")
+    blocked = home_events("program_blocked_salt_lack", "present")
+    home_events("machine_care_reminder", "present")
+    home_events("smart_filter_cleaning_reminder", "present")
+    combined = home_events("machine_care_and_filter_cleaning_reminder", "present")
+    home_events("machine_care_and_low_maintenance_filter_cleaning_reminder")
+    one = home_events("poor_i_dos_1_fill_level", "present")
+    two = home_events("poor_i_dos_2_fill_level", "unavailable")
+    home_events("program_finished", "present")
+    home_events("salt_lack", "present", platform="other")
+    second = _device(hass, tracker.entry, "Second")
+    salt = home_events("salt_nearly_empty", "present", device_id=second)
+    tracker.async_discover()
+    assert {i["entity_id"]: i["status"] for i in _events(tracker)} == {
+        rinse: "overdue",
+        blocked: "overdue",
+        combined: "overdue",
+        one: "soon",
+        two: "unavailable",
+        salt: "soon",
+    }
+    assert len(_events(tracker)) == 6
+
+
+async def test_home_connect_confirmation_and_recovery(hass: HomeAssistant, tracker, home_events, freezer):
+    from pytest_homeassistant_custom_component.common import async_capture_events
+
+    low = home_events("rinse_aid_nearly_empty")
+    empty = home_events("rinse_aid_lack")
+    async_mock_service(hass, "notify", "phone")
+    hass.config_entries.async_update_entry(
+        tracker.entry, options={**tracker.entry.options, "notify_service": "notify.phone"}
+    )
+    await hass.async_block_till_done()
+    tracker.async_discover()
+    await tracker.async_remind_now()
+    events = async_capture_events(hass, "maintenance_due")
+
+    async def report(entity_id, state):
+        hass.states.async_set(entity_id, state, {"device_class": "enum"})
+        await hass.async_block_till_done()
+
+    await report(low, "present")
+    assert _events(tracker)[0]["status"] == "soon"
+    await report(low, "confirmed")
+    assert _events(tracker)[0]["state"] == "confirmed"
+    assert await tracker.async_remind_now() == 0
+    await report(low, "unavailable")
+    assert _events(tracker)[0]["status"] == "unavailable"
+    await report(low, "off")
+    tracker.async_discover()
+    assert _events(tracker)[0]["status"] == "unavailable"
+    await report(low, "present")
+    assert await tracker.async_remind_now() == 0
+    await report(empty, "present")
+    assert await tracker.async_remind_now() == 1
+    assert [e.data["status"] for e in events] == ["soon", "overdue"]
+    await report(low, "off")
+    await report(empty, "off")
+    assert _events(tracker)[0]["status"] == "ok"
+    assert not tracker.history
+    await report(low, "present")
+    assert await tracker.async_remind_now() == 1
+    # Simulate the first off after reload, then a later independent off report.
+    tracker._synced.clear()
+    await report(low, "off")
+    assert _events(tracker)[0]["status"] == "unavailable"
+    freezer.tick(timedelta(seconds=10))
+    await report(low, "off")
+    tracker.async_discover()
+    assert _events(tracker)[0]["status"] == "ok"
