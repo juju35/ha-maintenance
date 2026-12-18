@@ -15,12 +15,17 @@ A sensor is taken as a consumable when:
 - its **name** says what it is — filter, brush, mop, ink, toner, cartridge, drum…
 - and its **unit** says how much is left — a percentage, or a time left in hours.
 
-The **tanks and liquids** of a robot's dock are followed too (clean water empty, dirty water full, cleaning fluid). So are the devices that say themselves they want seeing to — a cooker hood's *maintenance needed*, a coffee machine's *descaling needed*, a purifier's *replace filter*: overdue while it's on. Battery, signal and air-quality sensors are left out. It works whatever the language of your Home Assistant.
+The **tanks and liquids** of a robot's dock are followed too (clean water empty, dirty water full, cleaning fluid). So are the devices that say themselves they want seeing to — a cooker hood's *maintenance needed*, a coffee machine's *descaling needed*, a purifier's *replace filter*: overdue while it's on.
+
+- **Home Connect**: dishwasher rinse aid, salt, machine care and filter cleaning alerts, and both washing machine i-Dos reservoirs — `present` is **Soon**, missing salt or rinse aid, machine care and filter cleaning are **Overdue**, and a `confirmed` alert stays without repeating reminders.
+- **SmartTub**: spa reminder binary sensors (`reminder`) automatically track their `days` attribute even while off (0 is due today, **Soon** threshold applies) without resetting the spa on a new cycle.
+
+Battery, signal and air-quality sensors are left out. It works whatever the language of your Home Assistant.
 
 > [!EXAMPLE]
 > A Roborock vacuum brings *Main brush time left*, *Side brush time left*, *Filter time left* and *Sensor time left*, and its dock *Strainer time left*: five lines in your list, without you typing anything.
 
-Integrations known to work include Roborock, Xiaomi Miio, Ecovacs, HomeKit Device (purifiers), IPP (printers), Brother, Philips Sonicare BLE and Philips Shaver. The full list is in the [README](https://github.com/juju35/ha-maintenance#supported-integrations).
+Integrations known to work include Roborock, Xiaomi Miio, Ecovacs, Home Connect, SmartTub, HomeKit Device (purifiers), IPP (printers), Brother, Philips Sonicare BLE and Philips Shaver. The full list is in the [README](https://github.com/juju35/ha-maintenance#supported-integrations).
 
 ## Days left
 
