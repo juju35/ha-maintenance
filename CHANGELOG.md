@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 - 2026-12-18
+
+### Fixes
+- Document Home Connect dishwasher/i-Dos alerts and SmartTub `days` reminder tracking in the user guide.
+
 ## 1.2.0 - 2026-12-16
 
 ### Features

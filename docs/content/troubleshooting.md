@@ -10,7 +10,7 @@ subtitle: The usual questions, and what to do.
 
 ## My device's filter isn't listed
 
-Maintenance looks for sensors whose name says what they are (filter, brush, ink…) and whose unit says how much is left (%, or hours). Check in **Settings → Devices & services** that the sensor exists and is **enabled** — some integrations disable these sensors by default. If its name or unit is different, add a [task](tasks.md) instead.
+Maintenance looks for sensors whose name says what they are (filter, brush, ink…), whose unit says how much is left (%, or hours), or known appliance event and reminder sensors (Home Connect, SmartTub). Check in **Settings → Devices & services** that the sensor exists and is **enabled** — some integrations (including Home Connect event sensors) disable these sensors by default. If its name or unit is different, add a [task](tasks.md) instead.
 
 ## A sensor is listed that I don't care about
 
@@ -18,7 +18,7 @@ Uncheck it in **Settings → Consumables found**.
 
 ## A consumable is greyed out at the end of the list
 
-Its sensor is unavailable (the device is off or unreachable). It stays listed but is not counted nor reminded until it comes back.
+Its sensor is unavailable (the device is off or unreachable, or a SmartTub reminder is missing a valid `days` count). It stays listed but is not counted nor reminded until it comes back.
 
 ## I don't get the reminder
 
