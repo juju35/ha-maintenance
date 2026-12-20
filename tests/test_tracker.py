@@ -1076,3 +1076,72 @@ async def test_smarttub_snooze_keeps_the_cycle_and_is_not_news(hass, tracker, mo
     # With days, an unknown item is unknown (not "only a SmartTub reminder").
     with pytest.raises(KeyError):
         await tracker.async_done("sensor.nothing_here", reset_days=180)
+
+
+async def test_smarttub_actions_validate_and_tell(hass, tracker, hass_ws_client):
+    """The actions refuse what SmartTub cannot do, and say why in Home Assistant's language."""
+    from homeassistant.exceptions import ServiceValidationError
+
+    key = (
+        er.async_get(hass).async_get_or_create("binary_sensor", "smarttub", "tub", translation_key="reminder").entity_id
+    )
+    hass.states.async_set(key, "on", {"days": 0})
+    tracker.async_discover()
+    # days on anything but a SmartTub reminder.
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(
+            DOMAIN, "done", {"item": "sensor.robot_main_brush_time_left", "days": 180}, blocking=True
+        )
+    assert err.value.translation_key == "reset_not_supported"
+    # Out of SmartTub's ranges: refused by the schema, before anything is called.
+    for action, days in (("done", 29), ("done", 366), ("snooze", 9), ("snooze", 121)):
+        with pytest.raises(Exception):  # noqa: B017 — vol.Invalid or its Home Assistant wrapper
+            await hass.services.async_call(DOMAIN, action, {"item": key, "days": days}, blocking=True)
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(DOMAIN, "snooze", {"item": "sensor.nothing", "days": 10}, blocking=True)
+    assert err.value.translation_key == "unknown_item"
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(DOMAIN, "snooze", {"item": key, "days": 10}, blocking=True)
+    assert err.value.translation_key == "snooze_unavailable"
+
+    async def refused(call):
+        raise HomeAssistantError("cloud down")
+
+    hass.services.async_register("smarttub", "snooze_reminder", refused)
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(DOMAIN, "snooze", {"item": key, "days": 10}, blocking=True)
+    assert err.value.translation_key == "snooze_failed"
+    assert err.value.translation_placeholders == {"error": "cloud down"}
+    # A refused snooze leaves nothing behind: the next count it sees still starts a cycle.
+    assert "snoozed_to" not in tracker._data["smarttub"].get(key, {})
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "maintenance/snooze", "item": "sensor.nothing", "days": 10})
+    assert (await client.receive_json())["error"]["code"] == "not_found"
+    await client.send_json_auto_id({"type": "maintenance/snooze", "item": key, "days": 10})
+    msg = await client.receive_json()
+    assert msg["error"]["code"] == "snooze_failed" and msg["error"]["message"] == "cloud down"
+
+
+async def test_smarttub_reset_survives_a_restart(hass, tracker):
+    """The count a reminder last started from is kept on disk with its due date."""
+    key = (
+        er.async_get(hass)
+        .async_get_or_create("binary_sensor", "smarttub", "keep", translation_key="reminder")
+        .entity_id
+    )
+    hass.states.async_set(key, "off", {"days": 2})
+    tracker.async_discover()
+    hass.states.async_set(key, "off", {"days": 90})
+    await hass.async_block_till_done()
+    anchor = tracker._data["smarttub"][key]
+    assert anchor["period"] == 90 and anchor["days"] == 90
+    # Rediscovered (a restart reloads the same data): the same period and due date, nothing moved.
+    due = anchor["due"]
+    tracker.async_discover()
+    assert tracker._data["smarttub"][key] == {"days": 90, "due": due, "period": 90}
+    # A count going down is the same cycle: the period stays.
+    hass.states.async_set(key, "off", {"days": 89})
+    await hass.async_block_till_done()
+    assert tracker._data["smarttub"][key]["period"] == 90
+    assert _item(tracker, key)["reset_days"] == 90

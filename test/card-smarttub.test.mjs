@@ -2,60 +2,31 @@
 // typed (30 to 365) or snoozed (10 to 120), what came of it said for a few seconds; any other item goes straight
 // through. The card leaving the page closes the box, also while it waits for the spa.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import vm from "node:vm";
-
-const sink = () =>
-  new Proxy(() => {}, {
-    get: (_t, k) => (k === Symbol.toPrimitive ? () => "" : k === "then" ? undefined : sink()),
-    apply: () => sink(),
-    construct: () => sink(),
-    set: () => true,
-  });
+import { cardWith } from "./card-harness.mjs";
 
 const SPA = "binary_sensor.spa_water";
-const BUNDLE = readFileSync(new URL("../custom_components/maintenance/frontend/maintenance-card.js", import.meta.url), "utf8");
 
+// A card drawn for real (its markup kept by the harness) with a SmartTub reminder and another consumable.
 const cardOf = ({ service = true, snooze = true, days = 180, response = {}, fail } = {}) => {
-  const registry = new Map();
-  const timers = [];
-  const context = {
-    HTMLElement: class {},
-    customElements: { get: (n) => registry.get(n), define: (n, c) => registry.set(n, c), whenDefined: async () => {} },
-    document: sink(),
-    window: { customCards: [] },
-    setTimeout: (fn) => timers.push(fn),
-    clearTimeout: () => {},
-    console,
-  };
-  vm.createContext(context);
-  vm.runInContext(BUNDLE, context);
-  const card = Object.create(registry.get("maintenance-card").prototype);
-  const calls = [];
   const items = [
     { id: SPA, name: "Refresh Water", kind: "consumable", status: "overdue", reset_service: service, snooze_service: snooze, reset_days: days },
     { id: "sensor.robot_filter", name: "Filter", kind: "consumable", status: "overdue", reset_service: null },
   ];
-  card._config = { rows: 5 };
-  card._render = () => {};
-  card._hass = {
-    locale: { language: "en" },
-    language: "en",
-    states: { "sensor.maintenance_overdue": { attributes: { maintenance: true, items } } },
-    callService: async (...args) => {
-      calls.push(args);
+  const built = cardWith({
+    items,
+    counts: { overdue: 2, tracked: 2 },
+    answer: () => {
       if (fail) throw new Error(fail);
       return { response };
     },
-  };
-  const t = context.MT_CARD_I18N.en;
-  const click = (dataset) => card._click({ composedPath: () => [{ dataset }] });
-  return { card, calls, click, timers, t };
+  });
+  const click = (dataset) => built.card._click({ composedPath: () => [{ dataset }] });
+  return { ...built, click };
 };
 
 test("Done on a SmartTub reminder opens the box, with the days it last started from, and sends nothing", async () => {
-  const { card, calls, click, t } = cardOf();
+  const { card, calls, click, t, html } = cardOf();
   await click({ done: SPA });
   assert.equal(calls.length, 0);
   assert.equal(card._reset.item, SPA);
@@ -63,9 +34,11 @@ test("Done on a SmartTub reminder opens the box, with the days it last started f
   assert.ok(card._reset.on);
   const box = card._resetBox(t);
   assert.match(box, /Also reset the reminder in SmartTub/);
+  assert.match(html(), /class="st-box"/);
   assert.match(box, /data-reset-act="snooze"/);
   await click({ resetAct: "cancel" });
   assert.equal(card._reset, null);
+  assert.doesNotMatch(html(), /class="st-box"/);
 });
 
 test("Done resets in SmartTub with the days typed, without Home Assistant's own error toast", async () => {

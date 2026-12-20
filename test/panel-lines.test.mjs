@@ -1,0 +1,127 @@
+// The panel's lines and tabs: what each item and history line says, switching tabs closes what was open.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+
+const sink = () =>
+  new Proxy(() => {}, {
+    get: (_t, k) => (k === Symbol.toPrimitive ? () => "" : k === "then" ? undefined : sink()),
+    apply: () => sink(),
+    construct: () => sink(),
+    set: () => true,
+  });
+
+const panelOf = () => {
+  const registry = new Map();
+  const replaced = [];
+  const context = {
+    HTMLElement: class {
+      attachShadow() {
+        this.shadowRoot = sink();
+        return this.shadowRoot;
+      }
+    },
+    customElements: { get: (n) => registry.get(n), define: (n, c) => registry.set(n, c), whenDefined: async () => {} },
+    document: sink(),
+    window: sink(),
+    location: { href: "https://ha.local/home-maintenance?tab=due", search: "?tab=due" },
+    history: { state: null, replaceState: (_s, _t, url) => replaced.push(String(url)) },
+    URL,
+    URLSearchParams,
+    CSSStyleSheet: class { replaceSync() {} },
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    console,
+  };
+  vm.createContext(context);
+  vm.runInContext(readFileSync(new URL("../custom_components/maintenance/frontend/maintenance-panel.js", import.meta.url), "utf8"), context);
+  const panel = Object.create(registry.get("maintenance-panel").prototype);
+  panel._render = () => {};
+  panel._hass = { locale: { language: "en" }, language: "en" };
+  return { panel, replaced, t: panel._t() };
+};
+
+test("an item's line: when it is due, or what is left of a consumable", () => {
+  const { panel, t } = panelOf();
+  assert.equal(panel._line({ status: "unavailable" }, t), "Unavailable");
+  assert.equal(panel._line({ kind: "consumable", status: "ok", percent: 40, days_left: 12, value: 40 }, t), "40 % left · ≈ 12 days");
+  assert.equal(panel._line({ kind: "consumable", status: "overdue", value: 0, percent: 0 }, t), "Empty");
+  assert.equal(panel._line({ kind: "consumable", status: "overdue", state: "problem" }, t), "Needs attention");
+  assert.equal(panel._line({ kind: "task", status: "overdue", unit: "weeks", every: 2, days_left: -3 }, t), "Overdue by 3 d · every 2 wk");
+  assert.match(panel._line({ kind: "consumable", status: "soon", unit: "days", days_left: 1, due: "2026-12-17" }, t), /^In 1 d · /);
+});
+
+test("the panel in French, a missing key in English", () => {
+  const { panel } = panelOf();
+  panel._hass = { locale: { language: "fr-CA" } };
+  const t = panel._t();
+  assert.equal(t.done, "Fait");
+  assert.equal(t.st_reset, "Réinitialiser aussi le rappel dans SmartTub");
+  panel._hass = { locale: { language: "ja" } };
+  assert.equal(panel._t().done, "Done");
+});
+
+test("every language has the SmartTub texts", () => {
+  const { panel } = panelOf();
+  for (const lang of ["fr", "de", "es", "it", "nl", "pt", "pl", "sr", "sr-Latn", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el"]) {
+    panel._hass = { locale: { language: lang } };
+    const t = panel._t();
+    for (const key of ["st_reset", "st_days", "st_note", "st_app", "st_ok", "st_wait", "st_snooze", "st_snooze_days", "st_snoozed", "h_reset", "h_wait", "h_app"]) {
+      assert.notEqual(t[key], panelOf().t[key], `${lang}.${key} is still English`);
+    }
+    assert.match(t.st_ok, /\{n\}/, lang);
+    assert.match(t.st_snoozed, /\{n\}/, lang);
+  }
+});
+
+test("the history: who did it and what became of a SmartTub reminder", () => {
+  const { panel, t } = panelOf();
+  const html = panel._history(
+    {
+      history: [
+        { time: "2026-12-20T10:00:00+01:00", name: "Refresh Water", kind: "consumable", by: "Alex", reset: "confirmed", reset_days: 180 },
+        { time: "2026-12-19T10:00:00+01:00", name: "Clearray", kind: "consumable", reset: "app" },
+        { time: "2026-12-18T10:00:00+01:00", name: "Descale <kettle>", kind: "task" },
+      ],
+    },
+    t,
+  );
+  assert.match(html, /by Alex · SmartTub reset to 180 d/);
+  assert.match(html, /to confirm in the SmartTub app/);
+  assert.match(html, /Descale &lt;kettle&gt;/);
+  assert.doesNotMatch(html, /<kettle>/);
+  assert.match(panel._history({ history: [] }, t), /Nothing done yet/);
+});
+
+test("the SmartTub box: the days outlined when wrong, everything disabled while it waits", () => {
+  const { panel, t } = panelOf();
+  panel._reset = { item: "binary_sensor.spa", name: "Refresh <Water>", service: true, on: true, days: "12", invalid: true, snoozable: true, snooze: 10 };
+  let box = panel._resetBox(t);
+  assert.match(box, /field narrow invalid/);
+  assert.match(box, /Refresh &lt;Water&gt;/);
+  assert.doesNotMatch(box, / disabled/);
+  panel._reset.busy = true;
+  box = panel._resetBox(t);
+  assert.equal((box.match(/ disabled/g) || []).length, 6);
+  assert.match(box, />…</);
+});
+
+test("another tab closes the SmartTub box and the editor, and goes into the address", () => {
+  const { panel, replaced } = panelOf();
+  panel._reset = { item: "binary_sensor.spa" };
+  panel._form = { name: "x" };
+  panel._setTab("history");
+  assert.equal(panel._reset, null);
+  assert.equal(panel._form, null);
+  assert.equal(panel._tab, "history");
+  assert.match(replaced.at(-1), /tab=history/);
+});
+
+test("the toast after a SmartTub Done says what came of it", () => {
+  const { panel, t } = panelOf();
+  assert.equal(panel._resetToast({ reset: "confirmed", reset_days: 90 }, t), "Done — SmartTub reset to 90 days");
+  assert.equal(panel._resetToast({ reset: "unconfirmed" }, t), t.st_wait);
+  assert.equal(panel._resetToast({ reset: "app" }, t), t.st_app);
+  assert.equal(panel._resetToast({}, t), t.saved);
+});
