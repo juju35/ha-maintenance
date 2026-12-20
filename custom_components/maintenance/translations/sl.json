@@ -77,6 +77,10 @@
         "date": {
           "name": "Opravljeno dne",
           "description": "Pretekli dan, ko je bilo opravljeno brez pritiska na Opravljeno. Danes, če je prazno."
+        },
+        "days": {
+          "name": "Ponastavi SmartTub na (dni)",
+          "description": "Samo opomniki SmartTub: ponastavi ga tudi v SmartTub na toliko dni (30 do 365) in počaka na potrditev masažne kadi."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Ta dan še ni prišel: izberite danes ali pretekli dan."
+    },
+    "reset_not_supported": {
+      "message": "Na število dni (30 do 365) je mogoče ponastaviti le opomnik SmartTub."
+    },
+    "reset_unavailable": {
+      "message": "Dejanje SmartTub reset_reminder ni na voljo: potrdite vzdrževanje v aplikaciji SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub ni sprejel ponastavitve: {error}"
     }
   }
 }

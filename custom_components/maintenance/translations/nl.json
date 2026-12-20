@@ -77,6 +77,10 @@
         "date": {
           "name": "Gedaan op",
           "description": "Een dag in het verleden, toen het gedaan is zonder op Gedaan te drukken. Vandaag als leeg."
+        },
+        "days": {
+          "name": "SmartTub resetten naar (dagen)",
+          "description": "Alleen SmartTub-herinneringen: zet deze ook in SmartTub terug op zoveel dagen (30 tot 365) en wacht op bevestiging van de spa."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Die dag is nog niet gekomen: kies vandaag of een dag in het verleden."
+    },
+    "reset_not_supported": {
+      "message": "Alleen een SmartTub-herinnering kan worden teruggezet op een aantal dagen (30 tot 365)."
+    },
+    "reset_unavailable": {
+      "message": "De SmartTub-actie reset_reminder is niet beschikbaar: bevestig het onderhoud in de SmartTub-app."
+    },
+    "reset_failed": {
+      "message": "SmartTub heeft de reset niet aanvaard: {error}"
     }
   }
 }

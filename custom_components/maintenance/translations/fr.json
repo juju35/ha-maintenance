@@ -77,6 +77,10 @@
         "date": {
           "name": "Fait le",
           "description": "Un jour passé, quand c'était fait sans appuyer sur Fait. Aujourd'hui si vide."
+        },
+        "days": {
+          "name": "Réinitialiser SmartTub à (jours)",
+          "description": "Rappel SmartTub uniquement : le réinitialise aussi dans SmartTub à ce nombre de jours (30 à 365) et attend la confirmation du spa."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Ce jour n'est pas encore arrivé : choisissez aujourd'hui ou un jour passé."
+    },
+    "reset_not_supported": {
+      "message": "Seul un rappel SmartTub peut être réinitialisé à un nombre de jours (30 à 365)."
+    },
+    "reset_unavailable": {
+      "message": "L'action reset_reminder de SmartTub n'est pas disponible : validez l'entretien dans l'application SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub n'a pas accepté la réinitialisation : {error}"
     }
   }
 }

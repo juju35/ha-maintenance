@@ -13,6 +13,7 @@ Manual tasks repeat every N days, weeks or months from the last time they were d
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 import re
@@ -59,6 +60,12 @@ from .const import (
     PANEL_URL,
     REPEAT_AFTER_DONE,
     REPEAT_EVERY,
+    RESET_CONFIRMED,
+    RESET_IN_APP,
+    RESET_UNCONFIRMED,
+    SMARTTUB_CONFIRM_TIMEOUT,
+    SMARTTUB_RESET_MAX,
+    SMARTTUB_RESET_MIN,
     STATUS_OK,
     STATUS_OVERDUE,
     STATUS_SOON,
@@ -70,6 +77,27 @@ from .const import (
 from .strings import text
 
 _LOGGER = logging.getLogger(__name__)
+
+
+async def _reported(event: asyncio.Event, timeout: float) -> bool:
+    """Whether ``event`` is set within ``timeout`` seconds."""
+    try:
+        async with asyncio.timeout(timeout):
+            await event.wait()
+    except TimeoutError:
+        return False
+    return True
+
+
+class ResetError(Exception):
+    """A SmartTub reminder could not be reset: ``reason`` is not_supported, unavailable or failed."""
+
+    def __init__(self, reason: str, error: str = "") -> None:
+        super().__init__(error or reason)
+        self.reason = reason
+        self.error = error
+
+
 SAVE_DELAY = 10
 # A `told` entry for an item just done: the status it had, not a new due while the device catches up.
 DONE_MARK = "done:"
@@ -1120,17 +1148,27 @@ class MaintenanceTracker:
         state = self.hass.states.get(entity_id)
         days, _ = self._reminder_days(state)
         anchors = self._data["smarttub"]
-        if days is None or state is None or anchors.get(entity_id, {}).get("days") == days:
+        previous = anchors.get(entity_id, {})
+        if days is None or state is None or previous.get("days") == days:
             return
         due = dt_util.as_local(state.last_updated).date() + timedelta(days=days)
-        anchors[entity_id] = {"days": days, "due": due.isoformat()}
+        # The count it starts a new cycle from (it went up: reset in SmartTub or here): offered for the next reset.
+        period = previous.get("period")
+        if previous.get("days") is not None and days > previous["days"]:
+            period = days
+        anchors[entity_id] = {"days": days, "due": due.isoformat(), "period": period}
         self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
 
     def _reminder_item(self, entity_id: str, info: dict[str, Any], today: date) -> dict[str, Any]:
         state = self.hass.states.get(entity_id)
         days, reason = self._reminder_days(state)
-        item = self._unavailable_item(entity_id, info, state)
         anchor = self._data["smarttub"].get(entity_id)
+        period = (anchor or {}).get("period")
+        item = self._unavailable_item(entity_id, info, state) | {
+            # Done here does not reset the spa's own reminder: SmartTub's action does (when it is there), or its app.
+            "reset_service": self.hass.services.has_service("smarttub", "reset_reminder"),
+            "reset_days": period if period and SMARTTUB_RESET_MIN <= period <= SMARTTUB_RESET_MAX else None,
+        }
         if reason or not anchor or anchor["days"] != days:
             return item | {"reading_error": reason or "unavailable"}
         left = (date.fromisoformat(anchor["due"]) - today).days
@@ -1182,6 +1220,7 @@ class MaintenanceTracker:
         items = self.items()
         keep = ("id", "kind", "name", "category", "icon", "source", "percent", "hours", "days_left", "due", "status")
         keep += ("every", "unit", "can_reset", "state", "never", "remaining", "counter_unit")
+        keep += ("reset_service", "reset_days")
         return {"counts": self.counts(items), "items": [{k: i.get(k) for k in keep} for i in items[:limit]]}
 
     @property
@@ -1190,15 +1229,22 @@ class MaintenanceTracker:
 
     # ── Done ────────────────────────────────────────────────────────────────
 
-    async def async_done(self, item_id: str, by: str | None = None, day: date | None = None) -> dict[str, Any]:
+    async def async_done(
+        self, item_id: str, by: str | None = None, day: date | None = None, reset_days: int | None = None
+    ) -> dict[str, Any]:
         """A task done, or a consumable replaced (the device's reset button pressed when it has one).
 
         ``day``: done on a day gone by (forgot to press Done). The task counts from that day, whatever its rhythm.
+        ``reset_days``: a SmartTub reminder, also reset in SmartTub to that many days; recorded once SmartTub took
+        it (the record's ``reset`` says whether the spa confirmed it in time), nothing recorded if it refused.
         """
         now = dt_util.now()
         if day is not None and day > now.date():
             raise ValueError("future")
         when = now if day is None or day == now.date() else dt_util.start_of_local_day(day)
+        reset = None
+        if reset_days is not None and not self._found.get(item_id, {}).get("smarttub"):
+            raise ResetError("not_supported")
         if item_id.startswith("task:"):
             task = self.task(item_id.removeprefix("task:"))
             if task is None:
@@ -1211,12 +1257,23 @@ class MaintenanceTracker:
                 raise KeyError(item_id)
             if info["reset"]:
                 await self.hass.services.async_call("button", "press", {"entity_id": info["reset"]}, blocking=True)
+            if info.get("smarttub"):
+                reset = RESET_IN_APP
+                if reset_days is not None:
+                    confirmed = await self._async_reset_reminder(item_id, reset_days)
+                    reset = RESET_CONFIRMED if confirmed else RESET_UNCONFIRMED
             self._data["samples"].pop(item_id, None)
             state = self.hass.states.get(item_id)
             name, kind = _SUFFIX.sub("", state.name if state else item_id).strip(), KIND_CONSUMABLE
-        self._data["notified"].pop(item_id, None)
+        if reset != RESET_IN_APP:
+            # Still overdue in SmartTub until confirmed in its app: not reminded again in the meantime.
+            self._data["notified"].pop(item_id, None)
         self._forget_told(item_id)
         record = {"time": when.isoformat(), "item": item_id, "name": name, "kind": kind, "by": by}
+        if reset:
+            record["reset"] = reset
+            if reset_days is not None:
+                record["reset_days"] = reset_days
         self.history.insert(0, record)
         # By the moment, not the text: times on either side of a clock change carry another UTC offset.
         self.history.sort(key=lambda r: datetime.fromisoformat(r["time"]), reverse=True)
@@ -1224,6 +1281,36 @@ class MaintenanceTracker:
         self.hass.bus.async_fire(EVENT_DONE, record)
         self._changed()
         return record
+
+    async def _async_reset_reminder(self, entity_id: str, days: int) -> bool:
+        """Reset a SmartTub reminder to ``days``; True once the spa reports that count, False if not in time."""
+        if not SMARTTUB_RESET_MIN <= days <= SMARTTUB_RESET_MAX:
+            raise ResetError("not_supported")
+        if not self.hass.services.has_service("smarttub", "reset_reminder"):
+            raise ResetError("unavailable")
+        reported = asyncio.Event()
+
+        def check() -> bool:
+            return self._reminder_days(self.hass.states.get(entity_id))[0] == days
+
+        @callback
+        def changed(_event: Event) -> None:
+            if check():
+                reported.set()
+
+        unsub = async_track_state_change_event(self.hass, [entity_id], changed)
+        try:
+            try:
+                await self.hass.services.async_call(
+                    "smarttub", "reset_reminder", {"entity_id": entity_id, "days": days}, blocking=True
+                )
+            except (HomeAssistantError, vol.Invalid) as err:
+                raise ResetError("failed", str(err)) from err
+            if check():
+                return True
+            return await _reported(reported, SMARTTUB_CONFIRM_TIMEOUT)
+        finally:
+            unsub()
 
     def _task_done(self, task: dict[str, Any], day: date, late: bool) -> None:
         """The next due of a task done on ``day``: from that day, or the next round on a steady rhythm."""

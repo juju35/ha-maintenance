@@ -77,6 +77,10 @@
         "date": {
           "name": "Klar den",
           "description": "En tidigare dag, då det gjordes utan att trycka på Klar. I dag om tomt."
+        },
+        "days": {
+          "name": "Återställ SmartTub till (dagar)",
+          "description": "Endast SmartTub-påminnelser: återställer den även i SmartTub till så många dagar (30 till 365) och väntar på bekräftelse från spabadet."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Den dagen har inte kommit än: välj i dag eller en tidigare dag."
+    },
+    "reset_not_supported": {
+      "message": "Endast en SmartTub-påminnelse kan återställas till ett antal dagar (30 till 365)."
+    },
+    "reset_unavailable": {
+      "message": "SmartTubs åtgärd reset_reminder är inte tillgänglig: bekräfta underhållet i SmartTub-appen."
+    },
+    "reset_failed": {
+      "message": "SmartTub tog inte emot återställningen: {error}"
     }
   }
 }

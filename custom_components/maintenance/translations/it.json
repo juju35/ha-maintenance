@@ -77,6 +77,10 @@
         "date": {
           "name": "Fatto il",
           "description": "Un giorno passato, quando è stato fatto senza premere Fatto. Oggi se vuoto."
+        },
+        "days": {
+          "name": "Reimposta SmartTub a (giorni)",
+          "description": "Solo promemoria SmartTub: lo reimposta anche in SmartTub a questo numero di giorni (da 30 a 365) e attende la conferma della spa."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Quel giorno non è ancora arrivato: scegli oggi o un giorno passato."
+    },
+    "reset_not_supported": {
+      "message": "Solo un promemoria SmartTub può essere reimpostato a un numero di giorni (da 30 a 365)."
+    },
+    "reset_unavailable": {
+      "message": "L'azione reset_reminder di SmartTub non è disponibile: conferma la manutenzione nell'app SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub non ha accettato la reimpostazione: {error}"
     }
   }
 }

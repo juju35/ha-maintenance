@@ -9,6 +9,14 @@ done:
       example: "2026-12-10"
       selector:
         date:
+    days:
+      example: 180
+      selector:
+        number:
+          min: 30
+          max: 365
+          mode: box
+          unit_of_measurement: d
 add_task:
   fields:
     name:

@@ -77,6 +77,10 @@
         "date": {
           "name": "Erledigt am",
           "description": "Ein vergangener Tag, an dem es erledigt, aber nicht bestätigt wurde. Heute, wenn leer."
+        },
+        "days": {
+          "name": "SmartTub zurücksetzen auf (Tage)",
+          "description": "Nur SmartTub-Erinnerungen: setzt sie auch in SmartTub auf so viele Tage zurück (30 bis 365) und wartet auf die Bestätigung des Whirlpools."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Dieser Tag ist noch nicht gekommen: heute oder einen vergangenen Tag wählen."
+    },
+    "reset_not_supported": {
+      "message": "Nur eine SmartTub-Erinnerung kann auf eine Anzahl Tage (30 bis 365) zurückgesetzt werden."
+    },
+    "reset_unavailable": {
+      "message": "Die SmartTub-Aktion reset_reminder ist nicht verfügbar: bestätige die Wartung in der SmartTub-App."
+    },
+    "reset_failed": {
+      "message": "SmartTub hat das Zurücksetzen nicht angenommen: {error}"
     }
   }
 }

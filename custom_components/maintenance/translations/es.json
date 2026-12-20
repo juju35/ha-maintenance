@@ -77,6 +77,10 @@
         "date": {
           "name": "Hecho el",
           "description": "Un día pasado, cuando se hizo sin pulsar Hecho. Hoy si se deja vacío."
+        },
+        "days": {
+          "name": "Restablecer SmartTub a (días)",
+          "description": "Solo recordatorios de SmartTub: también lo restablece en SmartTub a tantos días (30 a 365) y espera la confirmación del spa."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Ese día aún no ha llegado: elige hoy o un día pasado."
+    },
+    "reset_not_supported": {
+      "message": "Solo un recordatorio de SmartTub puede restablecerse a un número de días (30 a 365)."
+    },
+    "reset_unavailable": {
+      "message": "La acción reset_reminder de SmartTub no está disponible: confirma el mantenimiento en la app SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub no aceptó el restablecimiento: {error}"
     }
   }
 }

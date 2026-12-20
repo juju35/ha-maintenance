@@ -77,6 +77,10 @@
         "date": {
           "name": "Feito em",
           "description": "Um dia passado, quando foi feito sem carregar em Feito. Hoje se vazio."
+        },
+        "days": {
+          "name": "Repor SmartTub para (dias)",
+          "description": "Apenas lembretes SmartTub: repõe-no também no SmartTub para este número de dias (30 a 365) e aguarda a confirmação do spa."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Esse dia ainda não chegou: escolha hoje ou um dia passado."
+    },
+    "reset_not_supported": {
+      "message": "Só um lembrete SmartTub pode ser reposto para um número de dias (30 a 365)."
+    },
+    "reset_unavailable": {
+      "message": "A ação reset_reminder do SmartTub não está disponível: confirme a manutenção na app SmartTub."
+    },
+    "reset_failed": {
+      "message": "O SmartTub não aceitou a reposição: {error}"
     }
   }
 }

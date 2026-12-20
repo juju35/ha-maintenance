@@ -77,6 +77,10 @@
         "date": {
           "name": "Urađeno dana",
           "description": "Protekli dan, kada je urađeno bez pritiska na Urađeno. Danas ako je prazno."
+        },
+        "days": {
+          "name": "Resetuj SmartTub na (dana)",
+          "description": "Samo SmartTub podsetnici: resetuje ga i u SmartTub-u na toliko dana (30 do 365) i čeka potvrdu spa kade."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Taj dan još nije došao: izaberite danas ili protekli dan."
+    },
+    "reset_not_supported": {
+      "message": "Samo SmartTub podsetnik može da se resetuje na broj dana (30 do 365)."
+    },
+    "reset_unavailable": {
+      "message": "SmartTub akcija reset_reminder nije dostupna: potvrdite održavanje u aplikaciji SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub nije prihvatio resetovanje: {error}"
     }
   }
 }

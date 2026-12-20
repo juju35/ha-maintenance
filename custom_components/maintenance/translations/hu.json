@@ -77,6 +77,10 @@
         "date": {
           "name": "Elvégezve",
           "description": "Egy elmúlt nap, amikor a Kész megnyomása nélkül elvégezték. Ma, ha üres."
+        },
+        "days": {
+          "name": "SmartTub visszaállítása (nap)",
+          "description": "Csak SmartTub emlékeztetők: a SmartTubban is visszaállítja ennyi napra (30–365), és megvárja a pezsgőfürdő megerősítését."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Ez a nap még nem jött el: válassza a mait vagy egy elmúlt napot."
+    },
+    "reset_not_supported": {
+      "message": "Csak SmartTub emlékeztető állítható vissza napok számára (30–365)."
+    },
+    "reset_unavailable": {
+      "message": "A SmartTub reset_reminder művelete nem érhető el: erősítse meg a karbantartást a SmartTub alkalmazásban."
+    },
+    "reset_failed": {
+      "message": "A SmartTub nem fogadta el a visszaállítást: {error}"
     }
   }
 }

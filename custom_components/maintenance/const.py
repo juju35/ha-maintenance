@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "maintenance"
 TITLE: Final = "Maintenance"
-VERSION: Final = "1.2.1"
+VERSION: Final = "1.3.0"
 
 # Status of an item, most urgent first.
 STATUS_OVERDUE: Final = "overdue"
@@ -63,6 +63,16 @@ ATTR_REPEAT: Final = "repeat"
 ATTR_SOURCE: Final = "source"
 # The day it was done, when not today (forgot to press Done).
 ATTR_DATE: Final = "date"
+# A SmartTub reminder done: also reset it in SmartTub to this many days (its reset_reminder accepts 30 to 365).
+ATTR_DAYS: Final = "days"
+SMARTTUB_RESET_MIN: Final = 30
+SMARTTUB_RESET_MAX: Final = 365
+# Seconds to wait for the spa to report the new day count before telling it is not confirmed yet.
+SMARTTUB_CONFIRM_TIMEOUT: Final = 30
+# What became of the SmartTub reminder when it was marked done.
+RESET_CONFIRMED: Final = "confirmed"
+RESET_UNCONFIRMED: Final = "unconfirmed"
+RESET_IN_APP: Final = "app"
 
 EVENT_DONE: Final = f"{DOMAIN}_done"
 # An item that became due soon or overdue.

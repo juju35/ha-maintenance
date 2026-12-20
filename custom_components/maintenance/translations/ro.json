@@ -77,6 +77,10 @@
         "date": {
           "name": "Făcut pe",
           "description": "O zi trecută, când s-a făcut fără a apăsa Făcut. Azi dacă e gol."
+        },
+        "days": {
+          "name": "Resetează SmartTub la (zile)",
+          "description": "Doar mementouri SmartTub: îl resetează și în SmartTub la atâtea zile (30 până la 365) și așteaptă confirmarea spa-ului."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Ziua aceea nu a venit încă: alegeți azi sau o zi trecută."
+    },
+    "reset_not_supported": {
+      "message": "Doar un memento SmartTub poate fi resetat la un număr de zile (30 până la 365)."
+    },
+    "reset_unavailable": {
+      "message": "Acțiunea reset_reminder a SmartTub nu este disponibilă: confirmați întreținerea în aplicația SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub nu a acceptat resetarea: {error}"
     }
   }
 }

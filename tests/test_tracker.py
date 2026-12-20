@@ -8,6 +8,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -15,7 +16,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.maintenance.const import DOMAIN
-from custom_components.maintenance.tracker import _short, add_interval
+from custom_components.maintenance.tracker import ResetError, _short, add_interval
 
 NOW = "2026-11-20 10:00:00+01:00"
 
@@ -897,3 +898,67 @@ async def test_smarttub_reminder(hass, tracker, freezer):
     assert _item(tracker, key)["status"] == "ok"
     assert not _item(tracker, key)["can_reset"]
     assert not tracker.history
+
+
+async def test_smarttub_done_resets_the_reminder(hass, tracker, hass_ws_client, monkeypatch):
+    entity = er.async_get(hass).async_get_or_create("binary_sensor", "smarttub", "water", translation_key="reminder")
+    key = entity.entity_id
+    hass.states.async_set(key, "on", {"days": 0})
+    tracker.async_discover()
+    item = _item(tracker, key)
+    assert item["status"] == "overdue" and item["reset_service"] is False and item["reset_days"] is None
+
+    # Without SmartTub's action: recorded, the item stays due (to confirm in the app), not reminded again.
+    tracker._data["notified"][key] = "overdue"
+    record = await tracker.async_done(key)
+    assert record["reset"] == "app" and "reset_days" not in record
+    assert _item(tracker, key)["status"] == "overdue"
+    assert tracker._data["notified"][key] == "overdue"
+    with pytest.raises(ResetError) as err:
+        await tracker.async_done(key, reset_days=180)
+    assert err.value.reason == "unavailable"
+    with pytest.raises(ResetError):
+        await tracker.async_done("sensor.robot_main_brush_time_left", reset_days=180)
+
+    calls = []
+
+    async def reset(call):
+        calls.append(dict(call.data))
+        hass.states.async_set(key, "off", {"days": call.data["days"]})
+
+    hass.services.async_register("smarttub", "reset_reminder", reset)
+    assert _item(tracker, key)["reset_service"] is True
+    record = await tracker.async_done(key, reset_days=180)
+    assert calls == [{"entity_id": key, "days": 180}]
+    assert record["reset"] == "confirmed" and record["reset_days"] == 180
+    await hass.async_block_till_done()
+    item = _item(tracker, key)
+    assert item["status"] == "ok" and item["days_left"] == 180 and item["reset_days"] == 180
+
+    # Taken by SmartTub but not reported by the spa in time: recorded, said as not confirmed yet.
+    async def silent(call):
+        calls.append(dict(call.data))
+
+    hass.services.async_register("smarttub", "reset_reminder", silent)
+
+    async def not_in_time(_event, _timeout):
+        return False
+
+    monkeypatch.setattr("custom_components.maintenance.tracker._reported", not_in_time)
+    assert (await tracker.async_done(key, reset_days=90))["reset"] == "unconfirmed"
+
+    # Refused by SmartTub: nothing recorded.
+    async def refused(call):
+        raise HomeAssistantError("cloud down")
+
+    hass.services.async_register("smarttub", "reset_reminder", refused)
+    count = len(tracker.history)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "maintenance/done", "item": key, "days": 120})
+    msg = await client.receive_json()
+    assert not msg["success"] and msg["error"]["code"] == "reset_failed"
+    await client.send_json_auto_id({"type": "maintenance/done", "item": key, "days": 10})
+    assert not (await client.receive_json())["success"]
+    assert len(tracker.history) == count
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call("maintenance", "done", {"item": key, "days": 120}, blocking=True)

@@ -77,6 +77,10 @@
         "date": {
           "name": "Udført den",
           "description": "En tidligere dag, hvor det blev gjort uden at trykke Udført. I dag, hvis tom."
+        },
+        "days": {
+          "name": "Nulstil SmartTub til (dage)",
+          "description": "Kun SmartTub-påmindelser: nulstiller den også i SmartTub til så mange dage (30 til 365) og venter på bekræftelse fra spaen."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Den dag er ikke kommet endnu: vælg i dag eller en tidligere dag."
+    },
+    "reset_not_supported": {
+      "message": "Kun en SmartTub-påmindelse kan nulstilles til et antal dage (30 til 365)."
+    },
+    "reset_unavailable": {
+      "message": "SmartTubs handling reset_reminder er ikke tilgængelig: bekræft vedligeholdelsen i SmartTub-appen."
+    },
+    "reset_failed": {
+      "message": "SmartTub accepterede ikke nulstillingen: {error}"
     }
   }
 }

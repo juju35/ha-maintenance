@@ -77,6 +77,10 @@
         "date": {
           "name": "Hotovo dne",
           "description": "Minulý den, kdy se to udělalo bez stisknutí Hotovo. Dnes, pokud prázdné."
+        },
+        "days": {
+          "name": "Resetovat SmartTub na (dny)",
+          "description": "Jen připomínky SmartTub: resetuje ji i ve SmartTub na tolik dní (30 až 365) a počká na potvrzení vířivky."
         }
       }
     },
@@ -173,6 +177,15 @@
     },
     "future_date": {
       "message": "Ten den ještě nenastal: vyberte dnešek nebo minulý den."
+    },
+    "reset_not_supported": {
+      "message": "Na počet dní (30 až 365) lze resetovat jen připomínku SmartTub."
+    },
+    "reset_unavailable": {
+      "message": "Akce SmartTub reset_reminder není dostupná: potvrďte údržbu v aplikaci SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub nepřijal resetování: {error}"
     }
   }
 }

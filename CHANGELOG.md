@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 - 2026-12-20
+
+### Features
+- SmartTub reminders: **Done** asks first, in the panel and the card, whether to reset the reminder in SmartTub too, with the days until the next one (30 to 365, prefilled with the count it last started from). The reset goes through `smarttub.reset_reminder`, then Maintenance waits for the spa to report the new count before telling it is done (or that it is not confirmed yet); a refused reset records nothing. Without it, Done says to confirm the maintenance in the SmartTub app, and the reminder still due there is not reminded again. `maintenance.done` takes an optional `days` for this (#41).
+
 ## 1.2.1 - 2026-12-18
 
 ### Fixes

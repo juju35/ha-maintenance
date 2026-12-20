@@ -23,11 +23,13 @@ from .const import (
     HIDE_HEADER_CHOICES,
     REPEAT_AFTER_DONE,
     REPEATS,
+    SMARTTUB_RESET_MAX,
+    SMARTTUB_RESET_MIN,
     TASK_UNITS,
     VERSION,
 )
 from .schema import valid_task
-from .tracker import MaintenanceTracker, parse_time
+from .tracker import MaintenanceTracker, ResetError, parse_time
 
 OPTION_SCHEMA = vol.Schema(
     {
@@ -109,7 +111,12 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
 
 @websocket_api.require_admin
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/done", vol.Required("item"): str, vol.Optional("date"): cv.date}
+    {
+        vol.Required("type"): f"{DOMAIN}/done",
+        vol.Required("item"): str,
+        vol.Optional("date"): cv.date,
+        vol.Optional("days"): vol.All(vol.Coerce(int), vol.Range(min=SMARTTUB_RESET_MIN, max=SMARTTUB_RESET_MAX)),
+    }
 )
 @websocket_api.async_response
 async def ws_done(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -117,7 +124,10 @@ async def ws_done(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         return
     user = connection.user
     try:
-        record = await tracker.async_done(msg["item"], user.name if user else None, msg.get("date"))
+        record = await tracker.async_done(msg["item"], user.name if user else None, msg.get("date"), msg.get("days"))
+    except ResetError as err:
+        connection.send_error(msg["id"], f"reset_{err.reason}", err.error or err.reason)
+        return
     except KeyError:
         connection.send_error(msg["id"], "not_found", f"Unknown item {msg['item']}")
         return

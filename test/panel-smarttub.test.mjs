@@ -1,0 +1,96 @@
+// Marking a SmartTub reminder done in the panel: asked first, then reset in SmartTub with the days typed (30 to 365),
+// or recorded alone with a reminder to confirm it in the SmartTub app.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+
+const sink = () =>
+  new Proxy(() => {}, {
+    get: (_t, k) => (k === Symbol.toPrimitive ? () => "" : k === "then" ? undefined : sink()),
+    apply: () => sink(),
+    construct: () => sink(),
+    set: () => true,
+  });
+
+const panelOf = () => {
+  const registry = new Map();
+  const context = {
+    HTMLElement: class {
+      attachShadow() {
+        this.shadowRoot = sink();
+        return this.shadowRoot;
+      }
+    },
+    customElements: { get: (n) => registry.get(n), define: (n, c) => registry.set(n, c), whenDefined: async () => {} },
+    document: sink(),
+    window: sink(),
+    CSSStyleSheet: class { replaceSync() {} },
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    console,
+  };
+  vm.createContext(context);
+  vm.runInContext(readFileSync(new URL("../custom_components/maintenance/frontend/maintenance-panel.js", import.meta.url), "utf8"), context);
+  const panel = Object.create(registry.get("maintenance-panel").prototype);
+  const sent = [];
+  panel._render = () => {};
+  panel._ws = (message, done) => {
+    sent.push({ message, done });
+    return Promise.resolve();
+  };
+  panel._hass = { locale: { language: "en" }, language: "en" };
+  const click = (act, item) => panel._click({ composedPath: () => [{ dataset: { act, item } }] });
+  return { panel, sent, click };
+};
+
+const spa = (service, days) => ({ id: "binary_sensor.spa_water", name: "Refresh Water", kind: "consumable", status: "overdue", reset_service: service, reset_days: days });
+
+test("Done on a SmartTub reminder asks first, with the days it last started from", () => {
+  const { panel, sent, click } = panelOf();
+  panel._data = { items: [spa(true, 180)] };
+  click("done", "binary_sensor.spa_water");
+  assert.equal(sent.length, 0);
+  assert.equal(panel._reset.days, 180);
+  assert.ok(panel._reset.on);
+  assert.match(panel._resetBox(panel._t()), /Also reset the reminder in SmartTub/);
+  click("reset-done");
+  assert.deepEqual({ ...sent[0].message }, { type: "maintenance/done", item: "binary_sensor.spa_water", days: 180 });
+  const t = panel._t();
+  assert.equal(sent[0].done({ reset: "confirmed", reset_days: 180 }), "Done — SmartTub reset to 180 days");
+  assert.equal(sent[0].done({ reset: "unconfirmed", reset_days: 180 }), t.st_wait);
+});
+
+test("days out of SmartTub's range are not sent; unchecked, it is recorded alone", () => {
+  const { panel, sent, click } = panelOf();
+  panel._data = { items: [spa(true, null)] };
+  click("done", "binary_sensor.spa_water");
+  panel._reset.days = "12";
+  click("reset-done");
+  assert.equal(sent.length, 0);
+  assert.ok(panel._reset.invalid);
+  panel._reset.on = false;
+  assert.match(panel._resetBox(panel._t()), /SmartTub app/);
+  click("reset-done");
+  assert.equal(sent[0].message.days, undefined);
+});
+
+test("without SmartTub's action: no reset offered, a note to confirm it in the app", () => {
+  const { panel, sent, click } = panelOf();
+  panel._data = { items: [spa(false, null)] };
+  click("done", "binary_sensor.spa_water");
+  const box = panel._resetBox(panel._t());
+  assert.doesNotMatch(box, /data-reset="on"/);
+  assert.match(box, /stays due until it is confirmed in the SmartTub app/);
+  click("reset-done");
+  assert.equal(sent[0].message.days, undefined);
+  assert.equal(sent[0].done({ reset: "app" }), panel._t().st_app);
+});
+
+test("Done on any other item goes straight through", () => {
+  const { panel, sent, click } = panelOf();
+  panel._data = { items: [{ id: "sensor.robot_filter", kind: "consumable", status: "overdue" }] };
+  click("done", "sensor.robot_filter");
+  assert.ok(!panel._reset);
+  assert.equal(sent[0].message.item, "sensor.robot_filter");
+});
