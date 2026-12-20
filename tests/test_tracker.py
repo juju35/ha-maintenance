@@ -1024,3 +1024,55 @@ async def test_smarttub_snooze_and_default_days(hass, tracker, hass_ws_client):
         DOMAIN, "snooze", {"item": clearray, "days": 15}, blocking=True, return_response=True
     )
     assert response["confirmed"] is True
+
+
+async def test_smarttub_snooze_keeps_the_cycle_and_is_not_news(hass, tracker, monkeypatch):
+    key = (
+        er.async_get(hass)
+        .async_get_or_create("binary_sensor", "smarttub", "filter", translation_key="reminder")
+        .entity_id
+    )
+    hass.states.async_set(key, "off", {"days": 3})
+    tracker.async_discover()
+    hass.states.async_set(key, "off", {"days": 180})  # Reset in the SmartTub app: a new 180-day cycle.
+    await hass.async_block_till_done()
+    hass.states.async_set(key, "on", {"days": 0})
+    await hass.async_block_till_done()
+    assert _item(tracker, key)["reset_days"] == 180
+    tracker._data["notified"][key] = tracker._data["told"][key] = "overdue"
+    events = []
+    hass.bus.async_listen("maintenance_due", events.append)
+
+    async def snooze(call):
+        hass.states.async_set(key, "off", {"days": call.data["days"]})
+
+    hass.services.async_register("smarttub", "snooze_reminder", snooze)
+    assert (await tracker.async_snooze(key, 60))["confirmed"]
+    await hass.async_block_till_done()
+    # A snooze is no new cycle: the reset still offers 180 days.
+    assert _item(tracker, key)["reset_days"] == 180
+    assert (await tracker.async_snooze(key, 10))["confirmed"]
+    await hass.async_block_till_done()
+    # Snoozed for 10 days: soon, but on purpose — no event, no reminder about it.
+    assert _item(tracker, key)["status"] == "soon"
+    assert not events
+    assert tracker._data["notified"][key] == "soon"
+
+    # A count already there before the call proves nothing: not confirmed.
+    async def silent(call):
+        pass
+
+    hass.services.async_register("smarttub", "snooze_reminder", silent)
+    waited = []
+
+    async def not_in_time(_event, timeout):
+        waited.append(timeout)
+        return False
+
+    monkeypatch.setattr("custom_components.maintenance.tracker._reported", not_in_time)
+    assert (await tracker.async_snooze(key, 10))["confirmed"] is False
+    assert waited
+
+    # With days, an unknown item is unknown (not "only a SmartTub reminder").
+    with pytest.raises(KeyError):
+        await tracker.async_done("sensor.nothing_here", reset_days=180)

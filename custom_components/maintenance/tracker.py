@@ -1161,10 +1161,14 @@ class MaintenanceTracker:
             return
         due = dt_util.as_local(state.last_updated).date() + timedelta(days=days)
         # The count it starts a new cycle from (it went up: reset in SmartTub or here): offered for the next reset.
+        # A snooze also sends the count up, without a new cycle: the one asked here, or one SmartTub says is snoozed.
         period = previous.get("period")
-        if previous.get("days") is not None and days > previous["days"]:
+        snoozed = previous.get("snoozed_to") == days or state.attributes.get("snoozed") is True
+        if previous.get("days") is not None and days > previous["days"] and not snoozed:
             period = days
         anchors[entity_id] = {"days": days, "due": due.isoformat(), "period": period}
+        if previous.get("snoozed_to") is not None and previous["snoozed_to"] != days:
+            anchors[entity_id]["snoozed_to"] = previous["snoozed_to"]  # Still on its way.
         self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
 
     def _reminder_item(self, entity_id: str, info: dict[str, Any], today: date) -> dict[str, Any]:
@@ -1180,7 +1184,7 @@ class MaintenanceTracker:
             if period and SMARTTUB_RESET_MIN <= period <= SMARTTUB_RESET_MAX
             else info.get("default_days"),
         }
-        if reason or not anchor or anchor["days"] != days:
+        if reason or not anchor or anchor.get("days") != days:
             return item | {"reading_error": reason or "unavailable"}
         left = (date.fromisoformat(anchor["due"]) - today).days
         return item | {
@@ -1255,6 +1259,9 @@ class MaintenanceTracker:
         when = now if day is None or day == now.date() else dt_util.start_of_local_day(day)
         reset = None
         if reset_days is not None and not self._found.get(item_id, {}).get("smarttub"):
+            known = item_id in self._found or (item_id.startswith("task:") and self.task(item_id[5:]) is not None)
+            if not known:
+                raise KeyError(item_id)
             raise ResetError("reset_not_supported")
         if item_id.startswith("task:"):
             task = self.task(item_id.removeprefix("task:"))
@@ -1309,8 +1316,28 @@ class MaintenanceTracker:
             raise KeyError(item_id)
         if not info.get("smarttub") or not SMARTTUB_SNOOZE_MIN <= days <= SMARTTUB_SNOOZE_MAX:
             raise ResetError("snooze_not_supported")
-        confirmed = await self._async_reset_reminder(item_id, days, "snooze")
-        self._forget_told(item_id)
+        anchor = self._data["smarttub"].setdefault(item_id, {})
+        anchor["snoozed_to"] = days
+        try:
+            confirmed = await self._async_reset_reminder(item_id, days, "snooze")
+        except ResetError:
+            anchor.pop("snoozed_to", None)
+            raise
+        if confirmed:
+            # Snoozed on purpose: the status it lands in (soon, for a short snooze) is not news, neither told by a
+            # `maintenance_due` event nor by the next daily reminder. It is when it becomes overdue again.
+            self._sync_reminder(item_id)
+            item = self.item(item_id)
+            status = item["status"] if item else None
+            for table in (self._data["told"], self._data["notified"]):
+                if status in (STATUS_OVERDUE, STATUS_SOON):
+                    table[item_id] = status
+                else:
+                    table.pop(item_id, None)
+            if status:
+                self._data["last"][item_id] = status
+        else:
+            self._forget_told(item_id)
         self._changed()
         return {"item": item_id, "days": days, "confirmed": confirmed}
 
@@ -1324,9 +1351,13 @@ class MaintenanceTracker:
         if not self.hass.services.has_service("smarttub", f"{action}_reminder"):
             raise ResetError(f"{action}_unavailable")
         reported = asyncio.Event()
+        before = self.hass.states.get(entity_id)
 
         def check() -> bool:
-            return self._reminder_days(self.hass.states.get(entity_id))[0] == days
+            # A state written after the call (a new one: an unchanged report keeps the same): a count that was
+            # already there before proves nothing.
+            state = self.hass.states.get(entity_id)
+            return state is not before and self._reminder_days(state)[0] == days
 
         @callback
         def changed(_event: Event) -> None:

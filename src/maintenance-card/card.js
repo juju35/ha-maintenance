@@ -221,6 +221,8 @@ export class MaintenanceCard extends HTMLElement {
   }
 
   _resetEnd(text) {
+    // The card left the page while it waited: the box is gone, nothing to tell.
+    if (!this._reset) return;
     this._reset.busy = false;
     this._reset.result = text;
     this._render();
@@ -241,7 +243,7 @@ export class MaintenanceCard extends HTMLElement {
     r.busy = true;
     this._render();
     try {
-      var res = await this._hass.callService('maintenance', 'snooze', { item: r.item, days: span }, undefined, true, true);
+      var res = await this._hass.callService('maintenance', 'snooze', { item: r.item, days: span }, undefined, false, true);
       this._resetEnd(res?.response?.confirmed ? mtFill(t.st_snoozed, { n: span }) : t.st_wait);
     } catch (err) {
       this._resetEnd(err?.message || String(err));
@@ -267,7 +269,7 @@ export class MaintenanceCard extends HTMLElement {
     this._render();
     var data = days === null ? { item: r.item } : { item: r.item, days };
     try {
-      var res = await this._hass.callService('maintenance', 'done', data, undefined, true, true);
+      var res = await this._hass.callService('maintenance', 'done', data, undefined, false, true);
       var record = res?.response || {};
       this._resetEnd(record.reset === 'confirmed' ? mtFill(t.st_ok, { n: record.reset_days }) : record.reset === 'unconfirmed' ? t.st_wait : t.st_app);
     } catch (err) {
