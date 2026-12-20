@@ -1045,6 +1045,8 @@ async def test_smarttub_snooze_keeps_the_cycle_and_is_not_news(hass, tracker, mo
 
     async def snooze(call):
         hass.states.async_set(key, "off", {"days": call.data["days"]})
+        # The tracker sees the new count before the snooze returns (as on recent Home Assistant): not news either.
+        await hass.async_block_till_done()
 
     hass.services.async_register("smarttub", "snooze_reminder", snooze)
     assert (await tracker.async_snooze(key, 60))["confirmed"]
@@ -1057,6 +1059,7 @@ async def test_smarttub_snooze_keeps_the_cycle_and_is_not_news(hass, tracker, mo
     assert _item(tracker, key)["status"] == "soon"
     assert not events
     assert tracker._data["notified"][key] == "soon"
+    assert await tracker.async_remind_now() == 0
 
     # A count already there before the call proves nothing: not confirmed.
     async def silent(call):
@@ -1145,3 +1148,23 @@ async def test_smarttub_reset_survives_a_restart(hass, tracker):
     await hass.async_block_till_done()
     assert tracker._data["smarttub"][key]["period"] == 90
     assert _item(tracker, key)["reset_days"] == 90
+
+
+async def test_smarttub_reset_in_the_app_tells_the_next_due(hass, tracker, freezer):
+    """Reset in the SmartTub app after it was told overdue: its next due is told again."""
+    key = (
+        er.async_get(hass).async_get_or_create("binary_sensor", "smarttub", "app", translation_key="reminder").entity_id
+    )
+    hass.states.async_set(key, "off", {"days": 1})
+    tracker.async_discover()
+    events = []
+    hass.bus.async_listen("maintenance_due", events.append)
+    hass.states.async_set(key, "on", {"days": 0})
+    await hass.async_block_till_done()
+    assert [e.data["status"] for e in events] == ["overdue"]
+    hass.states.async_set(key, "off", {"days": 30})  # Reset in the app.
+    await hass.async_block_till_done()
+    assert key not in tracker._data["told"]
+    hass.states.async_set(key, "on", {"days": 0})
+    await hass.async_block_till_done()
+    assert [e.data["status"] for e in events] == ["overdue", "overdue"]

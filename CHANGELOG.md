@@ -11,6 +11,7 @@
 ### Fixes
 - A device's reset button that fails no longer records the consumable as replaced: nothing is recorded and the error is shown.
 - An alert the device keeps on after Done (status binary sensors, Home Connect alerts, a SmartTub reminder still to confirm in its app) is no longer reminded again after Done while the device keeps it on.
+- A SmartTub reminder reset in the SmartTub app after it was told overdue is told again when it next becomes due.
 
 ## 1.2.1 - 2026-12-18
 

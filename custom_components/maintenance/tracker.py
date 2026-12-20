@@ -442,6 +442,13 @@ class MaintenanceTracker:
             if previous != status:
                 last[key] = status
                 changed = True
+            if status == STATUS_SOON and self._data["smarttub"].get(key, {}).get("snoozed"):
+                # A snoozed SmartTub reminder coming up: snoozed on purpose, not news (overdue still is).
+                for table in (told, self._data["notified"]):
+                    if table.get(key) != status:
+                        table[key] = status
+                        changed = True
+                continue
             if item.get("state") == "confirmed":
                 if self._data["notified"].get(key) != status:
                     self._data["notified"][key] = status
@@ -1164,11 +1171,19 @@ class MaintenanceTracker:
         # A snooze also sends the count up, without a new cycle: the one asked here, or one SmartTub says is snoozed.
         period = previous.get("period")
         snoozed = previous.get("snoozed_to") == days or state.attributes.get("snoozed") is True
-        if previous.get("days") is not None and days > previous["days"] and not snoozed:
+        went_up = previous.get("days") is not None and days > previous["days"]
+        if went_up and not snoozed:
             period = days
         anchors[entity_id] = {"days": days, "due": due.isoformat(), "period": period}
+        # Snoozed: until a new cycle, the countdown is one asked for — its "soon" is no news (see _fire_due).
+        if snoozed or (previous.get("snoozed") and not went_up):
+            anchors[entity_id]["snoozed"] = True
         if previous.get("snoozed_to") is not None and previous["snoozed_to"] != days:
             anchors[entity_id]["snoozed_to"] = previous["snoozed_to"]  # Still on its way.
+        if went_up:
+            # A new countdown (reset or snoozed, here or in the SmartTub app): its next due is told again.
+            self._data["told"].pop(entity_id, None)
+            self._data["notified"].pop(entity_id, None)
         self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
 
     def _reminder_item(self, entity_id: str, info: dict[str, Any], today: date) -> dict[str, Any]:
@@ -1323,21 +1338,8 @@ class MaintenanceTracker:
         except ResetError:
             anchor.pop("snoozed_to", None)
             raise
-        if confirmed:
-            # Snoozed on purpose: the status it lands in (soon, for a short snooze) is not news, neither told by a
-            # `maintenance_due` event nor by the next daily reminder. It is when it becomes overdue again.
-            self._sync_reminder(item_id)
-            item = self.item(item_id)
-            status = item["status"] if item else None
-            for table in (self._data["told"], self._data["notified"]):
-                if status in (STATUS_OVERDUE, STATUS_SOON):
-                    table[item_id] = status
-                else:
-                    table.pop(item_id, None)
-            if status:
-                self._data["last"][item_id] = status
-        else:
-            self._forget_told(item_id)
+        # Its new count, whenever the spa reports it, is a snooze (see _sync_reminder and _fire_due): a short one lands
+        # in soon without telling it; it is told again once overdue.
         self._changed()
         return {"item": item_id, "days": days, "confirmed": confirmed}
 
