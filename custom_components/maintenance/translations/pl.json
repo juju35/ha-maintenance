@@ -77,6 +77,24 @@
         "date": {
           "name": "Zrobione dnia",
           "description": "Miniony dzień, gdy zrobiono bez naciśnięcia Zrobione. Dziś, jeśli puste."
+        },
+        "days": {
+          "name": "Zresetuj SmartTub na (dni)",
+          "description": "Tylko przypomnienia SmartTub: resetuje je także w SmartTub na tyle dni (30–365) i czeka na potwierdzenie spa."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Odłóż przypomnienie SmartTub",
+      "description": "Odkłada przypomnienie SmartTub w samym SmartTub, bez oznaczania go jako wykonane.",
+      "fields": {
+        "item": {
+          "name": "Element",
+          "description": "Czujnik binarny przypomnienia SmartTub, jak w panelu."
+        },
+        "days": {
+          "name": "Dni",
+          "description": "Dni do ponownego terminu (10–120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "Ten dzień jeszcze nie nadszedł: wybierz dziś lub miniony dzień."
+    },
+    "reset_not_supported": {
+      "message": "Tylko przypomnienie SmartTub można zresetować na liczbę dni (30–365)."
+    },
+    "reset_unavailable": {
+      "message": "Akcja reset_reminder SmartTub jest niedostępna: potwierdź konserwację w aplikacji SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub nie przyjął resetu: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Odłożyć można tylko przypomnienie SmartTub, o 10–120 dni."
+    },
+    "snooze_unavailable": {
+      "message": "Akcja snooze_reminder SmartTub jest niedostępna."
+    },
+    "snooze_failed": {
+      "message": "SmartTub nie przyjął odłożenia: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Przycisk resetu urządzenia nie zadziałał, nic nie zapisano: {error}"
     }
   }
 }

@@ -77,6 +77,24 @@
         "date": {
           "name": "Урађено дана",
           "description": "Протекли дан, када је урађено без притиска на Урађено. Данас ако је празно."
+        },
+        "days": {
+          "name": "Ресетуј SmartTub на (дана)",
+          "description": "Само SmartTub подсетници: ресетује га и у SmartTub-у на толико дана (30 до 365) и чека потврду спа каде."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Одложи SmartTub подсетник",
+      "description": "Одлаже SmartTub подсетник у самом SmartTub-у, без означавања да је урађено.",
+      "fields": {
+        "item": {
+          "name": "Ставка",
+          "description": "Бинарни сензор SmartTub подсетника, као у панелу."
+        },
+        "days": {
+          "name": "Дани",
+          "description": "Дани до поновног рока (10 до 120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "Тај дан још није дошао: изаберите данас или протекли дан."
+    },
+    "reset_not_supported": {
+      "message": "Само SmartTub подсетник може да се ресетује на број дана (30 до 365)."
+    },
+    "reset_unavailable": {
+      "message": "SmartTub акција reset_reminder није доступна: потврдите одржавање у апликацији SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub није прихватио ресетовање: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Само SmartTub подсетник може да се одложи, за 10 до 120 дана."
+    },
+    "snooze_unavailable": {
+      "message": "SmartTub акција snooze_reminder није доступна."
+    },
+    "snooze_failed": {
+      "message": "SmartTub није прихватио одлагање: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Дугме за ресетовање уређаја није успело, ништа није сачувано: {error}"
     }
   }
 }

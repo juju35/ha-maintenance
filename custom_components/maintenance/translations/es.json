@@ -77,6 +77,24 @@
         "date": {
           "name": "Hecho el",
           "description": "Un día pasado, cuando se hizo sin pulsar Hecho. Hoy si se deja vacío."
+        },
+        "days": {
+          "name": "Restablecer SmartTub a (días)",
+          "description": "Solo recordatorios de SmartTub: también lo restablece en SmartTub a tantos días (30 a 365) y espera la confirmación del spa."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Posponer un recordatorio de SmartTub",
+      "description": "Pospone un recordatorio de SmartTub en el propio SmartTub, sin marcarlo como hecho.",
+      "fields": {
+        "item": {
+          "name": "Elemento",
+          "description": "El sensor binario del recordatorio de SmartTub, como en el panel."
+        },
+        "days": {
+          "name": "Días",
+          "description": "Días hasta que vuelva a vencer (10 a 120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "Ese día aún no ha llegado: elige hoy o un día pasado."
+    },
+    "reset_not_supported": {
+      "message": "Solo un recordatorio de SmartTub puede restablecerse a un número de días (30 a 365)."
+    },
+    "reset_unavailable": {
+      "message": "La acción reset_reminder de SmartTub no está disponible: confirma el mantenimiento en la app SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub no aceptó el restablecimiento: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Solo un recordatorio de SmartTub puede posponerse, de 10 a 120 días."
+    },
+    "snooze_unavailable": {
+      "message": "La acción snooze_reminder de SmartTub no está disponible."
+    },
+    "snooze_failed": {
+      "message": "SmartTub no aceptó posponerlo: {error}"
+    },
+    "reset_button_failed": {
+      "message": "El botón de reinicio del dispositivo falló, no se registró nada: {error}"
     }
   }
 }

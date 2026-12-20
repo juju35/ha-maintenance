@@ -77,6 +77,24 @@
         "date": {
           "name": "Klar den",
           "description": "En tidigare dag, då det gjordes utan att trycka på Klar. I dag om tomt."
+        },
+        "days": {
+          "name": "Återställ SmartTub till (dagar)",
+          "description": "Endast SmartTub-påminnelser: återställer den även i SmartTub till så många dagar (30 till 365) och väntar på bekräftelse från spabadet."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Skjut upp en SmartTub-påminnelse",
+      "description": "Skjuter upp en SmartTub-påminnelse i själva SmartTub, utan att markera den som klar.",
+      "fields": {
+        "item": {
+          "name": "Objekt",
+          "description": "SmartTub-påminnelsens binära sensor, som i panelen."
+        },
+        "days": {
+          "name": "Dagar",
+          "description": "Dagar tills den åter är aktuell (10 till 120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "Den dagen har inte kommit än: välj i dag eller en tidigare dag."
+    },
+    "reset_not_supported": {
+      "message": "Endast en SmartTub-påminnelse kan återställas till ett antal dagar (30 till 365)."
+    },
+    "reset_unavailable": {
+      "message": "SmartTubs åtgärd reset_reminder är inte tillgänglig: bekräfta underhållet i SmartTub-appen."
+    },
+    "reset_failed": {
+      "message": "SmartTub tog inte emot återställningen: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Endast en SmartTub-påminnelse kan skjutas upp, 10 till 120 dagar."
+    },
+    "snooze_unavailable": {
+      "message": "SmartTubs åtgärd snooze_reminder är inte tillgänglig."
+    },
+    "snooze_failed": {
+      "message": "SmartTub tog inte emot uppskjutningen: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Enhetens återställningsknapp misslyckades, inget sparades: {error}"
     }
   }
 }

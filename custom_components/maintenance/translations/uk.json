@@ -77,6 +77,24 @@
         "date": {
           "name": "Виконано",
           "description": "Минулий день, коли зроблено без натискання Готово. Сьогодні, якщо порожньо."
+        },
+        "days": {
+          "name": "Скинути SmartTub на (днів)",
+          "description": "Лише нагадування SmartTub: також скидає його в SmartTub на вказану кількість днів (від 30 до 365) і чекає підтвердження від спа."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Відкласти нагадування SmartTub",
+      "description": "Відкладає нагадування SmartTub у самому SmartTub, не позначаючи його виконаним.",
+      "fields": {
+        "item": {
+          "name": "Елемент",
+          "description": "Бінарний датчик нагадування SmartTub, як на панелі."
+        },
+        "days": {
+          "name": "Дні",
+          "description": "Днів до наступного терміну (від 10 до 120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "Цей день ще не настав: виберіть сьогодні або минулий день."
+    },
+    "reset_not_supported": {
+      "message": "Лише нагадування SmartTub можна скинути на кількість днів (від 30 до 365)."
+    },
+    "reset_unavailable": {
+      "message": "Дія SmartTub reset_reminder недоступна: підтвердьте обслуговування в застосунку SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub не прийняв скидання: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Відкласти можна лише нагадування SmartTub, на 10–120 днів."
+    },
+    "snooze_unavailable": {
+      "message": "Дія SmartTub snooze_reminder недоступна."
+    },
+    "snooze_failed": {
+      "message": "SmartTub не прийняв відкладення: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Кнопка скидання пристрою не спрацювала, нічого не записано: {error}"
     }
   }
 }

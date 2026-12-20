@@ -77,6 +77,24 @@
         "date": {
           "name": "Opravljeno dne",
           "description": "Pretekli dan, ko je bilo opravljeno brez pritiska na Opravljeno. Danes, če je prazno."
+        },
+        "days": {
+          "name": "Ponastavi SmartTub na (dni)",
+          "description": "Samo opomniki SmartTub: ponastavi ga tudi v SmartTub na toliko dni (30 do 365) in počaka na potrditev masažne kadi."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Odloži opomnik SmartTub",
+      "description": "Odloži opomnik SmartTub kar v SmartTub, ne da bi ga označil kot opravljenega.",
+      "fields": {
+        "item": {
+          "name": "Element",
+          "description": "Binarni senzor opomnika SmartTub, kot na plošči."
+        },
+        "days": {
+          "name": "Dnevi",
+          "description": "Dni do ponovnega roka (10 do 120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "Ta dan še ni prišel: izberite danes ali pretekli dan."
+    },
+    "reset_not_supported": {
+      "message": "Na število dni (30 do 365) je mogoče ponastaviti le opomnik SmartTub."
+    },
+    "reset_unavailable": {
+      "message": "Dejanje SmartTub reset_reminder ni na voljo: potrdite vzdrževanje v aplikaciji SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub ni sprejel ponastavitve: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Odložiti je mogoče le opomnik SmartTub, za 10 do 120 dni."
+    },
+    "snooze_unavailable": {
+      "message": "Dejanje SmartTub snooze_reminder ni na voljo."
+    },
+    "snooze_failed": {
+      "message": "SmartTub ni sprejel odložitve: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Gumb za ponastavitev naprave ni deloval, nič ni bilo zabeleženo: {error}"
     }
   }
 }

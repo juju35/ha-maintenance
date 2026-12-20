@@ -77,6 +77,24 @@
         "date": {
           "name": "Done on",
           "description": "A day gone by, when it was done and Done was not pressed. Today when left out."
+        },
+        "days": {
+          "name": "Reset SmartTub to (days)",
+          "description": "A SmartTub reminder only: also reset it in SmartTub to this many days (30 to 365) and wait for the spa to confirm."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Snooze a SmartTub reminder",
+      "description": "Postpone a SmartTub reminder in SmartTub itself, without marking it done.",
+      "fields": {
+        "item": {
+          "name": "Item",
+          "description": "The SmartTub reminder's binary sensor, as shown in the panel."
+        },
+        "days": {
+          "name": "Days",
+          "description": "Days until it is due again (10 to 120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "That day has yet to come: pick today or a day gone by."
+    },
+    "reset_not_supported": {
+      "message": "Only a SmartTub reminder can be reset to a number of days (30 to 365)."
+    },
+    "reset_unavailable": {
+      "message": "SmartTub's reset_reminder action is not available: confirm the maintenance in the SmartTub app."
+    },
+    "reset_failed": {
+      "message": "SmartTub did not take the reset: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Only a SmartTub reminder can be snoozed, for 10 to 120 days."
+    },
+    "snooze_unavailable": {
+      "message": "SmartTub's snooze_reminder action is not available."
+    },
+    "snooze_failed": {
+      "message": "SmartTub did not take the snooze: {error}"
+    },
+    "reset_button_failed": {
+      "message": "The device's reset button failed, nothing was recorded: {error}"
     }
   }
 }

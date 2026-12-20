@@ -77,6 +77,24 @@
         "date": {
           "name": "Udført den",
           "description": "En tidligere dag, hvor det blev gjort uden at trykke Udført. I dag, hvis tom."
+        },
+        "days": {
+          "name": "Nulstil SmartTub til (dage)",
+          "description": "Kun SmartTub-påmindelser: nulstiller den også i SmartTub til så mange dage (30 til 365) og venter på bekræftelse fra spaen."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Udsæt en SmartTub-påmindelse",
+      "description": "Udsætter en SmartTub-påmindelse i selve SmartTub uden at markere den som udført.",
+      "fields": {
+        "item": {
+          "name": "Element",
+          "description": "SmartTub-påmindelsens binære sensor, som i panelet."
+        },
+        "days": {
+          "name": "Dage",
+          "description": "Dage til den igen forfalder (10 til 120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "Den dag er ikke kommet endnu: vælg i dag eller en tidligere dag."
+    },
+    "reset_not_supported": {
+      "message": "Kun en SmartTub-påmindelse kan nulstilles til et antal dage (30 til 365)."
+    },
+    "reset_unavailable": {
+      "message": "SmartTubs handling reset_reminder er ikke tilgængelig: bekræft vedligeholdelsen i SmartTub-appen."
+    },
+    "reset_failed": {
+      "message": "SmartTub accepterede ikke nulstillingen: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Kun en SmartTub-påmindelse kan udsættes, 10 til 120 dage."
+    },
+    "snooze_unavailable": {
+      "message": "SmartTubs handling snooze_reminder er ikke tilgængelig."
+    },
+    "snooze_failed": {
+      "message": "SmartTub accepterede ikke udsættelsen: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Enhedens nulstillingsknap fejlede, intet blev registreret: {error}"
     }
   }
 }

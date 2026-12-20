@@ -40,6 +40,8 @@ export class MaintenancePanel extends HTMLElement {
     this._draft = {};
     this._filter = 'all';
     this._form = null;
+    // A SmartTub reminder being marked done: whether to reset it in SmartTub too, and to how many days.
+    this._reset = null;
     var tab = new URLSearchParams(location.search).get('tab');
     this._tab = MTP_TABS.includes(tab) ? tab : 'due';
     this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
@@ -77,7 +79,7 @@ export class MaintenancePanel extends HTMLElement {
   }
 
   connectedCallback() {
-    this._timer = setInterval(() => this._form || this._load(), 60000);
+    this._timer = setInterval(() => this._form || this._reset || this._load(), 60000);
     if (this._hass && this._box) this._render();
   }
 
@@ -113,6 +115,7 @@ export class MaintenancePanel extends HTMLElement {
     this._tab = tab;
     this._draft = {};
     this._form = null;
+    this._reset = null;
     this._filter = 'all';
     var url = new URL(location.href);
     url.searchParams.set('tab', tab);
@@ -120,19 +123,33 @@ export class MaintenancePanel extends HTMLElement {
     this._render();
   }
 
+  // `done`: the message once it went through, or a function of the result giving it.
   async _ws(message, done) {
+    var long = false;
     try {
-      await this._hass.callWS(message);
-      this._toast = done;
+      var result = await this._hass.callWS(message);
+      this._toast = typeof done === 'function' ? done(result) : done;
+      long = typeof done === 'function';
     } catch (err) {
       this._toast = `${this._t().error}: ${err?.message || err}`;
+      long = true;
     }
     clearTimeout(this._toastTimer);
-    this._toastTimer = setTimeout(() => {
-      this._toast = '';
-      this._render();
-    }, 2500);
+    this._toastTimer = setTimeout(
+      () => {
+        this._toast = '';
+        this._render();
+      },
+      long ? 6000 : 2500,
+    );
     await this._load();
+  }
+
+  // What came of a SmartTub reminder marked done (the record's `reset`).
+  _resetToast(record, t) {
+    if (record?.reset === 'confirmed') return mtpFill(t.st_ok, { n: record.reset_days });
+    if (record?.reset === 'unconfirmed') return t.st_wait;
+    return record?.reset === 'app' ? t.st_app : t.saved;
   }
 
   _click(ev) {
@@ -144,8 +161,53 @@ export class MaintenancePanel extends HTMLElement {
     else if (act === 'filter') {
       this._filter = el.dataset.filter;
       this._render();
-    } else if (act === 'done') this._ws({ type: 'maintenance/done', item: el.dataset.item }, t.saved);
-    else if (act === 'new') {
+    } else if (act === 'done') {
+      var item = (this._data?.items || []).find((x) => x.id === el.dataset.item);
+      // A SmartTub reminder: asked first whether to reset it in SmartTub too (Done here alone leaves it due there).
+      if (item && item.reset_service != null) {
+        this._form = null;
+        this._reset = { item: item.id, name: item.name, service: !!item.reset_service, on: !!item.reset_service, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
+        this._render();
+      } else this._ws({ type: 'maintenance/done', item: el.dataset.item }, t.saved);
+    } else if (act === 'reset-cancel') {
+      this._reset = null;
+      this._render();
+    } else if (act === 'reset-snooze') {
+      // Postponed in SmartTub (10 to 120 days), not done: nothing goes into the history.
+      var z = this._reset;
+      var span = Number(z?.snooze);
+      if (!z || z.busy) return;
+      if (!(Number.isInteger(span) && span >= 10 && span <= 120)) {
+        z.snoozeInvalid = true;
+        this._render();
+        return;
+      }
+      z.busy = true;
+      this._render();
+      this._ws({ type: 'maintenance/snooze', item: z.item, days: span }, (res) => (res?.confirmed ? mtpFill(t.st_snoozed, { n: res.days }) : t.st_wait)).finally(() => {
+        this._reset = null;
+        this._render();
+      });
+    } else if (act === 'reset-done') {
+      var r = this._reset;
+      if (!r || r.busy) return;
+      var days = Number(r.days);
+      var reset = r.service && r.on;
+      if (reset && !(Number.isInteger(days) && days >= 30 && days <= 365)) {
+        r.invalid = true;
+        this._render();
+        return;
+      }
+      r.busy = true;
+      this._render();
+      var message = { type: 'maintenance/done', item: r.item };
+      if (reset) message.days = days;
+      this._ws(message, (record) => this._resetToast(record, t)).finally(() => {
+        this._reset = null;
+        this._render();
+      });
+    } else if (act === 'new') {
+      this._reset = null;
       // Last done today by default; cleared, the task was never done and is due right away.
       var now = new Date();
       var today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -153,6 +215,7 @@ export class MaintenancePanel extends HTMLElement {
       this._invalid = '';
       this._render();
     } else if (act === 'edit') {
+      this._reset = null;
       var task = (this._data?.tasks || []).find((x) => `task:${x.id}` === el.dataset.item);
       this._form = task ? Object.assign({}, task) : null;
       this._invalid = '';
@@ -192,12 +255,24 @@ export class MaintenancePanel extends HTMLElement {
   }
 
   _input(ev) {
+    var typed = ev.target?.dataset?.reset;
+    if ((typed === 'days' || typed === 'snooze') && this._reset) {
+      this._reset[typed] = ev.target.value;
+      return;
+    }
     var field = ev.target?.dataset?.field;
     if (field && this._form) this._form[field] = ev.target.value;
   }
 
   _change(ev) {
     var el = ev.target;
+    if (el?.dataset?.reset && this._reset) {
+      if (el.dataset.reset === 'on') this._reset.on = el.checked;
+      else this._reset[el.dataset.reset] = el.value;
+      this._reset.invalid = this._reset.snoozeInvalid = false;
+      this._render();
+      return;
+    }
     if (el?.dataset?.field && this._form) {
       this._form[el.dataset.field] = el.value;
       if (this._invalid === el.dataset.field && el.value) {
@@ -290,7 +365,7 @@ export class MaintenancePanel extends HTMLElement {
           </div>
         </header>`}
         <div class="tabbar">${bare ? menuButton : ''}<nav class="tabs" role="tablist">${MTP_TABS.map((tab) => `<button type="button" role="tab" class="tab${tab === this._tab ? ' on' : ''}" aria-selected="${tab === this._tab}" data-act="tab" data-tab="${tab}">${mtpEsc(t[`tab_${tab}`])}</button>`).join('')}</nav>${bare ? `<span class="tb-side">${add}</span>` : ''}</div>
-        <main class="wrap" data-key="tab-${this._tab}">${this._form ? this._editor(t) : ''}${body}</main>
+        <main class="wrap" data-key="tab-${this._tab}">${this._form ? this._editor(t) : ''}${this._reset ? this._resetBox(t) : ''}${body}</main>
         ${this._toast ? `<div class="toast">${mtpEsc(this._toast)}</div>` : ''}
       </div>`;
     if (html !== this._html) {
@@ -395,6 +470,22 @@ export class MaintenancePanel extends HTMLElement {
         <button class="btn primary" type="button" data-act="save-task">${mtpEsc(t.save)}</button></div></section>`;
   }
 
+  // Marking a SmartTub reminder done: at the top, like the task editor. Its reset is offered when SmartTub's action
+  // is there (with the days it last started a cycle from), otherwise a reminder to confirm it in the SmartTub app.
+  _resetBox(t) {
+    var r = this._reset;
+    var reset = r.service && r.on;
+    var off = r.busy ? ' disabled' : '';
+    return `<section class="card form editor" data-key="reset-${mtpEsc(r.item)}"><h2>${mtpEsc(r.name)}</h2>
+      ${r.service ? `<label class="st-check"><input type="checkbox" data-reset="on"${r.on ? ' checked' : ''}${off}><span>${mtpEsc(t.st_reset)}</span></label>` : ''}
+      ${reset ? `<label class="field narrow${r.invalid ? ' invalid' : ''}"><span>${mtpEsc(t.st_days)}</span><input type="number" min="30" max="365" step="1" placeholder="30–365" data-reset="days" value="${mtpEsc(r.days)}"${off}></label>` : `<p class="note">${mtpEsc(t.st_note)}</p>`}
+      <div class="actions"><span class="grow"></span>
+        <button class="btn ghost" type="button" data-act="reset-cancel"${off}>${mtpEsc(t.cancel)}</button>
+        <button class="btn primary" type="button" data-act="reset-done"${off}>${mtpEsc(r.busy ? '…' : t.done)}</button></div>
+      ${r.snoozable ? `<div class="actions st-snooze"><label class="field narrow${r.snoozeInvalid ? ' invalid' : ''}"><span>${mtpEsc(t.st_snooze_days)}</span><input type="number" min="10" max="120" step="1" placeholder="10–120" data-reset="snooze" value="${mtpEsc(r.snooze)}"${off}></label>
+        <button class="btn" type="button" data-act="reset-snooze"${off}>${mtpEsc(t.st_snooze)}</button></div>` : ''}</section>`;
+  }
+
   _calendar(d, t) {
     var lang = this._hass.locale?.language || 'en';
     var today = new Date(Date.now());
@@ -427,6 +518,13 @@ export class MaintenancePanel extends HTMLElement {
       ${dated.length ? `<div class="list">${dated.map((i) => `<div class="row r-${MTP_TONE[i.status]}"><span class="date">${mtpEsc(day(i.days_left))}</span><span class="dot"><ha-icon icon="${mtpEsc(i.icon || 'mdi:wrench')}"></ha-icon></span><span class="txt"><span class="nm">${mtpEsc(i.name)}</span><span class="sub">${mtpEsc(this._line(i, t))}</span></span><span class="acts"><button class="btn" type="button" data-act="done" data-item="${mtpEsc(i.id)}">${mtpEsc(t.done)}</button></span></div>`).join('')}</div>` : `<div class="empty">${mtpEsc(t.no_due)}</div>`}`;
   }
 
+  // A SmartTub reminder's line in the history: reset there, sent but not confirmed, or to confirm in its app.
+  _resetLine(h, t) {
+    if (h.reset === 'confirmed') return mtpFill(t.h_reset, { n: h.reset_days });
+    if (h.reset === 'unconfirmed') return t.h_wait;
+    return h.reset === 'app' ? t.h_app : '';
+  }
+
   _history(d, t) {
     var lang = this._hass.locale?.language || 'en';
     var rows = (d.history || []).map((h) => {
@@ -437,7 +535,7 @@ export class MaintenancePanel extends HTMLElement {
         when = h.time;
       }
       return `<div class="row r-ok"><span class="dot"><ha-icon icon="${h.kind === 'task' ? 'mdi:check' : 'mdi:autorenew'}"></ha-icon></span>
-        <span class="txt"><span class="nm">${mtpEsc(h.name)}</span><span class="sub">${mtpEsc([when, h.by ? mtpFill(t.h_by, { who: h.by }) : ''].filter(Boolean).join(' · '))}</span></span>
+        <span class="txt"><span class="nm">${mtpEsc(h.name)}</span><span class="sub">${mtpEsc([when, h.by ? mtpFill(t.h_by, { who: h.by }) : '', this._resetLine(h, t)].filter(Boolean).join(' · '))}</span></span>
         <span class="tag">${mtpEsc(h.kind === 'task' ? t.f_tasks : t.f_consumables)}</span></div>`;
     });
     return rows.length ? `<div class="list">${rows.join('')}</div>` : `<div class="empty">${mtpEsc(t.h_empty)}</div>`;
@@ -566,6 +664,11 @@ export class MaintenancePanel extends HTMLElement {
              background: transparent; border: 1px solid var(--divider-color, rgba(127,127,127,.35)); color-scheme: light dark; }
       .editor { border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
       .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .grow { flex: 1; }
+      .st-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--primary-text-color); cursor: pointer; }
+      .st-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+      .field.narrow { max-width: 220px; }
+      .note { margin: 0; font-size: 13px; color: var(--secondary-text-color); }
+      .st-snooze { align-items: flex-end; padding-top: 12px; border-top: 1px solid var(--divider-color, rgba(127,127,127,.15)); }
       .check { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--divider-color, rgba(127,127,127,.15)); cursor: pointer; }
       .check input { width: 18px; height: 18px; accent-color: var(--accent); }
       .text { margin: 0; font-size: 13px; color: var(--secondary-text-color); } .muted { margin: 4px 0 0; font-size: 12px; color: var(--secondary-text-color); }

@@ -77,6 +77,24 @@
         "date": {
           "name": "Paveikts",
           "description": "Pagājusi diena, kad paveikts, nenospiežot Paveikts. Šodien, ja tukšs."
+        },
+        "days": {
+          "name": "Atiestatīt SmartTub uz (dienas)",
+          "description": "Tikai SmartTub atgādinājumi: atiestata to arī SmartTub uz tik dienām (30 līdz 365) un gaida baseina apstiprinājumu."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Atlikt SmartTub atgādinājumu",
+      "description": "Atliek SmartTub atgādinājumu pašā SmartTub, neatzīmējot to kā paveiktu.",
+      "fields": {
+        "item": {
+          "name": "Vienums",
+          "description": "SmartTub atgādinājuma binārais sensors, kā panelī."
+        },
+        "days": {
+          "name": "Dienas",
+          "description": "Dienas līdz nākamajam termiņam (10 līdz 120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "Šī diena vēl nav pienākusi: izvēlieties šodienu vai pagājušu dienu."
+    },
+    "reset_not_supported": {
+      "message": "Uz dienu skaitu (30 līdz 365) var atiestatīt tikai SmartTub atgādinājumu."
+    },
+    "reset_unavailable": {
+      "message": "SmartTub darbība reset_reminder nav pieejama: apstipriniet apkopi SmartTub lietotnē."
+    },
+    "reset_failed": {
+      "message": "SmartTub nepieņēma atiestatīšanu: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Atlikt var tikai SmartTub atgādinājumu, par 10 līdz 120 dienām."
+    },
+    "snooze_unavailable": {
+      "message": "SmartTub darbība snooze_reminder nav pieejama."
+    },
+    "snooze_failed": {
+      "message": "SmartTub nepieņēma atlikšanu: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Ierīces atiestatīšanas poga neizdevās, nekas netika saglabāts: {error}"
     }
   }
 }

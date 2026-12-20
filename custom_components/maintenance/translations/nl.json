@@ -77,6 +77,24 @@
         "date": {
           "name": "Gedaan op",
           "description": "Een dag in het verleden, toen het gedaan is zonder op Gedaan te drukken. Vandaag als leeg."
+        },
+        "days": {
+          "name": "SmartTub resetten naar (dagen)",
+          "description": "Alleen SmartTub-herinneringen: zet deze ook in SmartTub terug op zoveel dagen (30 tot 365) en wacht op bevestiging van de spa."
+        }
+      }
+    },
+    "snooze": {
+      "name": "SmartTub-herinnering uitstellen",
+      "description": "Stelt een SmartTub-herinnering uit in SmartTub zelf, zonder ze als klaar te markeren.",
+      "fields": {
+        "item": {
+          "name": "Item",
+          "description": "De binaire sensor van de SmartTub-herinnering, zoals in het paneel."
+        },
+        "days": {
+          "name": "Dagen",
+          "description": "Dagen tot ze weer openstaat (10 tot 120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "Die dag is nog niet gekomen: kies vandaag of een dag in het verleden."
+    },
+    "reset_not_supported": {
+      "message": "Alleen een SmartTub-herinnering kan worden teruggezet op een aantal dagen (30 tot 365)."
+    },
+    "reset_unavailable": {
+      "message": "De SmartTub-actie reset_reminder is niet beschikbaar: bevestig het onderhoud in de SmartTub-app."
+    },
+    "reset_failed": {
+      "message": "SmartTub heeft de reset niet aanvaard: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Alleen een SmartTub-herinnering kan worden uitgesteld, 10 tot 120 dagen."
+    },
+    "snooze_unavailable": {
+      "message": "De SmartTub-actie snooze_reminder is niet beschikbaar."
+    },
+    "snooze_failed": {
+      "message": "SmartTub heeft het uitstel niet aanvaard: {error}"
+    },
+    "reset_button_failed": {
+      "message": "De resetknop van het apparaat is mislukt, er is niets opgeslagen: {error}"
     }
   }
 }

@@ -6,7 +6,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.typing import ConfigType
@@ -14,6 +14,7 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     ATTR_CATEGORY,
     ATTR_DATE,
+    ATTR_DAYS,
     ATTR_EVERY,
     ATTR_ICON,
     ATTR_ITEM,
@@ -29,12 +30,17 @@ from .const import (
     SERVICE_ADD_TASK,
     SERVICE_DONE,
     SERVICE_REMOVE_TASK,
+    SERVICE_SNOOZE,
+    SMARTTUB_RESET_MAX,
+    SMARTTUB_RESET_MIN,
+    SMARTTUB_SNOOZE_MAX,
+    SMARTTUB_SNOOZE_MIN,
     TASK_UNITS,
     TITLE,
 )
 from .panel import async_register_panel, async_remove_card, async_unregister_panel
 from .schema import valid_task
-from .tracker import MaintenanceTracker
+from .tracker import MaintenanceTracker, ResetError
 from .websocket import async_register_websocket
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.CALENDAR, Platform.SENSOR]
@@ -43,7 +49,35 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 type MaintenanceConfigEntry = ConfigEntry[MaintenanceTracker]
 
 ITEM_SCHEMA = vol.Schema({vol.Required(ATTR_ITEM): cv.string})
-DONE_SCHEMA = vol.Schema({vol.Required(ATTR_ITEM): cv.string, vol.Optional(ATTR_DATE): cv.date})
+DONE_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_ITEM): cv.string,
+        vol.Optional(ATTR_DATE): cv.date,
+        vol.Optional(ATTR_DAYS): vol.All(vol.Coerce(int), vol.Range(min=SMARTTUB_RESET_MIN, max=SMARTTUB_RESET_MAX)),
+    }
+)
+
+SNOOZE_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_ITEM): cv.string,
+        vol.Required(ATTR_DAYS): vol.All(vol.Coerce(int), vol.Range(min=SMARTTUB_SNOOZE_MIN, max=SMARTTUB_SNOOZE_MAX)),
+    }
+)
+
+
+def _reset_error(err: ResetError) -> HomeAssistantError:
+    """What the device said (a failure) as an error, anything else as a wrong request."""
+    if err.error:
+        return HomeAssistantError(
+            translation_domain=DOMAIN, translation_key=err.key, translation_placeholders={"error": err.error}
+        )
+    return ServiceValidationError(translation_domain=DOMAIN, translation_key=err.key)
+
+
+def _unknown(item: str) -> ServiceValidationError:
+    return ServiceValidationError(
+        translation_domain=DOMAIN, translation_key="unknown_item", translation_placeholders={"item": item}
+    )
 
 
 TASK_FIELDS = {
@@ -75,15 +109,25 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         user = await hass.auth.async_get_user(call.context.user_id) if call.context.user_id else None
         try:
             record = await tracker_of(hass).async_done(
-                call.data[ATTR_ITEM], user.name if user else None, call.data.get(ATTR_DATE)
+                call.data[ATTR_ITEM], user.name if user else None, call.data.get(ATTR_DATE), call.data.get(ATTR_DAYS)
             )
+        except ResetError as err:
+            raise _reset_error(err) from err
         except KeyError as err:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="unknown_item", translation_placeholders={"item": str(err)}
             ) from err
         except ValueError as err:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="future_date") from err
-        return {"item": record["item"], "time": record["time"]}
+        return {k: record[k] for k in ("item", "time", "reset", "reset_days") if k in record}
+
+    async def snooze(call: ServiceCall) -> ServiceResponse:
+        try:
+            return await tracker_of(hass).async_snooze(call.data[ATTR_ITEM], call.data[ATTR_DAYS])
+        except ResetError as err:
+            raise _reset_error(err) from err
+        except KeyError as err:
+            raise _unknown(call.data[ATTR_ITEM]) from err
 
     async def add_task(call: ServiceCall) -> ServiceResponse:
         fields = dict(call.data)
@@ -105,6 +149,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         DOMAIN, SERVICE_ADD_TASK, add_task, TASK_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
     hass.services.async_register(DOMAIN, SERVICE_REMOVE_TASK, remove_task, ITEM_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, SERVICE_SNOOZE, snooze, SNOOZE_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
     async_register_websocket(hass)
     return True
 

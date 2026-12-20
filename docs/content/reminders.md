@@ -19,6 +19,9 @@ In **Settings → Reminders**:
 > [!EXAMPLE]
 > Monday at 09:00, one notification lists the smoke detector test (overdue) and the vacuum filter (soon, ≈ 12 days). On Tuesday you get nothing more about them: each item is reminded once, when it becomes overdue or soon.
 
+> [!NOTE]
+> An alert the device keeps on after **Done** (a cooker hood's *maintenance needed*, a Home Connect alert, a SmartTub reminder still to confirm in its app) is not reminded again while it stays on. Once the device clears it, the next alert is reminded as usual.
+
 ## When is it soon
 
 In **Settings → When is it soon**:

@@ -77,6 +77,24 @@
         "date": {
           "name": "Fatto il",
           "description": "Un giorno passato, quando è stato fatto senza premere Fatto. Oggi se vuoto."
+        },
+        "days": {
+          "name": "Reimposta SmartTub a (giorni)",
+          "description": "Solo promemoria SmartTub: lo reimposta anche in SmartTub a questo numero di giorni (da 30 a 365) e attende la conferma della spa."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Posticipa un promemoria SmartTub",
+      "description": "Posticipa un promemoria SmartTub in SmartTub stesso, senza segnarlo come fatto.",
+      "fields": {
+        "item": {
+          "name": "Elemento",
+          "description": "Il sensore binario del promemoria SmartTub, come nel pannello."
+        },
+        "days": {
+          "name": "Giorni",
+          "description": "Giorni prima che torni in scadenza (da 10 a 120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "Quel giorno non è ancora arrivato: scegli oggi o un giorno passato."
+    },
+    "reset_not_supported": {
+      "message": "Solo un promemoria SmartTub può essere reimpostato a un numero di giorni (da 30 a 365)."
+    },
+    "reset_unavailable": {
+      "message": "L'azione reset_reminder di SmartTub non è disponibile: conferma la manutenzione nell'app SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub non ha accettato la reimpostazione: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Solo un promemoria SmartTub può essere posticipato, da 10 a 120 giorni."
+    },
+    "snooze_unavailable": {
+      "message": "L'azione snooze_reminder di SmartTub non è disponibile."
+    },
+    "snooze_failed": {
+      "message": "SmartTub non ha accettato il rinvio: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Il pulsante di azzeramento del dispositivo non ha funzionato, nulla è stato registrato: {error}"
     }
   }
 }

@@ -77,6 +77,24 @@
         "date": {
           "name": "Hotovo dne",
           "description": "Minulý den, kdy se to udělalo bez stisknutí Hotovo. Dnes, pokud prázdné."
+        },
+        "days": {
+          "name": "Resetovat SmartTub na (dny)",
+          "description": "Jen připomínky SmartTub: resetuje ji i ve SmartTub na tolik dní (30 až 365) a počká na potvrzení vířivky."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Odložit připomínku SmartTub",
+      "description": "Odloží připomínku SmartTub přímo ve SmartTub bez označení jako hotové.",
+      "fields": {
+        "item": {
+          "name": "Položka",
+          "description": "Binární senzor připomínky SmartTub, jako v panelu."
+        },
+        "days": {
+          "name": "Dny",
+          "description": "Dny do dalšího termínu (10 až 120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "Ten den ještě nenastal: vyberte dnešek nebo minulý den."
+    },
+    "reset_not_supported": {
+      "message": "Na počet dní (30 až 365) lze resetovat jen připomínku SmartTub."
+    },
+    "reset_unavailable": {
+      "message": "Akce SmartTub reset_reminder není dostupná: potvrďte údržbu v aplikaci SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub nepřijal resetování: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Odložit lze jen připomínku SmartTub, o 10 až 120 dní."
+    },
+    "snooze_unavailable": {
+      "message": "Akce SmartTub snooze_reminder není dostupná."
+    },
+    "snooze_failed": {
+      "message": "SmartTub nepřijal odložení: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Tlačítko resetu zařízení selhalo, nic nebylo zaznamenáno: {error}"
     }
   }
 }

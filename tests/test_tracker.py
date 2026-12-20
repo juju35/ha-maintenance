@@ -8,6 +8,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -15,7 +16,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.maintenance.const import DOMAIN
-from custom_components.maintenance.tracker import _short, add_interval
+from custom_components.maintenance.tracker import ResetError, _short, add_interval
 
 NOW = "2026-11-20 10:00:00+01:00"
 
@@ -108,6 +109,18 @@ async def test_done_consumable_presses_reset(hass: HomeAssistant, tracker):
     await hass.services.async_call(DOMAIN, "done", {"item": "sensor.robot_main_brush_time_left"}, blocking=True)
     assert presses[0].data["entity_id"] == "button.robot_reset_main_brush_consumable"
     assert tracker.history[0]["item"] == "sensor.robot_main_brush_time_left"
+
+
+async def test_done_consumable_reset_button_fails(hass: HomeAssistant, tracker):
+    """The device's reset button failing: nothing recorded, the error told."""
+
+    async def broken(call):
+        raise HomeAssistantError("device offline")
+
+    hass.services.async_register("button", "press", broken)
+    with pytest.raises(HomeAssistantError, match="device offline"):
+        await hass.services.async_call(DOMAIN, "done", {"item": "sensor.robot_main_brush_time_left"}, blocking=True)
+    assert not tracker.history
 
 
 async def test_task_cycle(hass: HomeAssistant, tracker):
@@ -634,6 +647,10 @@ async def test_maintenance_binary_sensors(hass: HomeAssistant, tracker):
     assert "binary_sensor.pool_filter_pump" not in found
     assert "sensor.pool_filter_runtime" not in found
     assert _item(tracker, "binary_sensor.hood_onderhoud_nodig")["status"] == "overdue"
+    # Done leaves the hood's own alert on: not reminded again while it stays on.
+    tracker._data["notified"]["binary_sensor.hood_onderhoud_nodig"] = "overdue"
+    await tracker.async_done("binary_sensor.hood_onderhoud_nodig")
+    assert tracker._data["notified"]["binary_sensor.hood_onderhoud_nodig"] == "overdue"
 
 
 async def test_due_event_not_on_a_device_coming_back(hass: HomeAssistant, tracker):
@@ -897,3 +914,257 @@ async def test_smarttub_reminder(hass, tracker, freezer):
     assert _item(tracker, key)["status"] == "ok"
     assert not _item(tracker, key)["can_reset"]
     assert not tracker.history
+
+
+async def test_smarttub_done_resets_the_reminder(hass, tracker, hass_ws_client, monkeypatch):
+    entity = er.async_get(hass).async_get_or_create("binary_sensor", "smarttub", "water", translation_key="reminder")
+    key = entity.entity_id
+    hass.states.async_set(key, "on", {"days": 0})
+    tracker.async_discover()
+    item = _item(tracker, key)
+    assert item["status"] == "overdue" and item["reset_service"] is False and item["reset_days"] is None
+
+    # Without SmartTub's action: recorded, the item stays due (to confirm in the app), not reminded again.
+    tracker._data["notified"][key] = "overdue"
+    record = await tracker.async_done(key)
+    assert record["reset"] == "app" and "reset_days" not in record
+    assert _item(tracker, key)["status"] == "overdue"
+    assert tracker._data["notified"][key] == "overdue"
+    with pytest.raises(ResetError) as err:
+        await tracker.async_done(key, reset_days=180)
+    assert err.value.key == "reset_unavailable"
+    with pytest.raises(ResetError):
+        await tracker.async_done("sensor.robot_main_brush_time_left", reset_days=180)
+
+    calls = []
+
+    async def reset(call):
+        calls.append(dict(call.data))
+        hass.states.async_set(key, "off", {"days": call.data["days"]})
+
+    hass.services.async_register("smarttub", "reset_reminder", reset)
+    assert _item(tracker, key)["reset_service"] is True
+    record = await tracker.async_done(key, reset_days=180)
+    assert calls == [{"entity_id": key, "days": 180}]
+    assert record["reset"] == "confirmed" and record["reset_days"] == 180
+    await hass.async_block_till_done()
+    item = _item(tracker, key)
+    assert item["status"] == "ok" and item["days_left"] == 180 and item["reset_days"] == 180
+
+    # Taken by SmartTub but not reported by the spa in time: recorded, said as not confirmed yet.
+    async def silent(call):
+        calls.append(dict(call.data))
+
+    hass.services.async_register("smarttub", "reset_reminder", silent)
+
+    async def not_in_time(_event, _timeout):
+        return False
+
+    monkeypatch.setattr("custom_components.maintenance.tracker._reported", not_in_time)
+    assert (await tracker.async_done(key, reset_days=90))["reset"] == "unconfirmed"
+
+    # Refused by SmartTub: nothing recorded.
+    async def refused(call):
+        raise HomeAssistantError("cloud down")
+
+    hass.services.async_register("smarttub", "reset_reminder", refused)
+    count = len(tracker.history)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "maintenance/done", "item": key, "days": 120})
+    msg = await client.receive_json()
+    assert not msg["success"] and msg["error"]["code"] == "reset_failed"
+    await client.send_json_auto_id({"type": "maintenance/done", "item": key, "days": 10})
+    assert not (await client.receive_json())["success"]
+    assert len(tracker.history) == count
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call("maintenance", "done", {"item": key, "days": 120}, blocking=True)
+
+
+async def test_smarttub_snooze_and_default_days(hass, tracker, hass_ws_client):
+    registry = er.async_get(hass)
+    clearray = registry.async_get_or_create(
+        "binary_sensor",
+        "smarttub",
+        "spa-reminder-CLEARRAY",
+        translation_key="reminder",
+        original_name="Clearray Reminder",
+    ).entity_id
+    hass.states.async_set(clearray, "on", {"days": 0})
+    tracker.async_discover()
+    # Never seen starting a cycle: the documented count of a CLEARRAY bulb is offered.
+    assert _item(tracker, clearray)["reset_days"] == 365
+    assert _item(tracker, clearray)["snooze_service"] is False
+    with pytest.raises(ResetError) as err:
+        await tracker.async_snooze(clearray, 10)
+    assert err.value.key == "snooze_unavailable"
+
+    calls = []
+
+    async def snooze(call):
+        calls.append(dict(call.data))
+        hass.states.async_set(clearray, "off", {"days": call.data["days"]})
+
+    hass.services.async_register("smarttub", "snooze_reminder", snooze)
+    result = await tracker.async_snooze(clearray, 20)
+    assert result == {"item": clearray, "days": 20, "confirmed": True}
+    assert calls == [{"entity_id": clearray, "days": 20}]
+    await hass.async_block_till_done()
+    assert _item(tracker, clearray)["days_left"] == 20
+    assert not tracker.history  # A snooze is not a done.
+    with pytest.raises(ResetError):
+        await tracker.async_snooze("sensor.robot_main_brush_time_left", 20)
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "maintenance/snooze", "item": clearray, "days": 30})
+    msg = await client.receive_json()
+    assert msg["success"] and msg["result"]["days"] == 30
+    await client.send_json_auto_id({"type": "maintenance/snooze", "item": clearray, "days": 200})
+    assert not (await client.receive_json())["success"]
+    response = await hass.services.async_call(
+        DOMAIN, "snooze", {"item": clearray, "days": 15}, blocking=True, return_response=True
+    )
+    assert response["confirmed"] is True
+
+
+async def test_smarttub_snooze_keeps_the_cycle_and_is_not_news(hass, tracker, monkeypatch):
+    key = (
+        er.async_get(hass)
+        .async_get_or_create("binary_sensor", "smarttub", "filter", translation_key="reminder")
+        .entity_id
+    )
+    hass.states.async_set(key, "off", {"days": 3})
+    tracker.async_discover()
+    hass.states.async_set(key, "off", {"days": 180})  # Reset in the SmartTub app: a new 180-day cycle.
+    await hass.async_block_till_done()
+    hass.states.async_set(key, "on", {"days": 0})
+    await hass.async_block_till_done()
+    assert _item(tracker, key)["reset_days"] == 180
+    tracker._data["notified"][key] = tracker._data["told"][key] = "overdue"
+    events = []
+    hass.bus.async_listen("maintenance_due", events.append)
+
+    async def snooze(call):
+        hass.states.async_set(key, "off", {"days": call.data["days"]})
+        # The tracker sees the new count before the snooze returns (as on recent Home Assistant): not news either.
+        await hass.async_block_till_done()
+
+    hass.services.async_register("smarttub", "snooze_reminder", snooze)
+    assert (await tracker.async_snooze(key, 60))["confirmed"]
+    await hass.async_block_till_done()
+    # A snooze is no new cycle: the reset still offers 180 days.
+    assert _item(tracker, key)["reset_days"] == 180
+    assert (await tracker.async_snooze(key, 10))["confirmed"]
+    await hass.async_block_till_done()
+    # Snoozed for 10 days: soon, but on purpose — no event, no reminder about it.
+    assert _item(tracker, key)["status"] == "soon"
+    assert not events
+    assert tracker._data["notified"][key] == "soon"
+    assert await tracker.async_remind_now() == 0
+
+    # A count already there before the call proves nothing: not confirmed.
+    async def silent(call):
+        pass
+
+    hass.services.async_register("smarttub", "snooze_reminder", silent)
+    waited = []
+
+    async def not_in_time(_event, timeout):
+        waited.append(timeout)
+        return False
+
+    monkeypatch.setattr("custom_components.maintenance.tracker._reported", not_in_time)
+    assert (await tracker.async_snooze(key, 10))["confirmed"] is False
+    assert waited
+
+    # With days, an unknown item is unknown (not "only a SmartTub reminder").
+    with pytest.raises(KeyError):
+        await tracker.async_done("sensor.nothing_here", reset_days=180)
+
+
+async def test_smarttub_actions_validate_and_tell(hass, tracker, hass_ws_client):
+    """The actions refuse what SmartTub cannot do, and say why in Home Assistant's language."""
+    from homeassistant.exceptions import ServiceValidationError
+
+    key = (
+        er.async_get(hass).async_get_or_create("binary_sensor", "smarttub", "tub", translation_key="reminder").entity_id
+    )
+    hass.states.async_set(key, "on", {"days": 0})
+    tracker.async_discover()
+    # days on anything but a SmartTub reminder.
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(
+            DOMAIN, "done", {"item": "sensor.robot_main_brush_time_left", "days": 180}, blocking=True
+        )
+    assert err.value.translation_key == "reset_not_supported"
+    # Out of SmartTub's ranges: refused by the schema, before anything is called.
+    for action, days in (("done", 29), ("done", 366), ("snooze", 9), ("snooze", 121)):
+        with pytest.raises(Exception):  # noqa: B017 — vol.Invalid or its Home Assistant wrapper
+            await hass.services.async_call(DOMAIN, action, {"item": key, "days": days}, blocking=True)
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(DOMAIN, "snooze", {"item": "sensor.nothing", "days": 10}, blocking=True)
+    assert err.value.translation_key == "unknown_item"
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(DOMAIN, "snooze", {"item": key, "days": 10}, blocking=True)
+    assert err.value.translation_key == "snooze_unavailable"
+
+    async def refused(call):
+        raise HomeAssistantError("cloud down")
+
+    hass.services.async_register("smarttub", "snooze_reminder", refused)
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(DOMAIN, "snooze", {"item": key, "days": 10}, blocking=True)
+    assert err.value.translation_key == "snooze_failed"
+    assert err.value.translation_placeholders == {"error": "cloud down"}
+    # A refused snooze leaves nothing behind: the next count it sees still starts a cycle.
+    assert "snoozed_to" not in tracker._data["smarttub"].get(key, {})
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "maintenance/snooze", "item": "sensor.nothing", "days": 10})
+    assert (await client.receive_json())["error"]["code"] == "not_found"
+    await client.send_json_auto_id({"type": "maintenance/snooze", "item": key, "days": 10})
+    msg = await client.receive_json()
+    assert msg["error"]["code"] == "snooze_failed" and msg["error"]["message"] == "cloud down"
+
+
+async def test_smarttub_reset_survives_a_restart(hass, tracker):
+    """The count a reminder last started from is kept on disk with its due date."""
+    key = (
+        er.async_get(hass)
+        .async_get_or_create("binary_sensor", "smarttub", "keep", translation_key="reminder")
+        .entity_id
+    )
+    hass.states.async_set(key, "off", {"days": 2})
+    tracker.async_discover()
+    hass.states.async_set(key, "off", {"days": 90})
+    await hass.async_block_till_done()
+    anchor = tracker._data["smarttub"][key]
+    assert anchor["period"] == 90 and anchor["days"] == 90
+    # Rediscovered (a restart reloads the same data): the same period and due date, nothing moved.
+    due = anchor["due"]
+    tracker.async_discover()
+    assert tracker._data["smarttub"][key] == {"days": 90, "due": due, "period": 90}
+    # A count going down is the same cycle: the period stays.
+    hass.states.async_set(key, "off", {"days": 89})
+    await hass.async_block_till_done()
+    assert tracker._data["smarttub"][key]["period"] == 90
+    assert _item(tracker, key)["reset_days"] == 90
+
+
+async def test_smarttub_reset_in_the_app_tells_the_next_due(hass, tracker, freezer):
+    """Reset in the SmartTub app after it was told overdue: its next due is told again."""
+    key = (
+        er.async_get(hass).async_get_or_create("binary_sensor", "smarttub", "app", translation_key="reminder").entity_id
+    )
+    hass.states.async_set(key, "off", {"days": 1})
+    tracker.async_discover()
+    events = []
+    hass.bus.async_listen("maintenance_due", events.append)
+    hass.states.async_set(key, "on", {"days": 0})
+    await hass.async_block_till_done()
+    assert [e.data["status"] for e in events] == ["overdue"]
+    hass.states.async_set(key, "off", {"days": 30})  # Reset in the app.
+    await hass.async_block_till_done()
+    assert key not in tracker._data["told"]
+    hass.states.async_set(key, "on", {"days": 0})
+    await hass.async_block_till_done()
+    assert [e.data["status"] for e in events] == ["overdue", "overdue"]

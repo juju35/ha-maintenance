@@ -77,6 +77,24 @@
         "date": {
           "name": "Fait le",
           "description": "Un jour passé, quand c'était fait sans appuyer sur Fait. Aujourd'hui si vide."
+        },
+        "days": {
+          "name": "Réinitialiser SmartTub à (jours)",
+          "description": "Rappel SmartTub uniquement : le réinitialise aussi dans SmartTub à ce nombre de jours (30 à 365) et attend la confirmation du spa."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Reporter un rappel SmartTub",
+      "description": "Repousse un rappel SmartTub dans SmartTub lui-même, sans le marquer comme fait.",
+      "fields": {
+        "item": {
+          "name": "Élément",
+          "description": "Le capteur binaire du rappel SmartTub, comme dans le panneau."
+        },
+        "days": {
+          "name": "Jours",
+          "description": "Jours avant qu'il soit de nouveau dû (10 à 120)."
         }
       }
     },
@@ -173,6 +191,27 @@
     },
     "future_date": {
       "message": "Ce jour n'est pas encore arrivé : choisissez aujourd'hui ou un jour passé."
+    },
+    "reset_not_supported": {
+      "message": "Seul un rappel SmartTub peut être réinitialisé à un nombre de jours (30 à 365)."
+    },
+    "reset_unavailable": {
+      "message": "L'action reset_reminder de SmartTub n'est pas disponible : validez l'entretien dans l'application SmartTub."
+    },
+    "reset_failed": {
+      "message": "SmartTub n'a pas accepté la réinitialisation : {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Seul un rappel SmartTub peut être reporté, de 10 à 120 jours."
+    },
+    "snooze_unavailable": {
+      "message": "L'action snooze_reminder de SmartTub n'est pas disponible."
+    },
+    "snooze_failed": {
+      "message": "SmartTub n'a pas accepté le report : {error}"
+    },
+    "reset_button_failed": {
+      "message": "Le bouton de remise à zéro de l'appareil a échoué, rien n'a été enregistré : {error}"
     }
   }
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 - 2026-12-20
+
+### Features
+- SmartTub reminders: **Done** asks first, in the panel and the card, whether to reset the reminder in SmartTub too, with the days until the next one (30 to 365, prefilled with the count it last started from). The reset goes through `smarttub.reset_reminder`, then Maintenance waits for the spa to report the new count before telling it is done (or that it is not confirmed yet); a refused reset records nothing. Without it, Done says to confirm the maintenance in the SmartTub app, and the reminder still due there is not reminded again. `maintenance.done` takes an optional `days` for this (#41).
+- SmartTub reminders can be **snoozed** in SmartTub from the same box (10 to 120 days, new `maintenance.snooze` action), confirmed by the spa the same way; a snooze is not recorded as done.
+- Until a reminder is seen starting a cycle, the reset offers the documented count of a CLEARRAY bulb (365 days) and of a water refresh (180 days).
+- The history says what became of a SmartTub reminder: reset to N days, sent but not confirmed, or to confirm in the SmartTub app.
+
+### Fixes
+- A device's reset button that fails no longer records the consumable as replaced: nothing is recorded and the error is shown.
+- An alert the device keeps on after Done (status binary sensors, Home Connect alerts, a SmartTub reminder still to confirm in its app) is no longer reminded again after Done while the device keeps it on.
+- A SmartTub reminder reset in the SmartTub app after it was told overdue is told again when it next becomes due.
+
 ## 1.2.1 - 2026-12-18
 
 ### Fixes
