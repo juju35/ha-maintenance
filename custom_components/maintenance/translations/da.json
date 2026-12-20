@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "Udsæt en SmartTub-påmindelse",
+      "description": "Udsætter en SmartTub-påmindelse i selve SmartTub uden at markere den som udført.",
+      "fields": {
+        "item": {
+          "name": "Element",
+          "description": "SmartTub-påmindelsens binære sensor, som i panelet."
+        },
+        "days": {
+          "name": "Dage",
+          "description": "Dage til den igen forfalder (10 til 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Tilføj en opgave",
       "description": "En manuel opgave gentaget hver N dage, uger eller måneder.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub accepterede ikke nulstillingen: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Kun en SmartTub-påmindelse kan udsættes, 10 til 120 dage."
+    },
+    "snooze_unavailable": {
+      "message": "SmartTubs handling snooze_reminder er ikke tilgængelig."
+    },
+    "snooze_failed": {
+      "message": "SmartTub accepterede ikke udsættelsen: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Enhedens nulstillingsknap fejlede, intet blev registreret: {error}"
     }
   }
 }

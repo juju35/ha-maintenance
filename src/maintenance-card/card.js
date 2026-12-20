@@ -203,7 +203,8 @@ export class MaintenanceCard extends HTMLElement {
       var reset = r.service && r.on;
       inner = `${r.service ? `<label class="st-check"><input type="checkbox" data-reset="on"${r.on ? ' checked' : ''}${off}><span>${mtEsc(t.st_reset)}</span></label>` : ''}
         ${reset ? `<label class="st-days${r.invalid ? ' invalid' : ''}"><span>${mtEsc(t.st_days)}</span><input type="number" min="30" max="365" step="1" placeholder="30–365" data-reset="days" value="${mtEsc(r.days)}"${off}></label>` : `<p class="note">${mtEsc(t.st_note)}</p>`}
-        <div class="st-acts"><button class="btn" type="button" data-reset-act="cancel"${off}>${mtEsc(t.cancel)}</button><button class="btn primary" type="button" data-reset-act="done"${off}>${mtEsc(r.busy ? '…' : t.done)}</button></div>`;
+        <div class="st-acts"><button class="btn" type="button" data-reset-act="cancel"${off}>${mtEsc(t.cancel)}</button><button class="btn primary" type="button" data-reset-act="done"${off}>${mtEsc(r.busy ? '…' : t.done)}</button></div>
+        ${r.snoozable ? `<div class="st-acts st-snooze"><label class="st-days${r.snoozeInvalid ? ' invalid' : ''}"><span>${mtEsc(t.st_snooze_days)}</span><input type="number" min="10" max="120" step="1" placeholder="10–120" data-reset="snooze" value="${mtEsc(r.snooze)}"${off}></label><button class="btn" type="button" data-reset-act="snooze"${off}>${mtEsc(t.st_snooze)}</button></div>` : ''}`;
     }
     return `<div class="st-box" data-key="reset-${mtEsc(r.item)}"><span class="nm">${mtEsc(r.name)}</span>${inner}</div>`;
   }
@@ -212,9 +213,9 @@ export class MaintenanceCard extends HTMLElement {
     var el = ev.target;
     if (!this._reset || !el?.dataset?.reset) return;
     if (el.dataset.reset === 'on') this._reset.on = el.checked;
-    else this._reset.days = el.value;
+    else this._reset[el.dataset.reset] = el.value;
     if (changed) {
-      this._reset.invalid = false;
+      this._reset.invalid = this._reset.snoozeInvalid = false;
       this._render();
     }
   }
@@ -230,6 +231,23 @@ export class MaintenanceCard extends HTMLElement {
     }, 6000);
   }
 
+  // Postponed in SmartTub (10 to 120 days), not done.
+  async _snooze(r, t) {
+    var span = Number(r.snooze);
+    if (!(Number.isInteger(span) && span >= 10 && span <= 120)) {
+      r.snoozeInvalid = true;
+      return this._render();
+    }
+    r.busy = true;
+    this._render();
+    try {
+      var res = await this._hass.callService('maintenance', 'snooze', { item: r.item, days: span }, undefined, true, true);
+      this._resetEnd(res?.response?.confirmed ? mtFill(t.st_snoozed, { n: span }) : t.st_wait);
+    } catch (err) {
+      this._resetEnd(err?.message || String(err));
+    }
+  }
+
   async _resetClick(act, t) {
     var r = this._reset;
     if (!r || r.busy) return;
@@ -238,6 +256,7 @@ export class MaintenanceCard extends HTMLElement {
       this._render();
       return;
     }
+    if (act === 'snooze') return this._snooze(r, t);
     // Days only when resetting, and only those SmartTub takes (30 to 365).
     var days = r.service && r.on ? Number(r.days) : null;
     if (days !== null && !(Number.isInteger(days) && days >= 30 && days <= 365)) {
@@ -272,7 +291,7 @@ export class MaintenanceCard extends HTMLElement {
     // A SmartTub reminder: Done here alone leaves it due in SmartTub, so the card asks first.
     if (item && item.reset_service != null) {
       clearTimeout(this._resetTimer);
-      this._reset = { item: item.id, name: item.name, service: !!item.reset_service, on: !!item.reset_service, days: item.reset_days ?? '' };
+      this._reset = { item: item.id, name: item.name, service: !!item.reset_service, on: !!item.reset_service, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
       this._render();
       return;
     }
@@ -350,6 +369,7 @@ export class MaintenanceCard extends HTMLElement {
                        background: var(--card-background-color, transparent); border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
       .st-days.invalid input { border-color: var(--mt-bad); }
       .st-acts { display: flex; justify-content: flex-end; gap: 8px; }
+      .st-snooze { align-items: flex-end; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--divider-color, rgba(127,127,127,.15)); }
       .note { margin: 0; font-size: 13px; color: var(--secondary-text-color); }
       /* Narrow cards (~300 px): the source chip gives its room to the name and the Done button. */
       @container (max-width: 340px) { .chip { display: none; } }

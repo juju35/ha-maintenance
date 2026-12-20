@@ -46,12 +46,14 @@ A consumable whose sensor is unavailable stays in the list, greyed out and last:
 
 ## Done
 
-When you change the part, tap **Done**. If the device has its own **reset button** (Roborock, Xiaomi…), Maintenance presses it, so the device's counter starts again at 100 %; either way, a line goes into the history.
+When you change the part, tap **Done**. If the device has its own **reset button** (Roborock, Xiaomi…), Maintenance presses it, so the device's counter starts again at 100 %; either way, a line goes into the history. If the device refuses the reset (offline, say), nothing is recorded and the error is shown: tap **Done** again once it is back.
 
-A **SmartTub** reminder is the spa's own: **Done** asks first. Keep **Also reset the reminder in SmartTub** ticked and check the days until the next reminder (30 to 365; the count it last started from is filled in): Maintenance resets it in SmartTub and waits for the spa to report the new count before saying it is done. Untick it, or without SmartTub's reset action, the line goes into the history but the reminder stays due until you confirm the maintenance in the SmartTub app.
+A **SmartTub** reminder is the spa's own: **Done** asks first. Keep **Also reset the reminder in SmartTub** ticked and check the days until the next reminder (30 to 365; the count it last started from is filled in — 365 for a CLEARRAY bulb and 180 for a water refresh until then): Maintenance resets it in SmartTub and waits for the spa to report the new count before saying it is done. Untick it, or without SmartTub's reset action, the line goes into the history but the reminder stays due until you confirm the maintenance in the SmartTub app.
 
 > [!EXAMPLE]
-> *Refresh Water* is overdue. Tap **Done**, leave 180 days, **Done**: *Done — SmartTub reset to 180 days*, and the line moves to *Up to date*, due in 180 days.
+> *Refresh Water* is overdue. Tap **Done**, leave 180 days, **Done**: *Done — SmartTub reset to 180 days*, and the line moves to *Up to date*, due in 180 days. The history reads *SmartTub reset to 180 d*.
+
+Not now? In the same box, **Or snooze for (days)** (10 to 120, 10 by default) and **Snooze** postpone the reminder in SmartTub itself: due again then, nothing goes into the history.
 
 ## Stop following one
 

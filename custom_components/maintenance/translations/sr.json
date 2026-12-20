@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "Одложи SmartTub подсетник",
+      "description": "Одлаже SmartTub подсетник у самом SmartTub-у, без означавања да је урађено.",
+      "fields": {
+        "item": {
+          "name": "Ставка",
+          "description": "Бинарни сензор SmartTub подсетника, као у панелу."
+        },
+        "days": {
+          "name": "Дани",
+          "description": "Дани до поновног рока (10 до 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Додај задатак",
       "description": "Ручни задатак који се понавља сваких N дана, недеља или месеци.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub није прихватио ресетовање: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Само SmartTub подсетник може да се одложи, за 10 до 120 дана."
+    },
+    "snooze_unavailable": {
+      "message": "SmartTub акција snooze_reminder није доступна."
+    },
+    "snooze_failed": {
+      "message": "SmartTub није прихватио одлагање: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Дугме за ресетовање уређаја није успело, ништа није сачувано: {error}"
     }
   }
 }

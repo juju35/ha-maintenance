@@ -55,7 +55,7 @@ def test_brazilian_portuguese_is_european():
 
 # Kept as is in the Cyrillic text: names, code and placeholders.
 LATIN_ALLOWED = re.compile(
-    r"Maintenance|SmartTub|\breset_reminder\b|\bnotify(?:_hub)?\.\w+|sensor\.…|task:…|\bN\b|\{[^}]*\}"
+    r"Maintenance|SmartTub|\b(?:reset|snooze)_reminder\b|\bnotify(?:_hub)?\.\w+|sensor\.…|task:…|\bN\b|\{[^}]*\}"
 )
 
 

@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "Отложи напомняне на SmartTub",
+      "description": "Отлага напомняне на SmartTub в самия SmartTub, без да го отбелязва като направено.",
+      "fields": {
+        "item": {
+          "name": "Елемент",
+          "description": "Двоичният сензор на напомнянето на SmartTub, както в панела."
+        },
+        "days": {
+          "name": "Дни",
+          "description": "Дни, докато отново стане дължимо (от 10 до 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Добави задача",
       "description": "Ръчна задача, повтаряна на всеки N дни, седмици или месеци.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub не прие нулирането: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Само напомняне на SmartTub може да се отложи, с 10 до 120 дни."
+    },
+    "snooze_unavailable": {
+      "message": "Действието snooze_reminder на SmartTub не е налично."
+    },
+    "snooze_failed": {
+      "message": "SmartTub не прие отлагането: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Бутонът за нулиране на устройството не сработи, нищо не е записано: {error}"
     }
   }
 }

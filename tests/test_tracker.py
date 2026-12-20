@@ -111,6 +111,18 @@ async def test_done_consumable_presses_reset(hass: HomeAssistant, tracker):
     assert tracker.history[0]["item"] == "sensor.robot_main_brush_time_left"
 
 
+async def test_done_consumable_reset_button_fails(hass: HomeAssistant, tracker):
+    """The device's reset button failing: nothing recorded, the error told."""
+
+    async def broken(call):
+        raise HomeAssistantError("device offline")
+
+    hass.services.async_register("button", "press", broken)
+    with pytest.raises(HomeAssistantError, match="device offline"):
+        await hass.services.async_call(DOMAIN, "done", {"item": "sensor.robot_main_brush_time_left"}, blocking=True)
+    assert not tracker.history
+
+
 async def test_task_cycle(hass: HomeAssistant, tracker):
     last = (dt_util.now().date() - timedelta(days=40)).isoformat()
     response = await hass.services.async_call(
@@ -635,6 +647,10 @@ async def test_maintenance_binary_sensors(hass: HomeAssistant, tracker):
     assert "binary_sensor.pool_filter_pump" not in found
     assert "sensor.pool_filter_runtime" not in found
     assert _item(tracker, "binary_sensor.hood_onderhoud_nodig")["status"] == "overdue"
+    # Done leaves the hood's own alert on: not reminded again while it stays on.
+    tracker._data["notified"]["binary_sensor.hood_onderhoud_nodig"] = "overdue"
+    await tracker.async_done("binary_sensor.hood_onderhoud_nodig")
+    assert tracker._data["notified"]["binary_sensor.hood_onderhoud_nodig"] == "overdue"
 
 
 async def test_due_event_not_on_a_device_coming_back(hass: HomeAssistant, tracker):
@@ -916,7 +932,7 @@ async def test_smarttub_done_resets_the_reminder(hass, tracker, hass_ws_client, 
     assert tracker._data["notified"][key] == "overdue"
     with pytest.raises(ResetError) as err:
         await tracker.async_done(key, reset_days=180)
-    assert err.value.reason == "unavailable"
+    assert err.value.key == "reset_unavailable"
     with pytest.raises(ResetError):
         await tracker.async_done("sensor.robot_main_brush_time_left", reset_days=180)
 
@@ -962,3 +978,49 @@ async def test_smarttub_done_resets_the_reminder(hass, tracker, hass_ws_client, 
     assert len(tracker.history) == count
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call("maintenance", "done", {"item": key, "days": 120}, blocking=True)
+
+
+async def test_smarttub_snooze_and_default_days(hass, tracker, hass_ws_client):
+    registry = er.async_get(hass)
+    clearray = registry.async_get_or_create(
+        "binary_sensor",
+        "smarttub",
+        "spa-reminder-CLEARRAY",
+        translation_key="reminder",
+        original_name="Clearray Reminder",
+    ).entity_id
+    hass.states.async_set(clearray, "on", {"days": 0})
+    tracker.async_discover()
+    # Never seen starting a cycle: the documented count of a CLEARRAY bulb is offered.
+    assert _item(tracker, clearray)["reset_days"] == 365
+    assert _item(tracker, clearray)["snooze_service"] is False
+    with pytest.raises(ResetError) as err:
+        await tracker.async_snooze(clearray, 10)
+    assert err.value.key == "snooze_unavailable"
+
+    calls = []
+
+    async def snooze(call):
+        calls.append(dict(call.data))
+        hass.states.async_set(clearray, "off", {"days": call.data["days"]})
+
+    hass.services.async_register("smarttub", "snooze_reminder", snooze)
+    result = await tracker.async_snooze(clearray, 20)
+    assert result == {"item": clearray, "days": 20, "confirmed": True}
+    assert calls == [{"entity_id": clearray, "days": 20}]
+    await hass.async_block_till_done()
+    assert _item(tracker, clearray)["days_left"] == 20
+    assert not tracker.history  # A snooze is not a done.
+    with pytest.raises(ResetError):
+        await tracker.async_snooze("sensor.robot_main_brush_time_left", 20)
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "maintenance/snooze", "item": clearray, "days": 30})
+    msg = await client.receive_json()
+    assert msg["success"] and msg["result"]["days"] == 30
+    await client.send_json_auto_id({"type": "maintenance/snooze", "item": clearray, "days": 200})
+    assert not (await client.receive_json())["success"]
+    response = await hass.services.async_call(
+        DOMAIN, "snooze", {"item": clearray, "days": 15}, blocking=True, return_response=True
+    )
+    assert response["confirmed"] is True

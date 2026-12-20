@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "Отложить напоминание SmartTub",
+      "description": "Откладывает напоминание SmartTub в самом SmartTub, не отмечая его выполненным.",
+      "fields": {
+        "item": {
+          "name": "Элемент",
+          "description": "Бинарный датчик напоминания SmartTub, как на панели."
+        },
+        "days": {
+          "name": "Дни",
+          "description": "Дней до следующего срока (от 10 до 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Добавить задачу",
       "description": "Ручная задача, повторяемая каждые N дней, недель или месяцев.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub не принял сброс: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Отложить можно только напоминание SmartTub, на 10–120 дней."
+    },
+    "snooze_unavailable": {
+      "message": "Действие SmartTub snooze_reminder недоступно."
+    },
+    "snooze_failed": {
+      "message": "SmartTub не принял отсрочку: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Кнопка сброса устройства не сработала, ничего не записано: {error}"
     }
   }
 }

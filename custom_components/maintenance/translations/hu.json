@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "SmartTub emlékeztető halasztása",
+      "description": "Elhalaszt egy SmartTub emlékeztetőt magában a SmartTubban, anélkül hogy elvégzettnek jelölné.",
+      "fields": {
+        "item": {
+          "name": "Elem",
+          "description": "A SmartTub emlékeztető bináris érzékelője, ahogy a panelen látszik."
+        },
+        "days": {
+          "name": "Nap",
+          "description": "Napok, amíg újra esedékes (10–120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Feladat hozzáadása",
       "description": "N naponta, hetente vagy havonta ismétlődő kézi feladat.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "A SmartTub nem fogadta el a visszaállítást: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Csak SmartTub emlékeztető halasztható, 10–120 nappal."
+    },
+    "snooze_unavailable": {
+      "message": "A SmartTub snooze_reminder művelete nem érhető el."
+    },
+    "snooze_failed": {
+      "message": "A SmartTub nem fogadta el a halasztást: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Az eszköz visszaállító gombja nem működött, semmi sem lett rögzítve: {error}"
     }
   }
 }

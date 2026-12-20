@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "SmartTub-herinnering uitstellen",
+      "description": "Stelt een SmartTub-herinnering uit in SmartTub zelf, zonder ze als klaar te markeren.",
+      "fields": {
+        "item": {
+          "name": "Item",
+          "description": "De binaire sensor van de SmartTub-herinnering, zoals in het paneel."
+        },
+        "days": {
+          "name": "Dagen",
+          "description": "Dagen tot ze weer openstaat (10 tot 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Taak toevoegen",
       "description": "Een handmatige taak, elke N dagen, weken of maanden herhaald.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub heeft de reset niet aanvaard: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Alleen een SmartTub-herinnering kan worden uitgesteld, 10 tot 120 dagen."
+    },
+    "snooze_unavailable": {
+      "message": "De SmartTub-actie snooze_reminder is niet beschikbaar."
+    },
+    "snooze_failed": {
+      "message": "SmartTub heeft het uitstel niet aanvaard: {error}"
+    },
+    "reset_button_failed": {
+      "message": "De resetknop van het apparaat is mislukt, er is niets opgeslagen: {error}"
     }
   }
 }

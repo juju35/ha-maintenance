@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "Відкласти нагадування SmartTub",
+      "description": "Відкладає нагадування SmartTub у самому SmartTub, не позначаючи його виконаним.",
+      "fields": {
+        "item": {
+          "name": "Елемент",
+          "description": "Бінарний датчик нагадування SmartTub, як на панелі."
+        },
+        "days": {
+          "name": "Дні",
+          "description": "Днів до наступного терміну (від 10 до 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Додати завдання",
       "description": "Ручне завдання, що повторюється кожні N днів, тижнів або місяців.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub не прийняв скидання: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Відкласти можна лише нагадування SmartTub, на 10–120 днів."
+    },
+    "snooze_unavailable": {
+      "message": "Дія SmartTub snooze_reminder недоступна."
+    },
+    "snooze_failed": {
+      "message": "SmartTub не прийняв відкладення: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Кнопка скидання пристрою не спрацювала, нічого не записано: {error}"
     }
   }
 }

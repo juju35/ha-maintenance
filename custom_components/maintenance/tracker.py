@@ -64,8 +64,11 @@ from .const import (
     RESET_IN_APP,
     RESET_UNCONFIRMED,
     SMARTTUB_CONFIRM_TIMEOUT,
+    SMARTTUB_DEFAULT_DAYS,
     SMARTTUB_RESET_MAX,
     SMARTTUB_RESET_MIN,
+    SMARTTUB_SNOOZE_MAX,
+    SMARTTUB_SNOOZE_MIN,
     STATUS_OK,
     STATUS_OVERDUE,
     STATUS_SOON,
@@ -90,11 +93,14 @@ async def _reported(event: asyncio.Event, timeout: float) -> bool:
 
 
 class ResetError(Exception):
-    """A SmartTub reminder could not be reset: ``reason`` is not_supported, unavailable or failed."""
+    """A device could not be reset (SmartTub reminder reset or snooze, reset button).
 
-    def __init__(self, reason: str, error: str = "") -> None:
-        super().__init__(error or reason)
-        self.reason = reason
+    ``key``: the exception's translation key; ``error``, when set, what the device said (the key's placeholder).
+    """
+
+    def __init__(self, key: str, error: str = "") -> None:
+        super().__init__(error or key)
+        self.key = key
         self.error = error
 
 
@@ -528,8 +534,10 @@ class MaintenanceTracker:
             and state.domain == "binary_sensor"
         ):
             device = devices.async_get(entry.device_id) if entry.device_id else None
+            words = _words(entry.unique_id, entry.original_name, state.attributes.get("friendly_name"))
             return {
                 "smarttub": True,
+                "default_days": next((d for k, d in SMARTTUB_DEFAULT_DAYS.items() if k in words), None),
                 "category": "home",
                 "icon": "mdi:hot-tub",
                 "unit": "days",
@@ -1167,7 +1175,10 @@ class MaintenanceTracker:
         item = self._unavailable_item(entity_id, info, state) | {
             # Done here does not reset the spa's own reminder: SmartTub's action does (when it is there), or its app.
             "reset_service": self.hass.services.has_service("smarttub", "reset_reminder"),
-            "reset_days": period if period and SMARTTUB_RESET_MIN <= period <= SMARTTUB_RESET_MAX else None,
+            "snooze_service": self.hass.services.has_service("smarttub", "snooze_reminder"),
+            "reset_days": period
+            if period and SMARTTUB_RESET_MIN <= period <= SMARTTUB_RESET_MAX
+            else info.get("default_days"),
         }
         if reason or not anchor or anchor["days"] != days:
             return item | {"reading_error": reason or "unavailable"}
@@ -1220,7 +1231,7 @@ class MaintenanceTracker:
         items = self.items()
         keep = ("id", "kind", "name", "category", "icon", "source", "percent", "hours", "days_left", "due", "status")
         keep += ("every", "unit", "can_reset", "state", "never", "remaining", "counter_unit")
-        keep += ("reset_service", "reset_days")
+        keep += ("reset_service", "snooze_service", "reset_days")
         return {"counts": self.counts(items), "items": [{k: i.get(k) for k in keep} for i in items[:limit]]}
 
     @property
@@ -1244,7 +1255,7 @@ class MaintenanceTracker:
         when = now if day is None or day == now.date() else dt_util.start_of_local_day(day)
         reset = None
         if reset_days is not None and not self._found.get(item_id, {}).get("smarttub"):
-            raise ResetError("not_supported")
+            raise ResetError("reset_not_supported")
         if item_id.startswith("task:"):
             task = self.task(item_id.removeprefix("task:"))
             if task is None:
@@ -1256,7 +1267,11 @@ class MaintenanceTracker:
             if info is None:
                 raise KeyError(item_id)
             if info["reset"]:
-                await self.hass.services.async_call("button", "press", {"entity_id": info["reset"]}, blocking=True)
+                try:
+                    await self.hass.services.async_call("button", "press", {"entity_id": info["reset"]}, blocking=True)
+                except (HomeAssistantError, vol.Invalid) as err:
+                    # Not replaced as far as the device knows: nothing recorded, the error said.
+                    raise ResetError("reset_button_failed", str(err)) from err
             if info.get("smarttub"):
                 reset = RESET_IN_APP
                 if reset_days is not None:
@@ -1265,8 +1280,10 @@ class MaintenanceTracker:
             self._data["samples"].pop(item_id, None)
             state = self.hass.states.get(item_id)
             name, kind = _SUFFIX.sub("", state.name if state else item_id).strip(), KIND_CONSUMABLE
-        if reset != RESET_IN_APP:
-            # Still overdue in SmartTub until confirmed in its app: not reminded again in the meantime.
+        info = self._found.get(item_id, {})
+        # Done here alone leaves the device's own alert on (a SmartTub reminder to confirm in its app, a status sensor,
+        # a Home Connect alert): not reminded again while it stays so — once fine, a new alert is reminded.
+        if reset != RESET_IN_APP and not info.get("binary") and "priority" not in info:
             self._data["notified"].pop(item_id, None)
         self._forget_told(item_id)
         record = {"time": when.isoformat(), "item": item_id, "name": name, "kind": kind, "by": by}
@@ -1282,12 +1299,30 @@ class MaintenanceTracker:
         self._changed()
         return record
 
-    async def _async_reset_reminder(self, entity_id: str, days: int) -> bool:
-        """Reset a SmartTub reminder to ``days``; True once the spa reports that count, False if not in time."""
-        if not SMARTTUB_RESET_MIN <= days <= SMARTTUB_RESET_MAX:
-            raise ResetError("not_supported")
-        if not self.hass.services.has_service("smarttub", "reset_reminder"):
-            raise ResetError("unavailable")
+    async def async_snooze(self, item_id: str, days: int) -> dict[str, Any]:
+        """Snooze a SmartTub reminder for ``days``: due again then; not done, so nothing goes into the history.
+
+        ``confirmed``: whether the spa reported the new count in time.
+        """
+        info = self._found.get(item_id)
+        if info is None:
+            raise KeyError(item_id)
+        if not info.get("smarttub") or not SMARTTUB_SNOOZE_MIN <= days <= SMARTTUB_SNOOZE_MAX:
+            raise ResetError("snooze_not_supported")
+        confirmed = await self._async_reset_reminder(item_id, days, "snooze")
+        self._forget_told(item_id)
+        self._changed()
+        return {"item": item_id, "days": days, "confirmed": confirmed}
+
+    async def _async_reset_reminder(self, entity_id: str, days: int, action: str = "reset") -> bool:
+        """Reset (or snooze) a SmartTub reminder to ``days``: True once the spa reports that count, else False.
+
+        SmartTub's reset and snooze both set the days left (a reset also starts a new cycle).
+        """
+        if action == "reset" and not SMARTTUB_RESET_MIN <= days <= SMARTTUB_RESET_MAX:
+            raise ResetError("reset_not_supported")
+        if not self.hass.services.has_service("smarttub", f"{action}_reminder"):
+            raise ResetError(f"{action}_unavailable")
         reported = asyncio.Event()
 
         def check() -> bool:
@@ -1302,10 +1337,10 @@ class MaintenanceTracker:
         try:
             try:
                 await self.hass.services.async_call(
-                    "smarttub", "reset_reminder", {"entity_id": entity_id, "days": days}, blocking=True
+                    "smarttub", f"{action}_reminder", {"entity_id": entity_id, "days": days}, blocking=True
                 )
             except (HomeAssistantError, vol.Invalid) as err:
-                raise ResetError("failed", str(err)) from err
+                raise ResetError(f"{action}_failed", str(err)) from err
             if check():
                 return True
             return await _reported(reported, SMARTTUB_CONFIRM_TIMEOUT)

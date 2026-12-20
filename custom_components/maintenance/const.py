@@ -67,6 +67,13 @@ ATTR_DATE: Final = "date"
 ATTR_DAYS: Final = "days"
 SMARTTUB_RESET_MIN: Final = 30
 SMARTTUB_RESET_MAX: Final = 365
+# Snoozing a SmartTub reminder (its snooze_reminder accepts 10 to 120 days): due again then, nothing recorded as done.
+SERVICE_SNOOZE: Final = "snooze"
+SMARTTUB_SNOOZE_MIN: Final = 10
+SMARTTUB_SNOOZE_MAX: Final = 120
+# The days offered for a reset when the reminder has not been seen starting a cycle yet, from its name or id.
+# Only the documented ones: a CLEARRAY UV bulb lasts a year, a water refresh is set in days up to 180.
+SMARTTUB_DEFAULT_DAYS: Final = {"clearray": 365, "refresh_water": 180}
 # Seconds to wait for the spa to report the new day count before telling it is not confirmed yet.
 SMARTTUB_CONFIRM_TIMEOUT: Final = 30
 # What became of the SmartTub reminder when it was marked done.

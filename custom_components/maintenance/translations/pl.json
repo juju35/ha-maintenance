@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "Odłóż przypomnienie SmartTub",
+      "description": "Odkłada przypomnienie SmartTub w samym SmartTub, bez oznaczania go jako wykonane.",
+      "fields": {
+        "item": {
+          "name": "Element",
+          "description": "Czujnik binarny przypomnienia SmartTub, jak w panelu."
+        },
+        "days": {
+          "name": "Dni",
+          "description": "Dni do ponownego terminu (10–120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Dodaj zadanie",
       "description": "Zadanie ręczne powtarzane co N dni, tygodni lub miesięcy.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub nie przyjął resetu: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Odłożyć można tylko przypomnienie SmartTub, o 10–120 dni."
+    },
+    "snooze_unavailable": {
+      "message": "Akcja snooze_reminder SmartTub jest niedostępna."
+    },
+    "snooze_failed": {
+      "message": "SmartTub nie przyjął odłożenia: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Przycisk resetu urządzenia nie zadziałał, nic nie zapisano: {error}"
     }
   }
 }

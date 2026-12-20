@@ -25,6 +25,8 @@ from .const import (
     REPEATS,
     SMARTTUB_RESET_MAX,
     SMARTTUB_RESET_MIN,
+    SMARTTUB_SNOOZE_MAX,
+    SMARTTUB_SNOOZE_MIN,
     TASK_UNITS,
     VERSION,
 )
@@ -70,7 +72,7 @@ def _tracker(hass: HomeAssistant) -> MaintenanceTracker | None:
 
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
-    for command in (ws_state, ws_done, ws_task, ws_delete, ws_save, ws_remind):
+    for command in (ws_state, ws_done, ws_snooze, ws_task, ws_delete, ws_save, ws_remind):
         websocket_api.async_register_command(hass, command)
 
 
@@ -126,7 +128,7 @@ async def ws_done(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
     try:
         record = await tracker.async_done(msg["item"], user.name if user else None, msg.get("date"), msg.get("days"))
     except ResetError as err:
-        connection.send_error(msg["id"], f"reset_{err.reason}", err.error or err.reason)
+        connection.send_error(msg["id"], err.key, err.error or err.key)
         return
     except KeyError:
         connection.send_error(msg["id"], "not_found", f"Unknown item {msg['item']}")
@@ -135,6 +137,29 @@ async def ws_done(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         connection.send_error(msg["id"], "invalid", "That day has yet to come")
         return
     connection.send_result(msg["id"], record)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/snooze",
+        vol.Required("item"): str,
+        vol.Required("days"): vol.All(vol.Coerce(int), vol.Range(min=SMARTTUB_SNOOZE_MIN, max=SMARTTUB_SNOOZE_MAX)),
+    }
+)
+@websocket_api.async_response
+async def ws_snooze(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (tracker := _loaded(hass, connection, msg)) is None:
+        return
+    try:
+        result = await tracker.async_snooze(msg["item"], msg["days"])
+    except ResetError as err:
+        connection.send_error(msg["id"], err.key, err.error or err.key)
+        return
+    except KeyError:
+        connection.send_error(msg["id"], "not_found", f"Unknown item {msg['item']}")
+        return
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.require_admin

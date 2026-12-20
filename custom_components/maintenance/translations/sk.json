@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "Odložiť pripomienku SmartTub",
+      "description": "Odloží pripomienku SmartTub priamo v SmartTub bez označenia ako hotovej.",
+      "fields": {
+        "item": {
+          "name": "Položka",
+          "description": "Binárny senzor pripomienky SmartTub, ako na paneli."
+        },
+        "days": {
+          "name": "Dni",
+          "description": "Dni do ďalšieho termínu (10 až 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Pridať úlohu",
       "description": "Ručná úloha opakovaná každých N dní, týždňov alebo mesiacov.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub neprijal resetovanie: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Odložiť sa dá len pripomienka SmartTub, o 10 až 120 dní."
+    },
+    "snooze_unavailable": {
+      "message": "Akcia SmartTub snooze_reminder nie je dostupná."
+    },
+    "snooze_failed": {
+      "message": "SmartTub neprijal odloženie: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Tlačidlo resetu zariadenia zlyhalo, nič sa nezaznamenalo: {error}"
     }
   }
 }

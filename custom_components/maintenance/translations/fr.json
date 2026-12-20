@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "Reporter un rappel SmartTub",
+      "description": "Repousse un rappel SmartTub dans SmartTub lui-même, sans le marquer comme fait.",
+      "fields": {
+        "item": {
+          "name": "Élément",
+          "description": "Le capteur binaire du rappel SmartTub, comme dans le panneau."
+        },
+        "days": {
+          "name": "Jours",
+          "description": "Jours avant qu'il soit de nouveau dû (10 à 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Ajouter une tâche",
       "description": "Une tâche manuelle répétée tous les N jours, semaines ou mois.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub n'a pas accepté la réinitialisation : {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Seul un rappel SmartTub peut être reporté, de 10 à 120 jours."
+    },
+    "snooze_unavailable": {
+      "message": "L'action snooze_reminder de SmartTub n'est pas disponible."
+    },
+    "snooze_failed": {
+      "message": "SmartTub n'a pas accepté le report : {error}"
+    },
+    "reset_button_failed": {
+      "message": "Le bouton de remise à zéro de l'appareil a échoué, rien n'a été enregistré : {error}"
     }
   }
 }

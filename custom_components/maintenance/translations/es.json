@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "Posponer un recordatorio de SmartTub",
+      "description": "Pospone un recordatorio de SmartTub en el propio SmartTub, sin marcarlo como hecho.",
+      "fields": {
+        "item": {
+          "name": "Elemento",
+          "description": "El sensor binario del recordatorio de SmartTub, como en el panel."
+        },
+        "days": {
+          "name": "Días",
+          "description": "Días hasta que vuelva a vencer (10 a 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Añadir una tarea",
       "description": "Una tarea manual repetida cada N días, semanas o meses.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub no aceptó el restablecimiento: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Solo un recordatorio de SmartTub puede posponerse, de 10 a 120 días."
+    },
+    "snooze_unavailable": {
+      "message": "La acción snooze_reminder de SmartTub no está disponible."
+    },
+    "snooze_failed": {
+      "message": "SmartTub no aceptó posponerlo: {error}"
+    },
+    "reset_button_failed": {
+      "message": "El botón de reinicio del dispositivo falló, no se registró nada: {error}"
     }
   }
 }

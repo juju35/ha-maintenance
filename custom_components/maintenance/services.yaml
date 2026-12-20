@@ -17,6 +17,22 @@ done:
           max: 365
           mode: box
           unit_of_measurement: d
+snooze:
+  fields:
+    item:
+      required: true
+      example: "binary_sensor.spa_refresh_water_reminder"
+      selector:
+        text:
+    days:
+      required: true
+      example: 10
+      selector:
+        number:
+          min: 10
+          max: 120
+          mode: box
+          unit_of_measurement: d
 add_task:
   fields:
     name:

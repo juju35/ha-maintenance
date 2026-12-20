@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "Atlikt SmartTub atgādinājumu",
+      "description": "Atliek SmartTub atgādinājumu pašā SmartTub, neatzīmējot to kā paveiktu.",
+      "fields": {
+        "item": {
+          "name": "Vienums",
+          "description": "SmartTub atgādinājuma binārais sensors, kā panelī."
+        },
+        "days": {
+          "name": "Dienas",
+          "description": "Dienas līdz nākamajam termiņam (10 līdz 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Pievienot uzdevumu",
       "description": "Manuāls uzdevums, kas atkārtojas ik pēc N dienām, nedēļām vai mēnešiem.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub nepieņēma atiestatīšanu: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Atlikt var tikai SmartTub atgādinājumu, par 10 līdz 120 dienām."
+    },
+    "snooze_unavailable": {
+      "message": "SmartTub darbība snooze_reminder nav pieejama."
+    },
+    "snooze_failed": {
+      "message": "SmartTub nepieņēma atlikšanu: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Ierīces atiestatīšanas poga neizdevās, nekas netika saglabāts: {error}"
     }
   }
 }

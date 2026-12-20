@@ -94,3 +94,26 @@ test("Done on any other item goes straight through", () => {
   assert.ok(!panel._reset);
   assert.equal(sent[0].message.item, "sensor.robot_filter");
 });
+
+test("a SmartTub reminder can be snoozed instead (10 to 120 days), not done", () => {
+  const { panel, sent, click } = panelOf();
+  panel._data = { items: [{ ...spa(true, 180), snooze_service: true }] };
+  click("done", "binary_sensor.spa_water");
+  assert.match(panel._resetBox(panel._t()), /data-act="reset-snooze"/);
+  panel._reset.snooze = "5";
+  click("reset-snooze");
+  assert.equal(sent.length, 0);
+  assert.ok(panel._reset.snoozeInvalid);
+  panel._reset.snooze = "20";
+  click("reset-snooze");
+  assert.deepEqual({ ...sent[0].message }, { type: "maintenance/snooze", item: "binary_sensor.spa_water", days: 20 });
+  assert.equal(sent[0].done({ confirmed: true, days: 20 }), "Snoozed — due again in SmartTub in 20 days");
+});
+
+test("the history says what became of a SmartTub reminder", () => {
+  const { panel } = panelOf();
+  const t = panel._t();
+  assert.equal(panel._resetLine({ reset: "confirmed", reset_days: 180 }, t), "SmartTub reset to 180 d");
+  assert.equal(panel._resetLine({ reset: "app" }, t), t.h_app);
+  assert.equal(panel._resetLine({}, t), "");
+});

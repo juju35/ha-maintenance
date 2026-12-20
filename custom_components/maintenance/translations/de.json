@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "SmartTub-Erinnerung verschieben",
+      "description": "Verschiebt eine SmartTub-Erinnerung in SmartTub selbst, ohne sie als erledigt zu markieren.",
+      "fields": {
+        "item": {
+          "name": "Element",
+          "description": "Der Binärsensor der SmartTub-Erinnerung, wie im Panel angezeigt."
+        },
+        "days": {
+          "name": "Tage",
+          "description": "Tage, bis sie wieder fällig ist (10 bis 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Aufgabe hinzufügen",
       "description": "Eine manuelle Aufgabe, alle N Tage, Wochen oder Monate wiederholt.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub hat das Zurücksetzen nicht angenommen: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Nur eine SmartTub-Erinnerung kann verschoben werden, um 10 bis 120 Tage."
+    },
+    "snooze_unavailable": {
+      "message": "Die SmartTub-Aktion snooze_reminder ist nicht verfügbar."
+    },
+    "snooze_failed": {
+      "message": "SmartTub hat das Verschieben nicht angenommen: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Die Reset-Taste des Geräts ist fehlgeschlagen, nichts wurde gespeichert: {error}"
     }
   }
 }

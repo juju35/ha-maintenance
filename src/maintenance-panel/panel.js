@@ -166,12 +166,28 @@ export class MaintenancePanel extends HTMLElement {
       // A SmartTub reminder: asked first whether to reset it in SmartTub too (Done here alone leaves it due there).
       if (item && item.reset_service != null) {
         this._form = null;
-        this._reset = { item: item.id, name: item.name, service: !!item.reset_service, on: !!item.reset_service, days: item.reset_days ?? '' };
+        this._reset = { item: item.id, name: item.name, service: !!item.reset_service, on: !!item.reset_service, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
         this._render();
       } else this._ws({ type: 'maintenance/done', item: el.dataset.item }, t.saved);
     } else if (act === 'reset-cancel') {
       this._reset = null;
       this._render();
+    } else if (act === 'reset-snooze') {
+      // Postponed in SmartTub (10 to 120 days), not done: nothing goes into the history.
+      var z = this._reset;
+      var span = Number(z?.snooze);
+      if (!z || z.busy) return;
+      if (!(Number.isInteger(span) && span >= 10 && span <= 120)) {
+        z.snoozeInvalid = true;
+        this._render();
+        return;
+      }
+      z.busy = true;
+      this._render();
+      this._ws({ type: 'maintenance/snooze', item: z.item, days: span }, (res) => (res?.confirmed ? mtpFill(t.st_snoozed, { n: res.days }) : t.st_wait)).finally(() => {
+        this._reset = null;
+        this._render();
+      });
     } else if (act === 'reset-done') {
       var r = this._reset;
       if (!r || r.busy) return;
@@ -239,8 +255,9 @@ export class MaintenancePanel extends HTMLElement {
   }
 
   _input(ev) {
-    if (ev.target?.dataset?.reset === 'days' && this._reset) {
-      this._reset.days = ev.target.value;
+    var typed = ev.target?.dataset?.reset;
+    if ((typed === 'days' || typed === 'snooze') && this._reset) {
+      this._reset[typed] = ev.target.value;
       return;
     }
     var field = ev.target?.dataset?.field;
@@ -251,8 +268,8 @@ export class MaintenancePanel extends HTMLElement {
     var el = ev.target;
     if (el?.dataset?.reset && this._reset) {
       if (el.dataset.reset === 'on') this._reset.on = el.checked;
-      else this._reset.days = el.value;
-      this._reset.invalid = false;
+      else this._reset[el.dataset.reset] = el.value;
+      this._reset.invalid = this._reset.snoozeInvalid = false;
       this._render();
       return;
     }
@@ -464,7 +481,9 @@ export class MaintenancePanel extends HTMLElement {
       ${reset ? `<label class="field narrow${r.invalid ? ' invalid' : ''}"><span>${mtpEsc(t.st_days)}</span><input type="number" min="30" max="365" step="1" placeholder="30–365" data-reset="days" value="${mtpEsc(r.days)}"${off}></label>` : `<p class="note">${mtpEsc(t.st_note)}</p>`}
       <div class="actions"><span class="grow"></span>
         <button class="btn ghost" type="button" data-act="reset-cancel"${off}>${mtpEsc(t.cancel)}</button>
-        <button class="btn primary" type="button" data-act="reset-done"${off}>${mtpEsc(r.busy ? '…' : t.done)}</button></div></section>`;
+        <button class="btn primary" type="button" data-act="reset-done"${off}>${mtpEsc(r.busy ? '…' : t.done)}</button></div>
+      ${r.snoozable ? `<div class="actions st-snooze"><label class="field narrow${r.snoozeInvalid ? ' invalid' : ''}"><span>${mtpEsc(t.st_snooze_days)}</span><input type="number" min="10" max="120" step="1" placeholder="10–120" data-reset="snooze" value="${mtpEsc(r.snooze)}"${off}></label>
+        <button class="btn" type="button" data-act="reset-snooze"${off}>${mtpEsc(t.st_snooze)}</button></div>` : ''}</section>`;
   }
 
   _calendar(d, t) {
@@ -499,6 +518,13 @@ export class MaintenancePanel extends HTMLElement {
       ${dated.length ? `<div class="list">${dated.map((i) => `<div class="row r-${MTP_TONE[i.status]}"><span class="date">${mtpEsc(day(i.days_left))}</span><span class="dot"><ha-icon icon="${mtpEsc(i.icon || 'mdi:wrench')}"></ha-icon></span><span class="txt"><span class="nm">${mtpEsc(i.name)}</span><span class="sub">${mtpEsc(this._line(i, t))}</span></span><span class="acts"><button class="btn" type="button" data-act="done" data-item="${mtpEsc(i.id)}">${mtpEsc(t.done)}</button></span></div>`).join('')}</div>` : `<div class="empty">${mtpEsc(t.no_due)}</div>`}`;
   }
 
+  // A SmartTub reminder's line in the history: reset there, sent but not confirmed, or to confirm in its app.
+  _resetLine(h, t) {
+    if (h.reset === 'confirmed') return mtpFill(t.h_reset, { n: h.reset_days });
+    if (h.reset === 'unconfirmed') return t.h_wait;
+    return h.reset === 'app' ? t.h_app : '';
+  }
+
   _history(d, t) {
     var lang = this._hass.locale?.language || 'en';
     var rows = (d.history || []).map((h) => {
@@ -509,7 +535,7 @@ export class MaintenancePanel extends HTMLElement {
         when = h.time;
       }
       return `<div class="row r-ok"><span class="dot"><ha-icon icon="${h.kind === 'task' ? 'mdi:check' : 'mdi:autorenew'}"></ha-icon></span>
-        <span class="txt"><span class="nm">${mtpEsc(h.name)}</span><span class="sub">${mtpEsc([when, h.by ? mtpFill(t.h_by, { who: h.by }) : ''].filter(Boolean).join(' · '))}</span></span>
+        <span class="txt"><span class="nm">${mtpEsc(h.name)}</span><span class="sub">${mtpEsc([when, h.by ? mtpFill(t.h_by, { who: h.by }) : '', this._resetLine(h, t)].filter(Boolean).join(' · '))}</span></span>
         <span class="tag">${mtpEsc(h.kind === 'task' ? t.f_tasks : t.f_consumables)}</span></div>`;
     });
     return rows.length ? `<div class="list">${rows.join('')}</div>` : `<div class="empty">${mtpEsc(t.h_empty)}</div>`;
@@ -642,6 +668,7 @@ export class MaintenancePanel extends HTMLElement {
       .st-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
       .field.narrow { max-width: 220px; }
       .note { margin: 0; font-size: 13px; color: var(--secondary-text-color); }
+      .st-snooze { align-items: flex-end; padding-top: 12px; border-top: 1px solid var(--divider-color, rgba(127,127,127,.15)); }
       .check { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--divider-color, rgba(127,127,127,.15)); cursor: pointer; }
       .check input { width: 18px; height: 18px; accent-color: var(--accent); }
       .text { margin: 0; font-size: 13px; color: var(--secondary-text-color); } .muted { margin: 4px 0 0; font-size: 12px; color: var(--secondary-text-color); }

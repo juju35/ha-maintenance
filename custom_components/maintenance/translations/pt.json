@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "Adiar um lembrete SmartTub",
+      "description": "Adia um lembrete SmartTub no próprio SmartTub, sem o marcar como feito.",
+      "fields": {
+        "item": {
+          "name": "Item",
+          "description": "O sensor binário do lembrete SmartTub, como no painel."
+        },
+        "days": {
+          "name": "Dias",
+          "description": "Dias até voltar a estar pendente (10 a 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Adicionar uma tarefa",
       "description": "Uma tarefa manual repetida a cada N dias, semanas ou meses.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "O SmartTub não aceitou a reposição: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Só um lembrete SmartTub pode ser adiado, de 10 a 120 dias."
+    },
+    "snooze_unavailable": {
+      "message": "A ação snooze_reminder do SmartTub não está disponível."
+    },
+    "snooze_failed": {
+      "message": "O SmartTub não aceitou o adiamento: {error}"
+    },
+    "reset_button_failed": {
+      "message": "O botão de reposição do dispositivo falhou, nada foi registado: {error}"
     }
   }
 }

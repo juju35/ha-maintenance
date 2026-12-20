@@ -84,6 +84,20 @@
         }
       }
     },
+    "snooze": {
+      "name": "Odloži opomnik SmartTub",
+      "description": "Odloži opomnik SmartTub kar v SmartTub, ne da bi ga označil kot opravljenega.",
+      "fields": {
+        "item": {
+          "name": "Element",
+          "description": "Binarni senzor opomnika SmartTub, kot na plošči."
+        },
+        "days": {
+          "name": "Dnevi",
+          "description": "Dni do ponovnega roka (10 do 120)."
+        }
+      }
+    },
     "add_task": {
       "name": "Dodaj opravilo",
       "description": "Ročno opravilo, ponovljeno vsakih N dni, tednov ali mesecev.",
@@ -186,6 +200,18 @@
     },
     "reset_failed": {
       "message": "SmartTub ni sprejel ponastavitve: {error}"
+    },
+    "snooze_not_supported": {
+      "message": "Odložiti je mogoče le opomnik SmartTub, za 10 do 120 dni."
+    },
+    "snooze_unavailable": {
+      "message": "Dejanje SmartTub snooze_reminder ni na voljo."
+    },
+    "snooze_failed": {
+      "message": "SmartTub ni sprejel odložitve: {error}"
+    },
+    "reset_button_failed": {
+      "message": "Gumb za ponastavitev naprave ni deloval, nič ni bilo zabeleženo: {error}"
     }
   }
 }
