@@ -7,6 +7,6 @@ import "./fold-css.js";
 import "./fold.js";
 import "./phone.js";
 import "./warranties.js";
-import "../maintenance-card/scene.js";
+import "./scenes.js";
 import "../maintenance-card/task-line.js";
 import "./panel.js";

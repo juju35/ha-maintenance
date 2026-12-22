@@ -40,7 +40,6 @@ export const MAINTENANCE_PHONE_CSS = `
   .pf-fold { padding-top:var(--ph-t,0px); }
   .top { height: calc(90px + var(--ph-t,0px)); }
   .bar { top: var(--ph-t,0px); left: calc(24px + var(--ph-l,0px)); right: calc(24px + var(--ph-r,0px)); }
-  @media (max-width: 700px) { .scene { right: calc(76px + var(--ph-r,0px)); } }
   @media (max-width: 600px) { .bar { left: calc(12px + var(--ph-l,0px)); right: calc(12px + var(--ph-r,0px)); }
     .pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .bar { container: mt-bar / inline-size; } }
@@ -48,5 +47,7 @@ export const MAINTENANCE_PHONE_CSS = `
   @container mt-bar (max-width: 300px) { .ico { display: none; } }
   :host([ph-tall]) .top { height: calc(118px + var(--ph-t,0px)); }
   :host([ph-tall]) .bar { bottom: 48px; }
-  :host([ph-tall]) .scene { right: calc(12px + var(--ph-r,0px)); width: 145px; height: 58px; max-width: none; opacity: 1; }
+  :host([ph-tall]) .solo { display: none; }
+  :host([ph-tall]) .stage { display: block; left: calc(8px + var(--ph-l,0px)); right: calc(8px + var(--ph-r,0px)); height: 52px; -webkit-mask-image: none; mask-image: none; }
+  :host([ph-tall]) .scene { width: 100%; height: 52px; }
 `;

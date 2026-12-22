@@ -10,6 +10,8 @@ subtitle: A tour of the Maintenance page in the sidebar, tab by tab.
 
 The panel is for administrators. A red badge on its sidebar entry shows while something is overdue.
 
+The picture at the top changes with the tab and follows your data: the workshop's beacon turns red when something is overdue, a shield on your equipment turns amber when its warranty is about to end, the current season is framed on the calendar, the logbook is ticked with the last tasks done, and the sliders of the settings stand at your thresholds.
+
 ## Due
 
 Every item, the most urgent first: *To do* then *Up to date*. Filter by **Consumables** or **Tasks**, tap **Done**, and **Add a task**.
@@ -53,6 +55,6 @@ Everything done, when, and by whom.
 
 ## Settings
 
-When it's *soon*, the daily reminder, **Hide the top bar**, **Header on phones** (Normal, or Tall: 118 px, with the scene under the title), and the list of the consumables found (uncheck one to stop following it).
+When it's *soon*, the daily reminder, **Hide the top bar**, **Header on phones** (Normal, with one object of the scene, or Tall: 118 px, with the whole scene under the title), and the list of the consumables found (uncheck one to stop following it).
 
 ![Settings tab](shot:panel-settings|700)

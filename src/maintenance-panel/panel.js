@@ -4,8 +4,8 @@ import { MTP_BLANK, MTP_CATEGORIES, MTP_TABS, MTP_TONE, mtpDeviceIcon, mtpEsc, m
 import { maintenancePanelFold } from "./fold.js";
 import { MAINTENANCE_PHONE_CSS, maintenancePanelPhoneWatch } from "./phone.js";
 import { MT_PANEL_I18N } from "./i18n/mt-panel-i18n.js";
-import { MTP_W_CSS, mtpWBlank, mtpWEditor, mtpWForm, mtpWScene, mtpWTab } from "./warranties.js";
-import { mtWorkshopScene } from "../maintenance-card/scene.js";
+import { MTP_W_CSS, mtpWBlank, mtpWEditor, mtpWForm, mtpWTab } from "./warranties.js";
+import { MTP_SCENES_CSS, mtpScene } from "./scenes.js";
 import { mtReminderDetail, mtTaskDetail } from "../maintenance-card/task-line.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -462,6 +462,21 @@ export class MaintenancePanel extends HTMLElement {
     });
   }
 
+  /** What the top bar's scene follows (see scenes.js). */
+  _sceneData(tone, t) {
+    var d = this._data || {};
+    return {
+      tone,
+      t,
+      warranties: d.warranties || [],
+      history: d.history || [],
+      options: this._options(),
+      now: new Date(),
+      south: this._hass.config?.latitude < 0,
+      lang: this._hass.locale?.language || this._hass.language || 'en',
+    };
+  }
+
   _render() {
     if (!this._hass) return;
     var t = this._t();
@@ -492,10 +507,10 @@ export class MaintenancePanel extends HTMLElement {
     var bare = mode === 'all' || (mode === 'non_admin' && this._hass.user?.is_admin === false);
     var menuButton = this._narrow ? '<ha-menu-button class="menu"></ha-menu-button>' : '';
     var add = `<button class="round" type="button" data-act="${onWarranties ? 'w-new' : 'new'}" title="${mtpEsc(onWarranties ? t.w_add : t.add_task)}" aria-label="${mtpEsc(onWarranties ? t.w_add : t.add_task)}"><ha-icon icon="mdi:plus"></ha-icon></button>`;
-    var html = `<style>${MaintenancePanel.styles()}${MTP_W_CSS}${MAINTENANCE_PHONE_CSS}</style>
-      <div class="page tone-${tone}${dark ? ' night' : ''}${bare ? ' bare' : ''}">
+    var html = `<style>${MaintenancePanel.styles()}${MTP_SCENES_CSS}${MTP_W_CSS}${MAINTENANCE_PHONE_CSS}</style>
+      <div class="page tone-${tone} on-${this._tab}${dark ? ' night' : ''}${bare ? ' bare' : ''}">
         ${bare ? '' : `<header class="top">
-          ${mtWorkshopScene(tone, dark)}${onWarranties ? mtpWScene() : ''}
+          ${mtpScene(this._tab, dark, this._sceneData(tone, t))}
           <div class="ground"></div>
           <div class="bar">
             ${menuButton}
@@ -713,17 +728,6 @@ export class MaintenancePanel extends HTMLElement {
               --idle: var(--secondary-text-color, #727272); --accent: #0d9488; }
       .page { min-height: 100vh; background: transparent; color: var(--primary-text-color); }
       .page.tone-ok { --c: var(--accent); } .page.tone-warn { --c: var(--warn); } .page.tone-bad { --c: var(--bad); }
-      .top { position: relative; height: 90px; overflow: hidden; background: linear-gradient(#ccfbf1, #f0fdfa); }
-      .night .top { background: linear-gradient(#0c2626, #153838); }
-      .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #5eead4; } .night .ground { background: #2c6b66; }
-      /* The illustration at the right, just left of the round button, as on the other ha-* panels. */
-      .scene { position: absolute; right: 76px; bottom: 10px; height: 80px; width: 200px; max-width: 40%; }
-      @media (max-width: 700px) { .scene { opacity: .35; } }
-      .gear { transform-box: fill-box; transform-origin: 50% 50%; animation: mtp-spin 12s linear infinite; }
-      .wrench { transform-box: fill-box; transform-origin: 80% 15%; } .wrench.busy { animation: mtp-turn 1.5s ease-in-out infinite; }
-      @keyframes mtp-spin { to { transform: rotate(360deg); } }
-      @keyframes mtp-turn { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-24deg); } }
-      @media (prefers-reduced-motion: reduce) { .gear, .wrench.busy { animation: none; } }
       .bar { position: absolute; left: 24px; right: 24px; top: 0; bottom: 10px; display: flex; align-items: center; gap: 12px; }
       .menu { color: #1f2937; } .night .menu { color: #f3f4f6; }
       .ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--c); --mdc-icon-size: 22px;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0 - 2026-12-22
+
+### Features
+- The panel's illustrated header has a scene of its own on each tab, by day and by night, following your data: the workshop (**Due**: the wrench at work, the beacon and the wall calendar red when something is overdue), the laundry room (**Warranties**: your equipment, a shield on each kind kept, amber when its warranty is about to end), the house through the seasons (**Calendar**: the current one framed, the previous ones ticked when something was done), the archives (**History**: the logbook ticked with the last tasks done) and the plant room (**Settings**: the sliders at your thresholds and reminder time, the bell struck through without a reminder).
+- On phones, the **Tall** header shows the whole scene across the screen, under the title; the **Normal** one keeps a single object, for a more readable text.
+
 ## 1.6.0 - 2026-12-22
 
 ### Features
