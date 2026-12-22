@@ -42,7 +42,10 @@ export const MAINTENANCE_PHONE_CSS = `
   .bar { top: var(--ph-t,0px); left: calc(24px + var(--ph-l,0px)); right: calc(24px + var(--ph-r,0px)); }
   @media (max-width: 700px) { .scene { right: calc(76px + var(--ph-r,0px)); } }
   @media (max-width: 600px) { .bar { left: calc(12px + var(--ph-l,0px)); right: calc(12px + var(--ph-r,0px)); }
-    .pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+    .pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar { container: mt-bar / inline-size; } }
+  /* A status capsule takes the side: the name keeps the place of the round picture */
+  @container mt-bar (max-width: 300px) { .ico { display: none; } }
   :host([ph-tall]) .top { height: calc(118px + var(--ph-t,0px)); }
   :host([ph-tall]) .bar { bottom: 48px; }
   :host([ph-tall]) .scene { right: calc(12px + var(--ph-r,0px)); width: 145px; height: 58px; max-width: none; opacity: 1; }
