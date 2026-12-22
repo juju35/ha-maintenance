@@ -31,7 +31,7 @@ An alert at the top of the tab gives you the support contact and the invoice in 
 ![Warranties tab](shot:panel-warranties|700)
 
 > [!NOTE]
-> The files (PDF, PNG or JPEG, 10 MB at most) stay on your Home Assistant, in its backups. Only administrators can open them. Deleting a warranty deletes its files.
+> The files (PDF, PNG or JPEG, 10 MB at most) stay on your Home Assistant, in its backups. Only administrators can open them. Deleting a warranty, once confirmed, deletes its files.
 
 > [!TIP]
 > The end of each warranty is also in the **Due dates** calendar, and the **Warranties ending soon** sensor counts them for your automations.

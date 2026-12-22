@@ -291,7 +291,12 @@ export class MaintenancePanel extends HTMLElement {
       if (f.picked[el.dataset.doc]) delete f.picked[el.dataset.doc];
       else f.dropped = [...(f.dropped || []), el.dataset.doc];
       this._render();
-    } else if (act === 'w-delete' && f?.id) {
+    } else if ((act === 'w-delete' || act === 'w-keep') && f?.id) {
+      // Asked first: the invoice and the manual go with it.
+      f.deleting = act === 'w-delete';
+      this._render();
+      this.shadowRoot?.querySelector('[data-act="w-keep"]')?.focus?.();
+    } else if (act === 'w-delete-yes' && f?.id && f.deleting) {
       this._warranty = null;
       this._ws({ type: 'maintenance/delete_warranty', warranty: f.id }, t.saved);
     } else if (act === 'w-save' && f && !this._wbusy) this._saveWarranty(f, t);

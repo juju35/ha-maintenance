@@ -89,3 +89,28 @@ test("a missing name is not sent; a file refused keeps the form, on the warranty
   assert.deepEqual([panel._warranty.id, panel._invalid], ["n1", "invoice"]);
   assert.match(panel._toast, /larger than 10 MB/);
 });
+
+test("deleting asks first: kept on Cancel, sent once confirmed", async () => {
+  const sent = [];
+  const panel = make(async (msg) => {
+    sent.push(msg);
+    return msg.type === "maintenance/state" ? panel._data : { removed: true };
+  });
+  panel._data = { warranties: [W] };
+  panel.shadowRoot = { querySelector: () => null };
+  const t = panel._t();
+  const click = (act, item) => panel._warrantyClick(act, { dataset: { item } }, t);
+  const deletes = () => sent.filter((m) => m.type === "maintenance/delete_warranty");
+  click("w-edit", "w1");
+  // Not from the form straight away
+  click("w-delete-yes");
+  click("w-delete");
+  assert.equal(panel._warranty.deleting, true);
+  click("w-keep");
+  assert.equal(panel._warranty.deleting, false);
+  assert.equal(deletes().length, 0);
+  click("w-delete");
+  click("w-delete-yes");
+  assert.equal(JSON.stringify(deletes()), JSON.stringify([{ type: "maintenance/delete_warranty", warranty: "w1" }]));
+  assert.equal(panel._warranty, null);
+});

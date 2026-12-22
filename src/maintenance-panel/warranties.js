@@ -141,13 +141,16 @@ export var mtpWEditor = (f, t, invalid, devices, busy) => {
       ${document('invoice')}${document('manual')}
     </div>
     <p class="note">${mtpEsc(t.w_files_note)}</p>
-    <div class="actions">${f.id ? `<button class="btn danger" type="button" data-act="w-delete"${off}>${mtpEsc(t.delete)}</button>` : ''}<span class="grow"></span>
+    ${f.deleting ? `<div class="actions wask" role="alert"><span class="grow">${mtpEsc(t.w_delete_ask)}</span>
+      <button class="btn ghost" type="button" data-act="w-keep">${mtpEsc(t.cancel)}</button>
+      <button class="btn danger" type="button" data-act="w-delete-yes">${mtpEsc(t.delete)}</button></div></section>` : `<div class="actions">${f.id ? `<button class="btn danger" type="button" data-act="w-delete"${off}>${mtpEsc(t.delete)}</button>` : ''}<span class="grow"></span>
       <button class="btn ghost" type="button" data-act="w-cancel"${off}>${mtpEsc(t.cancel)}</button>
-      <button class="btn primary" type="button" data-act="w-save"${off}>${mtpEsc(busy ? '…' : t.save)}</button></div></section>`;
+      <button class="btn primary" type="button" data-act="w-save"${off}>${mtpEsc(busy ? '…' : t.save)}</button></div></section>`}`;
 };
 
 export var MTP_W_CSS = `
   .wdefs { position: absolute; }
+  .wask .grow { min-width: 200px; font-size: 13.5px; font-weight: 600; } .wask { flex-wrap: wrap; }
   .wscene { position: absolute; right: 290px; bottom: 10px; height: 80px; width: 184px; } @media (max-width: 1020px) { .wscene { display: none; } }
   .w-ok { --c: var(--ok); } .w-warn { --c: var(--warn); } .w-idle { --c: var(--idle); }
   .wtile { flex-direction: row; align-items: center; gap: 14px; }
