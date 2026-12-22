@@ -15,12 +15,14 @@ from .const import (
     CONF_HIDE_HEADER,
     CONF_IGNORED,
     CONF_NOTIFY_SERVICE,
+    CONF_PHONE_HEADER,
     CONF_REMINDER_TIME,
     CONF_SOON_DAYS,
     CONF_SOON_PERCENT,
     DEFAULT_REMINDER_TIME,
     DOMAIN,
     HIDE_HEADER_CHOICES,
+    PHONE_HEADERS,
     REPEAT_AFTER_DONE,
     REPEATS,
     SMARTTUB_RESET_MAX,
@@ -41,6 +43,7 @@ OPTION_SCHEMA = vol.Schema(
         vol.Optional(CONF_NOTIFY_SERVICE): vol.Any(None, str),
         vol.Optional(CONF_IGNORED): [str],
         vol.Optional(CONF_HIDE_HEADER): vol.In(HIDE_HEADER_CHOICES),
+        vol.Optional(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS),
     }
 )
 TASK_SCHEMA = vol.All(

@@ -198,6 +198,10 @@ async def test_panel_commands(hass: HomeAssistant, tracker, hass_ws_client):
     assert f"task:{task['id']}" in ids
     assert "sensor.printer_black_ink" not in ids
     assert state["counts"]["overdue"] == 0
+    await client.send_json_auto_id({"type": f"{DOMAIN}/save", "options": {"phone_header": "tall"}})
+    assert (await client.receive_json())["result"]["options"]["phone_header"] == "tall"
+    await client.send_json_auto_id({"type": f"{DOMAIN}/save", "options": {"phone_header": "huge"}})
+    assert not (await client.receive_json())["success"]
     await client.send_json_auto_id({"type": f"{DOMAIN}/delete_task", "task": task["id"]})
     assert (await client.receive_json())["result"] == {"removed": True}
 

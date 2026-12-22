@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "maintenance"
 TITLE: Final = "Maintenance"
-VERSION: Final = "1.4.0"
+VERSION: Final = "1.5.0"
 
 # Status of an item, most urgent first.
 STATUS_OVERDUE: Final = "overdue"
@@ -43,6 +43,9 @@ CONF_IGNORED: Final = "ignored"
 CONF_HIDE_HEADER: Final = "hide_header"
 HIDE_HEADER_OFF: Final = "off"
 HIDE_HEADER_CHOICES: Final = (HIDE_HEADER_OFF, "all", "non_admin")
+# The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
+CONF_PHONE_HEADER: Final = "phone_header"
+PHONE_HEADERS: Final = ("normal", "tall")
 
 DEFAULT_SOON_DAYS: Final = 14
 DEFAULT_SOON_PERCENT: Final = 15
