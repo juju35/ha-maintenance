@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+from datetime import date
 from pathlib import Path
 
 from PIL import Image, ImageChops
@@ -54,6 +55,18 @@ ICONS = {
     "mdi:water-boiler": "M8 2C6.89 2 6 2.89 6 4V16C6 17.11 6.89 18 8 18H9V20H6V22H9C10.11 22 11 21.11 11 20V18H13V20C13 21.11 13.89 22 15 22H18V20H15V18H16C17.11 18 18 17.11 18 16V4C18 2.89 17.11 2 16 2H8M12 4.97A2 2 0 0 1 14 6.97A2 2 0 0 1 12 8.97A2 2 0 0 1 10 6.97A2 2 0 0 1 12 4.97M10 14.5H14V16H10V14.5Z",
     "mdi:wrench": "M22.7,19L13.6,9.9C14.5,7.6 14,4.9 12.1,3C10.1,1 7.1,0.6 4.7,1.7L9,6L6,9L1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1C4.8,14 7.5,14.5 9.8,13.6L18.9,22.7C19.3,23.1 19.9,23.1 20.3,22.7L22.6,20.4C23.1,20 23.1,19.3 22.7,19Z",
     "mdi:check": "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z",
+    "mdi:shield-check-outline": "M21,11C21,16.55 17.16,21.74 12,23C6.84,21.74 3,16.55 3,11V5L12,1L21,5V11M12,21C15.75,20 19,15.54 19,11.22V6.3L12,3.18L5,6.3V11.22C5,15.54 8.25,20 12,21M10,17L6,13L7.41,11.59L10,14.17L16.59,7.58L18,9",
+    "mdi:clock-alert-outline": "M11 7V13L16.2 16.1L17 14.9L12.5 12.2V7H11M20 12V18H22V12H20M20 20V22H22V20H20M18 20C16.3 21.3 14.3 22 12 22C6.5 22 2 17.5 2 12S6.5 2 12 2C16.8 2 20.9 5.4 21.8 10H19.7C18.8 6.6 15.7 4 12 4C7.6 4 4 7.6 4 12S7.6 20 12 20C14.4 20 16.5 18.9 18 17.3V20Z",
+    "mdi:shield-off-outline": "M1,4.27L3,6.27V11C3,16.55 6.84,21.74 12,23C13.87,22.54 15.57,21.56 16.97,20.24L19.23,22.5L20.5,21.22L2.28,3L1,4.27M12,21C8.25,20 5,15.54 5,11.22V8.27L15.59,18.86C14.53,19.89 13.3,20.65 12,21M21,5V11C21,13.28 20.35,15.5 19.23,17.4L17.77,15.95C18.54,14.5 19,12.84 19,11.22V6.3L12,3.18L7.16,5.34L5.65,3.82L12,1L21,5Z",
+    "mdi:file-document-outline": "M6,2A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2H6M6,4H13V9H18V20H6V4M8,12V14H16V12H8M8,16V18H13V16H8Z",
+    "mdi:phone-outline": "M20,15.5C18.8,15.5 17.5,15.3 16.4,14.9C16.3,14.9 16.2,14.9 16.1,14.9C15.8,14.9 15.6,15 15.4,15.2L13.2,17.4C10.4,15.9 8,13.6 6.6,10.8L8.8,8.6C9.1,8.3 9.2,7.9 9,7.6C8.7,6.5 8.5,5.2 8.5,4C8.5,3.5 8,3 7.5,3H4C3.5,3 3,3.5 3,4C3,13.4 10.6,21 20,21C20.5,21 21,20.5 21,20V16.5C21,16 20.5,15.5 20,15.5M5,5H6.5C6.6,5.9 6.8,6.8 7,7.6L5.8,8.8C5.4,7.6 5.1,6.3 5,5M19,19C17.7,18.9 16.4,18.6 15.2,18.2L16.4,17C17.2,17.2 18.1,17.4 19,17.4V19Z",
+    "mdi:lifebuoy": "M19.79,15.41C20.74,13.24 20.74,10.75 19.79,8.59L17.05,9.83C17.65,11.21 17.65,12.78 17.06,14.17L19.79,15.41M15.42,4.21C13.25,3.26 10.76,3.26 8.59,4.21L9.83,6.94C11.22,6.35 12.79,6.35 14.18,6.95L15.42,4.21M4.21,8.58C3.26,10.76 3.26,13.24 4.21,15.42L6.95,14.17C6.35,12.79 6.35,11.21 6.95,9.82L4.21,8.58M8.59,19.79C10.76,20.74 13.25,20.74 15.42,19.78L14.18,17.05C12.8,17.65 11.22,17.65 9.84,17.06L8.59,19.79M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,8A4,4 0 0,0 8,12A4,4 0 0,0 12,16A4,4 0 0,0 16,12A4,4 0 0,0 12,8Z",
+    "mdi:book-open-page-variant-outline": "M19 1L14 6V17L19 12.5V1M21 5V18.5C19.9 18.15 18.7 18 17.5 18C15.8 18 13.35 18.65 12 19.5V6C10.55 4.9 8.45 4.5 6.5 4.5C4.55 4.5 2.45 4.9 1 6V20.65C1 20.9 1.25 21.15 1.5 21.15C1.6 21.15 1.65 21.1 1.75 21.1C3.1 20.45 5.05 20 6.5 20C8.45 20 10.55 20.4 12 21.5C13.35 20.65 15.8 20 17.5 20C19.15 20 20.85 20.3 22.25 21.05C22.35 21.1 22.4 21.1 22.5 21.1C22.75 21.1 23 20.85 23 20.6V6C22.4 5.55 21.75 5.25 21 5M10 18.41C8.75 18.09 7.5 18 6.5 18C5.44 18 4.18 18.19 3 18.5V7.13C3.91 6.73 5.14 6.5 6.5 6.5C7.86 6.5 9.09 6.73 10 7.13V18.41Z",
+    "mdi:pencil-outline": "M14.06,9L15,9.94L5.92,19H5V18.08L14.06,9M17.66,3C17.41,3 17.15,3.1 16.96,3.29L15.13,5.12L18.88,8.87L20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18.17,3.09 17.92,3 17.66,3M14.06,6.19L3,17.25V21H6.75L17.81,9.94L14.06,6.19Z",
+    "mdi:clock-outline": "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z",
+    "mdi:paperclip": "M16.5,6V17.5A4,4 0 0,1 12.5,21.5A4,4 0 0,1 8.5,17.5V5A2.5,2.5 0 0,1 11,2.5A2.5,2.5 0 0,1 13.5,5V15.5A1,1 0 0,1 12.5,16.5A1,1 0 0,1 11.5,15.5V6H10V15.5A2.5,2.5 0 0,0 12.5,18A2.5,2.5 0 0,0 15,15.5V5A4,4 0 0,0 11,1A4,4 0 0,0 7,5V17.5A5.5,5.5 0 0,0 12.5,23A5.5,5.5 0 0,0 18,17.5V6H16.5Z",
+    "mdi:file-check-outline": "M23.5 17L18.5 22L15 18.5L16.5 17L18.5 19L22 15.5L23.5 17M13.09 20H6V4H13V9H18V13.09C18.33 13.04 18.66 13 19 13S19.67 13.04 20 13.09V8L14 2H6C4.89 2 4 2.9 4 4V20C4 21.11 4.89 22 6 22H13.81C13.46 21.39 13.21 20.72 13.09 20Z",
+    "mdi:close": "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",
     "mdi:autorenew": "M12,6V9L16,5L12,1V4A8,8 0 0,0 4,12C4,13.57 4.46,15.03 5.24,16.26L6.7,14.8C6.25,13.97 6,13 6,12A6,6 0 0,1 12,6M18.76,7.74L17.3,9.2C17.74,10.04 18,11 18,12A6,6 0 0,1 12,18V15L8,19L12,23V20A8,8 0 0,0 20,12C20,10.43 19.54,8.97 18.76,7.74Z",
     "mdi:oil": "M22,12.5C22,12.5 24,14.67 24,16A2,2 0 0,1 22,18A2,2 0 0,1 20,16C20,14.67 22,12.5 22,12.5M6,6H10A1,1 0 0,1 11,7A1,1 0 0,1 10,8H9V10H11C11.74,10 12.39,10.4 12.73,11L19.24,7.24L22.5,9.13C23,9.4 23.14,10 22.87,10.5C22.59,10.97 22,11.14 21.5,10.86L19.4,9.65L15.75,15.97C15.41,16.58 14.75,17 14,17H5A2,2 0 0,1 3,15V12A2,2 0 0,1 5,10H7V8H6A1,1 0 0,1 5,7A1,1 0 0,1 6,6M5,12V15H14L16.06,11.43L12.6,13.43L11.69,12H5M0.38,9.21L2.09,7.5C2.5,7.11 3.11,7.11 3.5,7.5C3.89,7.89 3.89,8.5 3.5,8.91L1.79,10.62C1.4,11 0.77,11 0.38,10.62C0,10.23 0,9.6 0.38,9.21Z",
     "mdi:leaf": "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z",
@@ -119,6 +132,27 @@ def counts(items):
     return {**out, "tracked": len(items), "done_month": 5}
 
 
+def _warranty(wid, name, kind, bought, months, end, files=(), **fields):
+    left = (date.fromisoformat(end) - date.fromisoformat(NOW[:10])).days
+    length = (date.fromisoformat(end) - date.fromisoformat(bought)).days
+    return {
+        "id": wid, "name": name, "type": kind, "bought": bought, "months": months, "end": end, "remind": 60,
+        "days_left": left, "percent": max(0, round(left / length * 100)), "files": list(files), "snoozed": None,
+        "status": "expired" if left < 0 else "soon" if left <= 60 else "ok",
+        "support": "", "invoice": "", "manual": "", **fields,
+    }  # fmt: skip
+
+
+# Phone numbers of the range kept for fiction, addresses of example.com.
+WARRANTIES = [
+    _warranty("w1", "Washing machine", "washer", "2024-12-13", 24, "2026-12-13", ["invoice"], support="+44 20 7946 0123", manual="https://example.com/manual"),
+    _warranty("w2", "Fridge", "fridge", "2025-05-20", 24, "2027-05-20", ["invoice", "manual"], support="+44 20 7946 0124"),
+    _warranty("w3", "Robot vacuum", "vacuum", "2025-10-28", 24, "2027-10-28", support="https://example.com/support", invoice="https://example.com/invoice", manual="https://example.com/manual"),
+    _warranty("w4", "Water heater", "heater", "2023-08-10", 60, "2028-08-10", support="+44 20 7946 0125", manual="https://example.com/manual"),
+    _warranty("w5", "Dishwasher", "dishwasher", "2024-02-03", 60, "2029-02-03", ["invoice"], support="+44 20 7946 0126", manual="https://example.com/manual"),
+    _warranty("w6", "Television", "tv", "2024-11-04", 24, "2026-11-04", support="https://example.com/support"),
+]  # fmt: skip
+
 PANEL_STATE = {
     "version": "0.1.0",
     "items": ITEMS,
@@ -142,12 +176,14 @@ PANEL_STATE = {
         for i in ITEMS if i["kind"] == "consumable"
     ] + [{"entity_id": "sensor.vacuum_sensor_dirty_left", "name": "Sensors — Vacuum", "category": "vacuum", "source": "Roborock", "ignored": True}],
     "services": ["notify_hub.send", "notify.mobile_app_phone"],
+    "warranties": WARRANTIES,
     "options": {"soon_days": 14, "soon_percent": 15, "reminder_time": "09:00", "notify_service": "notify_hub.send"},
 }  # fmt: skip
 
 # Card shots: (file stem, items) — something overdue, then all up to date.
 CARD_SHOTS = [("card", ITEMS), ("card-ok", CALM)]
-PANEL_SHOTS = ["due", "calendar", "history", "settings"]
+# panel-due, panel-warranties, panel-calendar, panel-history, panel-settings.
+PANEL_SHOTS = ["due", "warranties", "calendar", "history", "settings"]
 
 
 HA_CARD = """
@@ -235,6 +271,22 @@ def shoot_panel(page, tmp, tab, theme):
     save(tmp / name, OUT / name)
 
 
+def shoot_warranty_form(page, tmp, theme):
+    """The form of a warranty: panel-warranty-form."""
+    fresh(page, page_html(theme, 1100))
+    page.add_script_tag(content=(FRONTEND / "maintenance-panel.js").read_text())
+    page.evaluate(
+        """async ([h, data]) => { h.callWS = async () => data; const p = document.createElement('maintenance-panel'); p._tab = 'warranties';
+             document.getElementById('root').style.padding = '16px'; document.getElementById('root').append(p);
+             p.hass = h; await new Promise((r) => setTimeout(r, 50));
+             p.shadowRoot.querySelector('.wcard [data-act=w-edit]').click(); }""",
+        [hass(theme), PANEL_STATE],
+    )
+    name = f"panel-warranty-form{'-dark' if theme == 'dark' else ''}.png"
+    page.locator("maintenance-panel .editor").screenshot(path=tmp / name, animations="disabled")
+    save(tmp / name, OUT / name)
+
+
 def shoot_phone(page, tmp, theme, stem, choice):
     """On a phone, with the normal header and the tall one (Settings > Header on phones)."""
     page.set_viewport_size({"width": 390, "height": 520})
@@ -311,6 +363,7 @@ def main():
                 shoot_card(page, tmp, stem, recent, theme)
             for tab in PANEL_SHOTS:
                 shoot_panel(page, tmp, tab, theme)
+            shoot_warranty_form(page, tmp, theme)
             for stem, choice in (("phone", "normal"), ("phone-tall", "tall")):
                 shoot_phone(page, tmp, theme, stem, choice)
         gif_overdue(page, tmp)

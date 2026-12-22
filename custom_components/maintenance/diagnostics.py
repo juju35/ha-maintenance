@@ -25,5 +25,9 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry) -> dict
             }
             for t in tracker.tasks
         ],
+        "warranties": [
+            {**{k: w[k] for k in ("type", "bought", "months", "remind", "status")}, "files": w["files"]}
+            for w in tracker.warranties()
+        ],
         "history": len(tracker.history),
     }

@@ -3,7 +3,8 @@
     "sensor": {
       "overdue": { "default": "mdi:wrench-clock" },
       "soon": { "default": "mdi:calendar-clock" },
-      "tracked": { "default": "mdi:format-list-checks" }
+      "tracked": { "default": "mdi:format-list-checks" },
+      "warranties": { "default": "mdi:shield-check-outline" }
     },
     "calendar": {
       "due": { "default": "mdi:calendar-check" }

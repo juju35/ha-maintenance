@@ -1,8 +1,10 @@
-"""Calendar: the due dates of the manual tasks (and their next occurrences) and the estimated end of the consumables."""
+"""Calendar: the due dates of the manual tasks (and their next occurrences), the estimated end of
+the consumables, and the end of the warranties."""
 
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+from typing import Any
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.core import HomeAssistant, callback
@@ -11,6 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import KIND_TASK, UNIT_USAGE
 from .sensor import device_info
+from .strings import text
 from .tracker import MaintenanceTracker, add_interval
 
 MAX_OCCURRENCES = 60
@@ -55,7 +58,13 @@ class MaintenanceCalendar(CalendarEntity):
                     break
                 # Counted from the first each time: due on the 31st, the next ones stay on the 31st (or the last).
                 day = add_interval(first, rounds * item["every"], item["unit"])
+        ends = ((w, date.fromisoformat(w["end"])) for w in self.tracker.warranties())
+        events.extend(self._warranty_event(w, day) for w, day in ends if start <= day < end)
         return sorted(events, key=lambda e: e.start)
+
+    def _warranty_event(self, warranty: dict[str, Any], day: date) -> CalendarEvent:
+        summary = f"{warranty['name']} — {text(self.tracker.hass, 'warranty', day=warranty['end'])}"
+        return CalendarEvent(start=day, end=day + timedelta(days=1), summary=summary, uid=f"warranty:{warranty['id']}")
 
     @property
     def event(self) -> CalendarEvent | None:

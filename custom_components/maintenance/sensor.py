@@ -1,4 +1,4 @@
-"""Sensors: items overdue (the card's and the sidebar badge's source), due soon, and tracked."""
+"""Sensors: items overdue (the card's and the sidebar badge's source), due soon, tracked, and warranties ending soon."""
 
 from __future__ import annotations
 
@@ -10,11 +10,11 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, TITLE, UNIT_USAGE
+from .const import DOMAIN, STATUS_SOON, TITLE, UNIT_USAGE
 from .task_entities import TaskEntity, async_follow_tasks
 from .tracker import MaintenanceTracker
 
-KEYS = ("overdue", "soon", "tracked")
+KEYS = ("overdue", "soon", "tracked", "warranties")
 
 
 def device_info(tracker: MaintenanceTracker) -> DeviceInfo:
@@ -89,6 +89,8 @@ class MaintenanceSensor(SensorEntity):
         if key == "overdue":
             # The card's source: every change shows at once, kept out of the recorder.
             self._unrecorded_attributes = frozenset({"items", "counts"})
+        elif key == "warranties":
+            self._unrecorded_attributes = frozenset({"warranties"})
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self.tracker.async_add_listener(self._update))
@@ -99,10 +101,15 @@ class MaintenanceSensor(SensorEntity):
 
     @property
     def native_value(self) -> int:
+        if self.key == "warranties":
+            return sum(w["status"] == STATUS_SOON for w in self.tracker.warranties())
         return self.tracker.counts()[self.key]
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self.key == "warranties":
+            keep = ("name", "end", "days_left", "status")
+            return {"warranties": [{k: w[k] for k in keep} for w in self.tracker.warranties()[:50]]}
         if self.key != "overdue":
             return None
         return {"maintenance": True, **self.tracker.summary(12)}

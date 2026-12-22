@@ -16,6 +16,7 @@ subtitle: Start here — what Maintenance does and how it works.
 - **Your own tasks**: every N days, weeks or months — or every so many km, hours or cycles of a sensor that counts (the car's mileage, a heat pump's hours) — after the last time you did them or on a steady rhythm.
 - **One list, most urgent first**: *overdue*, *soon*, *up to date*.
 - **A daily reminder** of what became overdue or soon, each item only once.
+- **Warranties**: when each one ends, with the invoice, the manual and the support contact at hand.
 - **Done** in one tap — and when the device has a reset button (Roborock, Xiaomi…), Maintenance presses it for you.
 - **Ready for your automations**: each task has its own entities (Due, Next due, Done button), and an event fires when something becomes due.
 
@@ -32,6 +33,7 @@ subtitle: Start here — what Maintenance does and how it works.
 | Understand how filters and brushes are found | [Consumables](consumables.md) |
 | Add your own recurring chores | [Tasks](tasks.md) |
 | Get reminded, see the due dates in a calendar | [Reminders and calendar](reminders.md) |
+| Know when a warranty ends | [Warranties](warranties.md) |
 | Find your way around the panel | [The panel](panel.md) |
 | Show what's due on a dashboard | [The card](cards.md) |
 | Understand a word of this guide | [Words used](glossary.md) |

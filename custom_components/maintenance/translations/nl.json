@@ -42,6 +42,9 @@
       "tracked": {
         "name": "Gevolgd"
       },
+      "warranties": {
+        "name": "Garanties die bijna aflopen"
+      },
       "task_next_due": {
         "name": "Volgende keer"
       },

@@ -1,4 +1,4 @@
-export var MTP_TABS = ['due', 'calendar', 'history', 'settings'];
+export var MTP_TABS = ['due', 'warranties', 'calendar', 'history', 'settings'];
 export var MTP_CATEGORIES = ['vacuum', 'purifier', 'printer', 'safety', 'home', 'garden', 'vehicle', 'other'];
 // A device's icon, from its category (the manual tasks get their own).
 export var MTP_DEVICE_ICONS = { vacuum: 'mdi:robot-vacuum', purifier: 'mdi:air-purifier', printer: 'mdi:printer', safety: 'mdi:shield-home', home: 'mdi:home', garden: 'mdi:flower', vehicle: 'mdi:car', other: 'mdi:devices', task: 'mdi:clipboard-check-outline' };

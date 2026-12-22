@@ -42,6 +42,9 @@
       "tracked": {
         "name": "Követett"
       },
+      "warranties": {
+        "name": "Hamarosan lejáró garanciák"
+      },
       "task_next_due": {
         "name": "Következő határidő"
       },

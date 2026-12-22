@@ -42,6 +42,9 @@
       "tracked": {
         "name": "Tracked"
       },
+      "warranties": {
+        "name": "Warranties ending soon"
+      },
       "task_next_due": {
         "name": "Next due"
       },

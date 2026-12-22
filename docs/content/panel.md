@@ -1,12 +1,12 @@
 ---
 title: The panel
-order: 6
+order: 7
 icon: mdiViewDashboardOutline
 subtitle: A tour of the Maintenance page in the sidebar, tab by tab.
 ---
 
 > [!SUMMARY]
-> **Due** is your daily list: what to do, the most urgent first, with **Done**, and the task editor. **Calendar** shows the next 30 days, **History** what was done, **Settings** the thresholds, the reminder and the consumables followed.
+> **Due** is your daily list: what to do, the most urgent first, with **Done**, and the task editor. **Warranties** says when each one ends. **Calendar** shows the next 30 days, **History** what was done, **Settings** the thresholds, the reminder and the consumables followed.
 
 The panel is for administrators. A red badge on its sidebar entry shows while something is overdue.
 
@@ -31,6 +31,10 @@ A field missing to save — the name, or the counter of a counted task — is ou
 > Forgot to tap **Done** when you descaled the kettle last Sunday? **Edit** it, set **Last done** to Sunday, **Save**: the next date counts from Sunday.
 
 ![Due tab](shot:panel-due|700)
+
+## Warranties
+
+Your equipment, with the time left on each warranty, its invoice, its manual and the support contact: see [Warranties](warranties.md).
 
 ## Calendar
 
