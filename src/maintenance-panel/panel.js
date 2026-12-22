@@ -2,6 +2,7 @@
 import { MAINTENANCE_PANEL_VERSION } from "./header.js";
 import { MTP_BLANK, MTP_CATEGORIES, MTP_TABS, MTP_TONE, mtpDeviceIcon, mtpEsc, mtpFill, mtpSync } from "./core.js";
 import { maintenancePanelFold } from "./fold.js";
+import { MAINTENANCE_PHONE_CSS, maintenancePanelPhoneWatch } from "./phone.js";
 import { MT_PANEL_I18N } from "./i18n/mt-panel-i18n.js";
 import { mtWorkshopScene } from "../maintenance-card/scene.js";
 import { mtReminderDetail, mtTaskDetail } from "../maintenance-card/task-line.js";
@@ -348,11 +349,12 @@ export class MaintenancePanel extends HTMLElement {
         : t.all_good;
     // The top bar hidden (option hide_header, as on the other ha-* panels): the tabs stay, with the menu button at
     // their left and the round button at their right.
+    this._phone?.();
     var mode = d?.options?.hide_header || 'off';
     var bare = mode === 'all' || (mode === 'non_admin' && this._hass.user?.is_admin === false);
     var menuButton = this._narrow ? '<ha-menu-button class="menu"></ha-menu-button>' : '';
     var add = `<button class="round" type="button" data-act="new" title="${mtpEsc(t.add_task)}" aria-label="${mtpEsc(t.add_task)}"><ha-icon icon="mdi:plus"></ha-icon></button>`;
-    var html = `<style>${MaintenancePanel.styles()}</style>
+    var html = `<style>${MaintenancePanel.styles()}${MAINTENANCE_PHONE_CSS}</style>
       <div class="page tone-${tone}${dark ? ' night' : ''}${bare ? ' bare' : ''}">
         ${bare ? '' : `<header class="top">
           ${mtWorkshopScene(tone, dark)}
@@ -555,6 +557,7 @@ export class MaintenancePanel extends HTMLElement {
         <label class="field"><span>${mtpEsc(t.s_service)}</span><select data-key="notify_service"><option value="">${mtpEsc(t.s_none)}</option>${(d.services || []).map((s) => `<option value="${mtpEsc(s)}"${s === o.notify_service ? ' selected' : ''}>${mtpEsc(s)}</option>`).join('')}</select></label>
         <h2>${mtpEsc(t.s_panel)}</h2>
         <label class="field"><span>${mtpEsc(t.settings_hide_header)}</span><select data-key="hide_header">${['off', 'all', 'non_admin'].map((v) => `<option value="${v}"${v === (o.hide_header || 'off') ? ' selected' : ''}>${mtpEsc(t[`hide_header_${v}`])}</option>`).join('')}</select><small class="hint">${mtpEsc(t.settings_hide_header_hint)}</small></label>
+        <label class="field"><span>${mtpEsc(t.phone_header)}</span><select data-key="phone_header">${['normal', 'tall'].map((v) => `<option value="${v}"${v === (o.phone_header || 'normal') ? ' selected' : ''}>${mtpEsc(t[`phone_${v}`])}</option>`).join('')}</select></label>
         <div class="actions"><button class="btn ghost" type="button" data-act="remind"${o.notify_service ? '' : ' disabled'}>${mtpEsc(t.remind_now)}</button><span class="grow"></span>
           <button class="btn primary" type="button" data-act="save"${dirty ? '' : ' disabled'}>${mtpEsc(t.save)}</button></div>
       </div></section>
@@ -694,4 +697,5 @@ export class MaintenancePanel extends HTMLElement {
     return connected?.apply(this, args);
   };
 }
+maintenancePanelPhoneWatch(MaintenancePanel, (panel) => panel._data?.options?.phone_header);
 if (!customElements.get('maintenance-panel')) customElements.define('maintenance-panel', MaintenancePanel);

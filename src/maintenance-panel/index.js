@@ -5,6 +5,7 @@ import "./i18n/mt-panel-i18n.js";
 import "./core.js";
 import "./fold-css.js";
 import "./fold.js";
+import "./phone.js";
 import "../maintenance-card/scene.js";
 import "../maintenance-card/task-line.js";
 import "./panel.js";

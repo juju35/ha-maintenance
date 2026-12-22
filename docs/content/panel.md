@@ -49,6 +49,6 @@ Everything done, when, and by whom.
 
 ## Settings
 
-When it's *soon*, the daily reminder, **Hide the top bar**, and the list of the consumables found (uncheck one to stop following it).
+When it's *soon*, the daily reminder, **Hide the top bar**, **Header on phones** (Normal, or Tall: 118 px, with the scene under the title), and the list of the consumables found (uncheck one to stop following it).
 
 ![Settings tab](shot:panel-settings|700)

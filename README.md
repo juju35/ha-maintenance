@@ -211,6 +211,8 @@ Every option is in the visual editor (the illustration theme included).
 | Calendar | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-calendar.png" alt="Calendar" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-calendar-dark.png" alt="Calendar, dark" width="400"> |
 | History | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-history.png" alt="History" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-history-dark.png" alt="History, dark" width="400"> |
 | Settings | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-settings.png" alt="Settings" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-settings-dark.png" alt="Settings, dark" width="400"> |
+| On a phone | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/phone.png" alt="On a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/phone-dark.png" alt="On a phone, dark" width="260"> |
+| On a phone, tall header | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/phone-tall.png" alt="On a phone, tall header" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/phone-tall-dark.png" alt="On a phone, tall header, dark" width="260"> |
 
 ## How it works
 

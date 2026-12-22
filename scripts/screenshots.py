@@ -235,6 +235,23 @@ def shoot_panel(page, tmp, tab, theme):
     save(tmp / name, OUT / name)
 
 
+def shoot_phone(page, tmp, theme, stem, choice):
+    """On a phone, with the normal header and the tall one (Settings > Header on phones)."""
+    page.set_viewport_size({"width": 390, "height": 520})
+    fresh(page, page_html(theme, 390))
+    page.add_script_tag(content=(FRONTEND / "maintenance-panel.js").read_text())
+    page.evaluate(
+        """async ([h, data]) => { h.callWS = async () => data; const p = document.createElement('maintenance-panel');
+             document.getElementById('root').style.padding = '0'; document.getElementById('root').append(p);
+             p.hass = h; await new Promise((r) => setTimeout(r, 50)); nhAnimations().forEach((a) => { a.pause(); a.currentTime = 0; }); }""",
+        [hass(theme), {**PANEL_STATE, "options": {**PANEL_STATE["options"], "phone_header": choice}}],
+    )
+    name = f"{stem}{'-dark' if theme == 'dark' else ''}.png"
+    page.screenshot(path=tmp / name, animations="disabled")
+    save(tmp / name, OUT / name)
+    page.set_viewport_size({"width": 1200, "height": 900})
+
+
 def gif_overdue(page, tmp):
     """The wrench at work while something is overdue."""
     if not shutil.which(FFMPEG):
@@ -294,6 +311,8 @@ def main():
                 shoot_card(page, tmp, stem, recent, theme)
             for tab in PANEL_SHOTS:
                 shoot_panel(page, tmp, tab, theme)
+            for stem, choice in (("phone", "normal"), ("phone-tall", "tall")):
+                shoot_phone(page, tmp, theme, stem, choice)
         gif_overdue(page, tmp)
         browser.close()
     print(json.dumps(sorted(p.name for p in OUT.iterdir())))
