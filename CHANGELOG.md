@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 - 2026-12-22
+
+### Features
+- Add detail to the workbench in the illustrated header.
+
 ## 1.3.0 - 2026-12-20
 
 ### Features
