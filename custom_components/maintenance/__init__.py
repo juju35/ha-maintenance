@@ -41,6 +41,7 @@ from .const import (
 from .panel import async_register_panel, async_remove_card, async_unregister_panel
 from .schema import valid_task
 from .tracker import MaintenanceTracker, ResetError
+from .warranties import WarrantyFileView
 from .websocket import async_register_websocket
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.CALENDAR, Platform.SENSOR]
@@ -153,6 +154,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         DOMAIN, SERVICE_SNOOZE, snooze, SNOOZE_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
     async_register_websocket(hass)
+    if hass.http is not None:
+        hass.http.register_view(WarrantyFileView())
     return True
 
 
@@ -191,5 +194,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: MaintenanceConfigEntry)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: MaintenanceConfigEntry) -> None:
-    """The integration removed: its card leaves the dashboard resources."""
+    """The integration removed: its card leaves the dashboard resources, the invoices and manuals go."""
     await async_remove_card(hass)
+    tracker = MaintenanceTracker(hass, entry)
+    await tracker.async_remove_storage()

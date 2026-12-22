@@ -42,6 +42,9 @@
       "tracked": {
         "name": "Praćeno"
       },
+      "warranties": {
+        "name": "Garancije koje uskoro ističu"
+      },
       "task_next_due": {
         "name": "Sledeći rok"
       },

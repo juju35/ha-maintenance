@@ -42,6 +42,9 @@
       "tracked": {
         "name": "Acompanhados"
       },
+      "warranties": {
+        "name": "Garantias a terminar"
+      },
       "task_next_due": {
         "name": "Próximo prazo"
       },

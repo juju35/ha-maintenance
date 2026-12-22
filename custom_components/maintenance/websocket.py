@@ -34,6 +34,7 @@ from .const import (
 )
 from .schema import valid_task
 from .tracker import MaintenanceTracker, ResetError, parse_time
+from .warranties import WARRANTY_SCHEMA
 
 OPTION_SCHEMA = vol.Schema(
     {
@@ -75,7 +76,18 @@ def _tracker(hass: HomeAssistant) -> MaintenanceTracker | None:
 
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
-    for command in (ws_state, ws_done, ws_snooze, ws_task, ws_delete, ws_save, ws_remind):
+    for command in (
+        ws_state,
+        ws_done,
+        ws_snooze,
+        ws_task,
+        ws_delete,
+        ws_save,
+        ws_remind,
+        ws_warranty,
+        ws_warranty_delete,
+        ws_warranty_snooze,
+    ):
         websocket_api.async_register_command(hass, command)
 
 
@@ -110,6 +122,7 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
             "services": tracker.notify_services(),
             "counters": tracker.counters(),
             "options": dict(tracker.entry.options),
+            "warranties": tracker.warranties(),
         },
     )
 
@@ -218,3 +231,48 @@ async def ws_remind(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     if (tracker := _loaded(hass, connection, msg)) is None:
         return
     connection.send_result(msg["id"], {"sent": await tracker.async_remind_now()})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/warranty", vol.Required("warranty"): dict})
+@callback
+def ws_warranty(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Add or change a warranty."""
+    if (tracker := _loaded(hass, connection, msg)) is None:
+        return
+    try:
+        fields = WARRANTY_SCHEMA(msg["warranty"])
+    except vol.Invalid as err:
+        # The field at fault, which the panel outlines.
+        connection.send_error(msg["id"], "invalid", str(err.path[0]) if err.path else str(err))
+        return
+    connection.send_result(msg["id"], {"id": tracker.save_warranty(fields)["id"]})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/delete_warranty", vol.Required("warranty"): str})
+@websocket_api.async_response
+async def ws_warranty_delete(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    if (tracker := _loaded(hass, connection, msg)) is None:
+        return
+    connection.send_result(msg["id"], {"removed": await tracker.async_remove_warranty(msg["warranty"])})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/snooze_warranty",
+        vol.Required("warranty"): str,
+        vol.Optional("days", default=7): vol.All(vol.Coerce(int), vol.Range(min=1, max=365)),
+    }
+)
+@callback
+def ws_warranty_snooze(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (tracker := _loaded(hass, connection, msg)) is None:
+        return
+    if (until := tracker.snooze_warranty(msg["warranty"], msg["days"])) is None:
+        connection.send_error(msg["id"], "not_found", f"Unknown warranty {msg['warranty']}")
+        return
+    connection.send_result(msg["id"], {"until": until})

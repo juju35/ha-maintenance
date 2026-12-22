@@ -42,6 +42,9 @@
       "tracked": {
         "name": "Följda"
       },
+      "warranties": {
+        "name": "Garantier som snart går ut"
+      },
       "task_next_due": {
         "name": "Nästa gång"
       },

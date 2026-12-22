@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "maintenance"
 TITLE: Final = "Maintenance"
-VERSION: Final = "1.5.0"
+VERSION: Final = "1.6.0"
 
 # Status of an item, most urgent first.
 STATUS_OVERDUE: Final = "overdue"
@@ -50,6 +50,17 @@ PHONE_HEADERS: Final = ("normal", "tall")
 DEFAULT_SOON_DAYS: Final = 14
 DEFAULT_SOON_PERCENT: Final = 15
 DEFAULT_REMINDER_TIME: Final = "09:00"
+
+# Warranties: the equipment's kinds (each has its drawing in the panel) and the documents kept with it.
+WARRANTY_TYPES: Final = (
+    "washer", "dishwasher", "fridge", "oven", "vacuum", "heater", "tv", "computer", "garden", "other",
+)  # fmt: skip
+WARRANTY_DOCUMENTS: Final = ("invoice", "manual")
+WARRANTY_EXPIRED: Final = "expired"
+MAX_WARRANTY_MONTHS: Final = 600
+MAX_WARRANTY_FILE: Final = 10 * 1024 * 1024
+# Days before its end a warranty counts as ending soon, and is reminded.
+DEFAULT_WARRANTY_REMIND: Final = 60
 
 # Actions.
 SERVICE_DONE: Final = "done"

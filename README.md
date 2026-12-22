@@ -46,8 +46,9 @@ Home Assistant integration for the **household maintenance**: the consumables of
 - **Devices that say they want seeing to** found too: a binary sensor for maintenance, descaling or a filter to replace (cooker hood, coffee machine, purifier…), and the duration sensors of a consumable
 - **Statuses** — overdue, soon (within 14 days or at 15 % by default) and up to date, most urgent first; a consumable whose sensor is unavailable stays listed, greyed out, last (never counted nor reminded)
 - **Daily reminder** of what became overdue or soon, each item once, through any notify action or [Notify Hub](https://github.com/juju35/ha-notify-hub)
-- **Calendar** entity with the due dates (and the next occurrences of the tasks)
-- **Panel** (administrators) — Due (filters, Done, the task editor with name, interval, category, last done and icon), Calendar (the next 30 days), History, Settings (thresholds, reminders, the consumables tracked); a red badge on the sidebar entry while something is overdue; the illustrated top bar can be hidden (for everyone or for non-admins), the tabs stay
+- **Calendar** entity with the due dates (and the next occurrences of the tasks) and the end of the warranties
+- **Warranties** — the equipment you own, when each warranty ends (time left as a ring, an alert at the top and a line in the daily reminder 60 days before, adjustable), with its invoice, its manual and the after-sales contact one tap away; an invoice or a manual is a web address or a file (PDF, PNG, JPEG, 10 MB at most) kept in Home Assistant and its backups, opened by administrators only
+- **Panel** (administrators) — Due (filters, Done, the task editor with name, interval, category, last done and icon), Warranties, Calendar (the next 30 days), History, Settings (thresholds, reminders, the consumables tracked); a red badge on the sidebar entry while something is overdue; the illustrated top bar can be hidden (for everyone or for non-admins), the tabs stay
 - **Card** — the items most urgent first with the Done button, under an animated illustrated header, light and dark
 - **Sensors** — overdue, due soon, tracked; and for **each task** its own device with Due, Next due, Remaining (counted tasks) and a Done button
 - **`maintenance_due` event** when an item becomes due soon or overdue (at midnight for a task due that day), for your automations
@@ -167,6 +168,7 @@ One device, **Maintenance**, with (named in Home Assistant's language):
 | Overdue (sensor) | Items overdue (its attributes carry the card's data) |
 | Due soon (sensor) | Items due soon |
 | Tracked (sensor) | Items tracked |
+| Warranties ending soon (sensor) | Warranties within their reminder of the end; its `warranties` attribute lists each one's `name`, `end`, `days_left` and `status` |
 | Due dates (calendar) | Due dates of the tasks and the consumables |
 
 And one device per manual task, named after it:
@@ -208,6 +210,8 @@ Every option is in the visual editor (the illustration theme included).
 | Tab | Light | Dark |
 |---|---|---|
 | Due | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-due.png" alt="Due" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-due-dark.png" alt="Due, dark" width="400"> |
+| Warranties | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-warranties.png" alt="Warranties" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-warranties-dark.png" alt="Warranties, dark" width="400"> |
+| A warranty | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-warranty-form.png" alt="A warranty" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-warranty-form-dark.png" alt="A warranty, dark" width="400"> |
 | Calendar | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-calendar.png" alt="Calendar" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-calendar-dark.png" alt="Calendar, dark" width="400"> |
 | History | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-history.png" alt="History" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-history-dark.png" alt="History, dark" width="400"> |
 | Settings | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-settings.png" alt="Settings" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/screenshots/panel-settings-dark.png" alt="Settings, dark" width="400"> |

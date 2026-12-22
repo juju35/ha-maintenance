@@ -78,6 +78,7 @@ from .const import (
     UNIT_USAGE,
 )
 from .strings import text
+from .warranties import file_path, remove_files, snooze_day, warranty_item, write_file
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -320,7 +321,7 @@ class MaintenanceTracker:
         # by a `maintenance_due` event. Kept on disk, so a change while Home Assistant restarted is still told.
         self._data: dict[str, Any] = {
             "tasks": [], "history": [], "samples": {}, "notified": {}, "last": {}, "told": {},
-            "home_connect": {}, "smarttub": {},
+            "home_connect": {}, "smarttub": {}, "warranties": [],
         }  # fmt: skip
         # A first off can be Home Connect's startup default. Wait for another report before
         # clearing an outstanding event restored from disk or seen before a disconnect.
@@ -1408,6 +1409,86 @@ class MaintenanceTracker:
                 task["due"] = add_interval(day, int(task["every"]), task["unit"]).isoformat()
         task["last_done"] = day.isoformat()
 
+    # ── Warranties ──────────────────────────────────────────────────────────
+
+    def warranties(self) -> list[dict[str, Any]]:
+        """Every warranty: ending soon first, then under warranty by end date, then the ones over, the latest first."""
+        today = dt_util.now().date()
+        out = [
+            warranty_item(w, add_interval(date.fromisoformat(w["bought"]), w["months"], "months"), today)
+            for w in self._data["warranties"]
+        ]
+        return sorted(out, key=lambda w: (w["days_left"] < 0, abs(w["days_left"]), w["name"].casefold()))
+
+    def warranty(self, warranty_id: str) -> dict[str, Any] | None:
+        return next((w for w in self._data["warranties"] if w["id"] == warranty_id), None)
+
+    def save_warranty(self, fields: dict[str, Any]) -> dict[str, Any]:
+        """Add a warranty, or change the one with the same id (its files are kept)."""
+        known = self.warranty(fields["id"]) if fields.get("id") else None
+        if known is None:
+            warranty = {**fields, "id": uuid.uuid4().hex[:12]}
+            self._data["warranties"].append(warranty)
+        else:
+            warranty = known
+            # A new end: reminded again in its time.
+            if any(known[k] != fields[k] for k in ("bought", "months", "remind")):
+                known.pop("snoozed", None)
+                self._data["notified"].pop(f"warranty:{known['id']}", None)
+            known.update({k: v for k, v in fields.items() if k != "id"})
+        self._changed()
+        return warranty
+
+    async def async_remove_warranty(self, warranty_id: str) -> bool:
+        warranty = self.warranty(warranty_id)
+        if warranty is None:
+            return False
+        await self.async_drop_files(warranty_id, list(warranty.get("files", {})))
+        self._data["warranties"].remove(warranty)
+        self._data["notified"].pop(f"warranty:{warranty_id}", None)
+        self._changed()
+        return True
+
+    def snooze_warranty(self, warranty_id: str, days: int) -> str | None:
+        """Out of the way until then, and reminded again that day."""
+        if (warranty := self.warranty(warranty_id)) is None:
+            return None
+        warranty["snoozed"] = snooze_day(days)
+        self._data["notified"].pop(f"warranty:{warranty_id}", None)
+        self._changed()
+        return warranty["snoozed"]
+
+    async def async_keep_file(self, warranty_id: str, document: str, suffix: str, content: bytes) -> None:
+        """Keep an invoice or a manual, in place of the one before."""
+        warranty = self.warranty(warranty_id)
+        if warranty is None:
+            return
+        before = warranty.get("files", {}).get(document)
+        await self.hass.async_add_executor_job(write_file, file_path(self.hass, warranty_id, document, suffix), content)
+        if before and before != suffix:
+            await self.hass.async_add_executor_job(remove_files, [file_path(self.hass, warranty_id, document, before)])
+        warranty.setdefault("files", {})[document] = suffix
+        self._changed()
+
+    async def async_drop_files(self, warranty_id: str, documents: list[str]) -> None:
+        files = (self.warranty(warranty_id) or {}).get("files", {})
+        paths = [file_path(self.hass, warranty_id, d, files.pop(d)) for d in documents if d in files]
+        if paths:
+            await self.hass.async_add_executor_job(remove_files, paths)
+            self._changed()
+
+    async def async_remove_storage(self) -> None:
+        """The integration removed: the files kept with the warranties go, and the stored data with them."""
+        stored = await self._store.async_load() or {}
+        paths = [
+            file_path(self.hass, w["id"], document, suffix)
+            for w in stored.get("warranties", [])
+            for document, suffix in w.get("files", {}).items()
+        ]
+        if paths:
+            await self.hass.async_add_executor_job(remove_files, paths)
+        await self._store.async_remove()
+
     # ── Reminders ───────────────────────────────────────────────────────────
 
     async def _async_remind(self, _now: datetime | None = None) -> int:
@@ -1425,11 +1506,14 @@ class MaintenanceTracker:
         for item in items:
             if item["status"] == STATUS_OK:
                 notified.pop(item["id"], None)
-        if not fresh or not service:
+        ending = [w for w in self.warranties() if w["status"] == STATUS_SOON and not w["snoozed"]]
+        ending = [w for w in ending if notified.get(f"warranty:{w['id']}") != w["end"]]
+        if not (fresh or ending) or not service:
             return 0
         lines = [f"• {i['name']} — {text(self.hass, i['status'])}" for i in fresh[:8]]
+        lines += [f"• {w['name']} — {text(self.hass, 'warranty', day=w['end'])}" for w in ending[:8]]
         message = "\n".join(lines)
-        title = text(self.hass, "title", n=len(fresh))
+        title = text(self.hass, "title", n=len(fresh) + len(ending))
         domain, _, name = str(service).partition(".")
         if not self.hass.services.has_service(domain, name):
             _LOGGER.warning("Maintenance: %s is not an action", service)
@@ -1447,8 +1531,10 @@ class MaintenanceTracker:
             return 0
         for item in fresh:
             notified[item["id"]] = item["status"]
+        for warranty in ending:
+            notified[f"warranty:{warranty['id']}"] = warranty["end"]
         self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
-        return len(fresh)
+        return len(fresh) + len(ending)
 
     async def async_remind_now(self) -> int:
         return await self._async_remind()

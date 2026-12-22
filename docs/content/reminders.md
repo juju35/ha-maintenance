@@ -22,6 +22,9 @@ In **Settings → Reminders**:
 > [!NOTE]
 > An alert the device keeps on after **Done** (a cooker hood's *maintenance needed*, a Home Connect alert, a SmartTub reminder still to confirm in its app) is not reminded again while it stays on. Once the device clears it, the next alert is reminded as usual.
 
+> [!NOTE]
+> A [warranty](warranties.md) about to end has its line too, once, 60 days before by default.
+
 ## When is it soon
 
 In **Settings → When is it soon**:
@@ -31,7 +34,7 @@ In **Settings → When is it soon**:
 
 ## The calendar
 
-The **Due dates** calendar holds the due date of every task and consumable, and the next occurrences of the tasks. Open it in Home Assistant's **Calendar**, or in the panel's **Calendar** tab (the next 30 days).
+The **Due dates** calendar holds the due date of every task and consumable, the next occurrences of the tasks, and the end of the warranties. Open it in Home Assistant's **Calendar**, or in the panel's **Calendar** tab (the next 30 days).
 
 ![Calendar tab](shot:panel-calendar|700)
 

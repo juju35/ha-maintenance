@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 - 2026-12-22
+
+### Features
+- **Warranties** tab: the home's equipment with the time left on each warranty, its invoice, its manual and the after-sales contact (a phone number or a web address). An alert at the top when one is about to end, which can be put off for a week; filters by kind of equipment and for the missing invoices.
+- An invoice or a manual is a web address, or a file (PDF, PNG or JPEG, 10 MB at most) kept in Home Assistant's storage, so in its backups, and opened by administrators only. Deleting a warranty, or the integration, deletes its files.
+- The daily reminder tells once about a warranty about to end, 60 days before by default (set for each warranty); its end is in the **Due dates** calendar, and the new **Warranties ending soon** sensor counts them.
+
 ## 1.5.0 - 2026-12-22
 
 ### Features

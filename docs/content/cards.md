@@ -1,6 +1,6 @@
 ---
 title: The card
-order: 7
+order: 8
 icon: mdiCardsOutline
 subtitle: What's due, on a dashboard.
 ---
@@ -37,7 +37,7 @@ Every option is in the visual editor.
 
 ## The sensors
 
-Maintenance also creates three sensors — **Overdue**, **Due soon**, **Tracked** — and the **Due dates** calendar, to use anywhere.
+Maintenance also creates four sensors — **Overdue**, **Due soon**, **Tracked**, **Warranties ending soon** — and the **Due dates** calendar, to use anywhere.
 
 Each task also gets its own device, named after it: **Due** (on while it's overdue), **Next due** (a date), **Remaining** (a task counted by a sensor) and a **Done** button. Put them on any card — a tile for the **Done** button by the door, say.
 

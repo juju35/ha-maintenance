@@ -42,6 +42,9 @@
       "tracked": {
         "name": "Sekoti"
       },
+      "warranties": {
+        "name": "Garantijas, kas drīz beigsies"
+      },
       "task_next_due": {
         "name": "Nākamais termiņš"
       },

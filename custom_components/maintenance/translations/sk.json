@@ -42,6 +42,9 @@
       "tracked": {
         "name": "Sledované"
       },
+      "warranties": {
+        "name": "Končiace sa záruky"
+      },
       "task_next_due": {
         "name": "Ďalší termín"
       },

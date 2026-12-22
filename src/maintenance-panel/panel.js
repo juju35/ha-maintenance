@@ -4,6 +4,7 @@ import { MTP_BLANK, MTP_CATEGORIES, MTP_TABS, MTP_TONE, mtpDeviceIcon, mtpEsc, m
 import { maintenancePanelFold } from "./fold.js";
 import { MAINTENANCE_PHONE_CSS, maintenancePanelPhoneWatch } from "./phone.js";
 import { MT_PANEL_I18N } from "./i18n/mt-panel-i18n.js";
+import { MTP_W_CSS, mtpWBlank, mtpWEditor, mtpWForm, mtpWScene, mtpWTab } from "./warranties.js";
 import { mtWorkshopScene } from "../maintenance-card/scene.js";
 import { mtReminderDetail, mtTaskDetail } from "../maintenance-card/task-line.js";
 
@@ -43,6 +44,8 @@ export class MaintenancePanel extends HTMLElement {
     this._form = null;
     // A SmartTub reminder being marked done: whether to reset it in SmartTub too, and to how many days.
     this._reset = null;
+    // The warranty being added or changed, and the files picked for it.
+    this._warranty = null;
     var tab = new URLSearchParams(location.search).get('tab');
     this._tab = MTP_TABS.includes(tab) ? tab : 'due';
     this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
@@ -80,7 +83,7 @@ export class MaintenancePanel extends HTMLElement {
   }
 
   connectedCallback() {
-    this._timer = setInterval(() => this._form || this._reset || this._load(), 60000);
+    this._timer = setInterval(() => this._form || this._reset || this._warranty || this._load(), 60000);
     if (this._hass && this._box) this._render();
   }
 
@@ -117,6 +120,8 @@ export class MaintenancePanel extends HTMLElement {
     this._draft = {};
     this._form = null;
     this._reset = null;
+    this._warranty = null;
+    this._invalid = '';
     this._filter = 'all';
     var url = new URL(location.href);
     url.searchParams.set('tab', tab);
@@ -158,7 +163,8 @@ export class MaintenancePanel extends HTMLElement {
     if (!el) return;
     var t = this._t();
     var act = el.dataset.act;
-    if (act === 'tab') this._setTab(el.dataset.tab);
+    if (act.startsWith('w-')) this._warrantyClick(act, el, t);
+    else if (act === 'tab') this._setTab(el.dataset.tab);
     else if (act === 'filter') {
       this._filter = el.dataset.filter;
       this._render();
@@ -210,9 +216,7 @@ export class MaintenancePanel extends HTMLElement {
     } else if (act === 'new') {
       this._reset = null;
       // Last done today by default; cleared, the task was never done and is due right away.
-      var now = new Date();
-      var today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      this._form = Object.assign({}, MTP_BLANK, { last_done: today });
+      this._form = Object.assign({}, MTP_BLANK, { last_done: this._today() });
       this._invalid = '';
       this._render();
     } else if (act === 'edit') {
@@ -255,7 +259,120 @@ export class MaintenancePanel extends HTMLElement {
     }
   }
 
+  _today() {
+    var now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  /** Home Assistant's devices by name, for the form's suggestions (its services are not equipment). */
+  _devicesByName() {
+    return Object.values(this._hass?.devices || {})
+      .filter((d) => d.entry_type !== 'service' && !d.disabled_by)
+      .map((d) => ({ id: d.id, name: String(d.name_by_user || d.name || '').trim() }))
+      .filter((d) => d.name)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  _warrantyClick(act, el, t) {
+    var w = (this._data?.warranties || []).find((x) => x.id === el.dataset.item);
+    var f = this._warranty;
+    if (act === 'w-new' || act === 'w-edit') {
+      this._warranty = w ? mtpWForm(w) : mtpWBlank(this._today());
+      this._invalid = '';
+      this._render();
+      this.shadowRoot.querySelector('.editor')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    } else if (act === 'w-cancel') {
+      this._warranty = null;
+      this._invalid = '';
+      this._render();
+    } else if (act === 'w-later' && w) this._ws({ type: 'maintenance/snooze_warranty', warranty: w.id, days: 7 }, t.saved);
+    else if (act === 'w-open' && w) this._openFile(w.id, el.dataset.doc);
+    else if (act === 'w-drop' && f) {
+      if (f.picked[el.dataset.doc]) delete f.picked[el.dataset.doc];
+      else f.dropped = [...(f.dropped || []), el.dataset.doc];
+      this._render();
+    } else if (act === 'w-delete' && f?.id) {
+      this._warranty = null;
+      this._ws({ type: 'maintenance/delete_warranty', warranty: f.id }, t.saved);
+    } else if (act === 'w-save' && f && !this._wbusy) this._saveWarranty(f, t);
+  }
+
+  // A file is served to a signed-in administrator only: opened with an address signed for a few seconds. The tab is
+  // opened at once (a browser refuses one opened after waiting), then sent there.
+  async _openFile(id, doc) {
+    var tab = window.open('', '_blank');
+    try {
+      var signed = await this._hass.callWS({ type: 'auth/sign_path', path: `/api/maintenance/warranty/${id}/${doc}` });
+      var url = this._hass.hassUrl ? this._hass.hassUrl(signed.path) : signed.path;
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = url;
+      } else location.assign(url);
+    } catch (err) {
+      tab?.close();
+      this._tell(`${this._t().error}: ${err?.message || err}`);
+    }
+  }
+
+  _tell(text) {
+    this._toast = text;
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => {
+      this._toast = '';
+      this._render();
+    }, 6000);
+    this._render();
+  }
+
+  // Saves the warranty, then its files. The form stays open on an error, the field at fault outlined.
+  async _saveWarranty(f, t) {
+    var name = String(f.name || '').trim();
+    var months = Number(f.length) * (f.unit === 'years' ? 12 : 1);
+    this._invalid = !name ? 'name' : !f.bought ? 'bought' : !(Number.isInteger(months) && months > 0 && months <= 600) ? 'months' : '';
+    if (this._invalid) {
+      this._render();
+      return;
+    }
+    var device = this._devicesByName().find((d) => d.name === name);
+    var warranty = { name, type: f.type, bought: f.bought, months, remind: f.remind === '' ? 60 : Number(f.remind), support: f.support || '', invoice: f.invoice || '', manual: f.manual || '', device_id: device?.id || null };
+    if (f.id) warranty.id = f.id;
+    this._wbusy = true;
+    this._render();
+    try {
+      f.id = (await this._hass.callWS({ type: 'maintenance/warranty', warranty })).id;
+      for (var doc of ['invoice', 'manual']) {
+        var file = f.picked[doc];
+        if (!file && !(f.dropped || []).includes(doc)) continue;
+        var answer = await this._hass.fetchWithAuth(`/api/maintenance/warranty/${f.id}/${doc}`, file ? { method: 'POST', body: file } : { method: 'DELETE' });
+        if (!answer.ok) {
+          this._invalid = doc;
+          throw new Error(answer.status === 413 ? t.w_big : answer.status === 415 ? t.w_bad_type : `HTTP ${answer.status}`);
+        }
+        delete f.picked[doc];
+      }
+      this._warranty = null;
+      this._toast = t.saved;
+      clearTimeout(this._toastTimer);
+      this._toastTimer = setTimeout(() => {
+        this._toast = '';
+        this._render();
+      }, 2500);
+    } catch (err) {
+      var known = ['name', 'bought', 'months', 'remind', 'support', 'invoice', 'manual'];
+      if (err?.code === 'invalid' && known.includes(err.message)) this._invalid = err.message;
+      this._tell(`${t.error}: ${err?.code === 'invalid' ? t.w_invalid : err?.message || err}`);
+    } finally {
+      this._wbusy = false;
+    }
+    await this._load();
+  }
+
   _input(ev) {
+    var wfield = ev.target?.dataset?.wfield;
+    if (wfield && this._warranty) {
+      this._warranty[wfield] = ev.target.value;
+      return;
+    }
     var typed = ev.target?.dataset?.reset;
     if ((typed === 'days' || typed === 'snooze') && this._reset) {
       this._reset[typed] = ev.target.value;
@@ -267,6 +384,14 @@ export class MaintenancePanel extends HTMLElement {
 
   _change(ev) {
     var el = ev.target;
+    if (this._warranty && (el?.dataset?.wfield || el?.dataset?.wfile)) {
+      if (el.dataset.wfile) {
+        if (el.files?.[0]) this._warranty.picked[el.dataset.wfile] = el.files[0];
+      } else this._warranty[el.dataset.wfield] = el.value;
+      this._invalid = '';
+      this._render();
+      return;
+    }
     if (el?.dataset?.reset && this._reset) {
       if (el.dataset.reset === 'on') this._reset.on = el.checked;
       else this._reset[el.dataset.reset] = el.value;
@@ -318,7 +443,7 @@ export class MaintenancePanel extends HTMLElement {
       tabs: ".tabbar",
       tab: ".tab",
       key: (b) => b.dataset.tab,
-      icons: { due: "mdi:clipboard-check-outline", calendar: "mdi:calendar-month-outline", history: "mdi:history", settings: "mdi:cog" },
+      icons: { due: "mdi:clipboard-check-outline", warranties: "mdi:shield-check-outline", calendar: "mdi:calendar-month-outline", history: "mdi:history", settings: "mdi:cog" },
       badge: ".cnt",
       name: ".top .title",
       sub: ".top .subtitle",
@@ -342,7 +467,15 @@ export class MaintenancePanel extends HTMLElement {
     var subtitle = d ? mtpFill(t.subtitle, { n: counts.tracked || 0, a: found, b: (d.tasks || []).length }) : '';
     var body = !d ? `<div class="empty">${mtpEsc(this._error || '…')}</div>` : this[`_${this._tab}`](d, t);
     var dark = !!this._hass.themes?.darkMode;
-    var pill = counts.overdue
+    // The warranties about to end, in the pill of their own tab.
+    var ending = (d?.warranties || []).filter((w) => w.status === 'soon').length;
+    var onWarranties = this._tab === 'warranties';
+    if (onWarranties) tone = ending ? 'warn' : 'ok';
+    var pill = onWarranties
+      ? ending
+        ? `${t.w_soon}: ${ending}`
+        : t.all_good
+      : counts.overdue
       ? mtpFill(t.overdue_n, { n: counts.overdue })
       : counts.soon
         ? mtpFill(t.soon_n, { n: counts.soon })
@@ -353,11 +486,11 @@ export class MaintenancePanel extends HTMLElement {
     var mode = d?.options?.hide_header || 'off';
     var bare = mode === 'all' || (mode === 'non_admin' && this._hass.user?.is_admin === false);
     var menuButton = this._narrow ? '<ha-menu-button class="menu"></ha-menu-button>' : '';
-    var add = `<button class="round" type="button" data-act="new" title="${mtpEsc(t.add_task)}" aria-label="${mtpEsc(t.add_task)}"><ha-icon icon="mdi:plus"></ha-icon></button>`;
-    var html = `<style>${MaintenancePanel.styles()}${MAINTENANCE_PHONE_CSS}</style>
+    var add = `<button class="round" type="button" data-act="${onWarranties ? 'w-new' : 'new'}" title="${mtpEsc(onWarranties ? t.w_add : t.add_task)}" aria-label="${mtpEsc(onWarranties ? t.w_add : t.add_task)}"><ha-icon icon="mdi:plus"></ha-icon></button>`;
+    var html = `<style>${MaintenancePanel.styles()}${MTP_W_CSS}${MAINTENANCE_PHONE_CSS}</style>
       <div class="page tone-${tone}${dark ? ' night' : ''}${bare ? ' bare' : ''}">
         ${bare ? '' : `<header class="top">
-          ${mtWorkshopScene(tone, dark)}
+          ${mtWorkshopScene(tone, dark)}${onWarranties ? mtpWScene() : ''}
           <div class="ground"></div>
           <div class="bar">
             ${menuButton}
@@ -367,7 +500,7 @@ export class MaintenancePanel extends HTMLElement {
           </div>
         </header>`}
         <div class="tabbar">${bare ? menuButton : ''}<nav class="tabs" role="tablist">${MTP_TABS.map((tab) => `<button type="button" role="tab" class="tab${tab === this._tab ? ' on' : ''}" aria-selected="${tab === this._tab}" data-act="tab" data-tab="${tab}">${mtpEsc(t[`tab_${tab}`])}</button>`).join('')}</nav>${bare ? `<span class="tb-side">${add}</span>` : ''}</div>
-        <main class="wrap" data-key="tab-${this._tab}">${this._form ? this._editor(t) : ''}${this._reset ? this._resetBox(t) : ''}${body}</main>
+        <main class="wrap" data-key="tab-${this._tab}">${this._form ? this._editor(t) : ''}${this._reset ? this._resetBox(t) : ''}${this._warranty ? mtpWEditor(this._warranty, t, this._invalid, this._devicesByName(), this._wbusy) : ''}${body}</main>
         ${this._toast ? `<div class="toast">${mtpEsc(this._toast)}</div>` : ''}
       </div>`;
     if (html !== this._html) {
@@ -486,6 +619,10 @@ export class MaintenancePanel extends HTMLElement {
         <button class="btn primary" type="button" data-act="reset-done"${off}>${mtpEsc(r.busy ? '…' : t.done)}</button></div>
       ${r.snoozable ? `<div class="actions st-snooze"><label class="field narrow${r.snoozeInvalid ? ' invalid' : ''}"><span>${mtpEsc(t.st_snooze_days)}</span><input type="number" min="10" max="120" step="1" placeholder="10–120" data-reset="snooze" value="${mtpEsc(r.snooze)}"${off}></label>
         <button class="btn" type="button" data-act="reset-snooze"${off}>${mtpEsc(t.st_snooze)}</button></div>` : ''}</section>`;
+  }
+
+  _warranties(d, t) {
+    return mtpWTab(d.warranties || [], this._filter, t, this._hass.locale?.language || this._hass.language || 'en');
   }
 
   _calendar(d, t) {

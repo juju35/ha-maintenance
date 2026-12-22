@@ -1,6 +1,6 @@
 ---
 title: Words used
-order: 8
+order: 9
 icon: mdiAlphabeticalVariant
 subtitle: The words of this guide and of the panel, in plain language.
 ---
@@ -24,4 +24,5 @@ subtitle: The words of this guide and of the panel, in plain language.
 | **Done** | You did it: the date starts again, the device's counter is reset when it can be | You changed the filter |
 | **Reset button** | The device's own button that restarts its counter, pressed by **Done** | Roborock's *Reset filter* |
 | **Reminder** | The daily notification of what became overdue or soon, each item once | 09:00 every day |
+| **Ending soon** | A warranty within its reminder of the end, 60 days by default | A washing machine covered for 23 more days |
 | **Category** | A group of tasks | Home, Safety, Garden, Vehicle |

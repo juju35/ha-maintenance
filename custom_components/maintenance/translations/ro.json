@@ -42,6 +42,9 @@
       "tracked": {
         "name": "Urmărite"
       },
+      "warranties": {
+        "name": "Garanții care expiră curând"
+      },
       "task_next_due": {
         "name": "Următorul termen"
       },
