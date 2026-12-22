@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "maintenance"
 TITLE: Final = "Maintenance"
-VERSION: Final = "1.6.0"
+VERSION: Final = "1.7.0"
 
 # Status of an item, most urgent first.
 STATUS_OVERDUE: Final = "overdue"

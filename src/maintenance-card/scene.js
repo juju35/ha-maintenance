@@ -1,4 +1,3 @@
-// The header's scene, shared by the card and the panel (both bundles list this module).
 // The header's scene: a workshop — a pegboard (a gear turning, a wrench, a filter cartridge, a wall calendar), a
 // workbench with a toolbox and a spray bottle. Overdue: the wrench at work, the calendar's day red; due soon: the
 // filter amber.
