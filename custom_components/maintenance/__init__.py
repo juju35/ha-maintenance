@@ -11,6 +11,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
+from .access import require_admin
 from .const import (
     ATTR_CATEGORY,
     ATTR_DATE,
@@ -131,6 +132,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             raise _unknown(call.data[ATTR_ITEM]) from err
 
     async def add_task(call: ServiceCall) -> ServiceResponse:
+        await require_admin(hass, call.context)
         fields = dict(call.data)
         if ATTR_LAST_DONE in fields:
             fields[ATTR_LAST_DONE] = fields[ATTR_LAST_DONE].isoformat()
@@ -138,6 +140,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return {"item": f"task:{task['id']}"}
 
     async def remove_task(call: ServiceCall) -> None:
+        await require_admin(hass, call.context)
         if not tracker_of(hass).remove_task(_task_id(call.data[ATTR_ITEM])):
             raise ServiceValidationError(
                 translation_domain=DOMAIN,

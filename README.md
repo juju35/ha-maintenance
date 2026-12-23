@@ -153,8 +153,8 @@ data:
 | Action | What it does |
 |---|---|
 | `maintenance.done` | Marks an item done (`item`: a consumable's sensor or `task:…`; optional `date`: a day gone by, the task counts from it; optional `days`: a SmartTub reminder, also reset in SmartTub to 30–365 days); returns the time, and for a SmartTub reminder `reset` (`confirmed`, `unconfirmed` or `app`) |
-| `maintenance.add_task` | Adds a manual task; returns its `item` id |
-| `maintenance.remove_task` | Removes a manual task |
+| `maintenance.add_task` | Adds a manual task; returns its `item` id (administrators and automations) |
+| `maintenance.remove_task` | Removes a manual task (administrators and automations) |
 | `maintenance.snooze` | Snoozes a SmartTub reminder in SmartTub (`item`, `days`: 10–120), not done; returns `confirmed` (the spa reported the new count in time) |
 
 When the device's own reset button fails, nothing is recorded and the action fails with its error. Each Done also fires a `maintenance_done` event. An item that becomes due soon or overdue fires `maintenance_due` (`item`, `name`, `kind`, `status`, `previous`, `due`): soon once and overdue once until it is done (or replaced), including what became due while Home Assistant was restarting. The daily reminder skips an alert the device keeps on after Done (a status binary sensor, a Home Connect alert, a SmartTub reminder still to confirm in its app) until the device clears it.

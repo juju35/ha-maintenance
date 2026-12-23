@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- The `add_task` and `remove_task` actions are for administrators, as in the panel; automations can still run them, and everyone can still mark an item done or snooze it.
+
 ## 1.7.0 - 2026-12-22
 
 ### Features

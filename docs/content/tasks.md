@@ -87,7 +87,7 @@ data:
   category: vehicle
 ```
 
-`maintenance.done` marks an item done (`date`: a day gone by) and `maintenance.remove_task` removes a task. Each Done fires a `maintenance_done` event, and an item that becomes due soon or overdue fires `maintenance_due`.
+`maintenance.done` marks an item done (`date`: a day gone by) and `maintenance.remove_task` removes a task. Adding and removing are for administrators and automations. Each Done fires a `maintenance_done` event, and an item that becomes due soon or overdue fires `maintenance_due`.
 
 ## Each task's own entities
 
