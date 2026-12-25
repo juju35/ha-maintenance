@@ -40,6 +40,13 @@ export var mtDetail = (item, t, lang) => {
   return parts.join(' · ');
 };
 
+// The round button of the header that opens the panel, on Due. Nothing without the panel: Home Assistant leaves out of
+// `hass.panels` the ones the user cannot open (this one is for administrators).
+export var mtOpenPanel = (hass, t) =>
+  hass?.panels?.['home-maintenance']
+    ? `<a class="open-panel" href="/home-maintenance?tab=due" title="${mtEsc(t.open_panel)}" aria-label="${mtEsc(t.open_panel)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"/></svg></a>`
+    : '';
+
 // Patches the shadow DOM in place from the new markup: kept nodes keep their running animations, loaded icons and
 // sizes, so a state update never rebuilds the card (a rebuilt <ha-card> has no height until its first update, and
 // the dashboard jumped). Children with a `data-key` are matched by key, the others by position.
@@ -183,6 +190,7 @@ export class MaintenanceCard extends HTMLElement {
             <span class="ico"><ha-icon icon="mdi:wrench-clock"></ha-icon></span>
             <span class="htxt"><span class="trow"><span class="title">${mtEsc(this._config.title || t.title)}</span>${pill ? `<span class="pill">${mtEsc(pill)}</span>` : ''}</span>${subtitle ? `<span class="subtitle">${mtEsc(subtitle)}</span>` : ''}</span>
           </div>
+          ${mtOpenPanel(this._hass, t)}
         </div>
         <div class="body">${body}</div>
       </ha-card>`;
@@ -326,6 +334,15 @@ export class MaintenanceCard extends HTMLElement {
       @keyframes mt-turn { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-24deg); } }
       @media (prefers-reduced-motion: reduce) { .gear, .wrench.busy { animation: none; } }
       .head { position: absolute; left: 16px; right: 16px; top: 16px; display: flex; align-items: flex-start; gap: 12px; }
+      .open-panel { position: absolute; z-index: 2; top: 5px; right: 5px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+                    color: #33506b; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
+                    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+      .open-panel:hover { background: rgba(255,255,255,.75); }
+      .open-panel:focus-visible { outline: 2px solid var(--mt-accent); outline-offset: 1px; }
+      .open-panel svg { width: 16px; height: 16px; fill: currentColor; }
+      .night .open-panel { color: #fff; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+      .night .open-panel:hover { background: rgba(255,255,255,.22); }
+      @container (max-width: 380px) { .banner:has(> .open-panel) .head { right: 36px; } }
       .ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
              background: color-mix(in srgb, var(--c) 18%, #fff); color: var(--c); --mdc-icon-size: 22px; }
       .night .ico { background: color-mix(in srgb, var(--c) 30%, #153838); }

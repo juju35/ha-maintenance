@@ -216,3 +216,9 @@ test("the editor: one form, defaults and empty values left out of the saved conf
   assert.equal(form.hass, next);
   assert.equal(created.filter((el) => el.localName === "ha-form").length, 1);
 });
+
+test("the header button opens the panel on Due, only for a user who has the panel", () => {
+  assert.match(c.mtOpenPanel({ panels: { "home-maintenance": {} } }, t), /^<a class="open-panel" href="\/home-maintenance\?tab=due" title="Open the panel" aria-label="Open the panel">/);
+  assert.equal(c.mtOpenPanel({ panels: { config: {} } }, t), "");
+  assert.equal(c.mtOpenPanel({}, t), "");
+});

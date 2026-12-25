@@ -186,6 +186,8 @@ And one device per manual task, named after it:
 type: custom:maintenance-card
 ```
 
+The round button at the top right of the header opens the panel, on **Due** (administrators, like the panel).
+
 Every option is in the visual editor (the illustration theme included).
 
 | Option | Default | Description |

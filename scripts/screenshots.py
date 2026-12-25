@@ -219,7 +219,13 @@ def hass(theme, items=None):
             "attributes": {"maintenance": True, "counts": counts(items), "items": items},
             "last_updated": NOW,
         }
-    return {"states": states, "themes": {"darkMode": theme == "dark"}, "locale": {"language": "en"}, "language": "en"}
+    return {
+        "states": states,
+        "panels": {"home-maintenance": {}},
+        "themes": {"darkMode": theme == "dark"},
+        "locale": {"language": "en"},
+        "language": "en",
+    }
 
 
 def save(src: Path, dest: Path):
