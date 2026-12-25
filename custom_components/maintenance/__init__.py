@@ -16,6 +16,7 @@ from .const import (
     ATTR_CATEGORY,
     ATTR_DATE,
     ATTR_DAYS,
+    ATTR_DIRECTION,
     ATTR_EVERY,
     ATTR_ICON,
     ATTR_ITEM,
@@ -25,6 +26,7 @@ from .const import (
     ATTR_SOURCE,
     ATTR_UNIT,
     CATEGORIES,
+    DIRECTIONS,
     DOMAIN,
     REPEAT_AFTER_DONE,
     REPEATS,
@@ -84,10 +86,11 @@ def _unknown(item: str) -> ServiceValidationError:
 
 TASK_FIELDS = {
     vol.Required(ATTR_NAME): vol.All(cv.string, vol.Strip, vol.Length(min=1, max=80)),
-    vol.Required(ATTR_EVERY): vol.All(vol.Coerce(float), vol.Range(min=0, min_included=False)),
+    vol.Required(ATTR_EVERY): vol.Coerce(float),
     vol.Optional(ATTR_UNIT, default="months"): vol.In(TASK_UNITS),
     vol.Optional(ATTR_REPEAT, default=REPEAT_AFTER_DONE): vol.In(REPEATS),
     vol.Optional(ATTR_SOURCE): vol.All(cv.entity_id, cv.entity_domain("sensor")),
+    vol.Optional(ATTR_DIRECTION): vol.In(DIRECTIONS),
     vol.Optional(ATTR_LAST_DONE): cv.date,
     vol.Optional(ATTR_CATEGORY, default="home"): vol.In(CATEGORIES),
     vol.Optional(ATTR_ICON): cv.icon,

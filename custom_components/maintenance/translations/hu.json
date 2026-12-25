@@ -125,6 +125,10 @@
           "name": "Számláló",
           "description": "Számláló egységgel: felfelé számoló érzékelő (üzemórák, megtett km, ciklusok); az intervallum az ő egységében."
         },
+        "direction": {
+          "name": "Irány",
+          "description": "Az Érzékelő szintje egységgel: esedékes, ha az érzékelő eléri vagy meghaladja a szintet (a Minden mezőben megadva), vagy ha eléri vagy alatta van."
+        },
         "last_done": {
           "name": "Utoljára elvégezve",
           "description": "Ma, ha üres."
@@ -156,7 +160,8 @@
         "days": "Nap",
         "weeks": "Hét",
         "months": "Hónap",
-        "usage": "Számláló"
+        "usage": "Számláló",
+        "level": "Érzékelő szintje"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Elvégzés után",
         "every": "Állandó ritmus"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Eléri vagy meghaladja",
+        "below": "Eléri vagy alatta van"
       }
     }
   },

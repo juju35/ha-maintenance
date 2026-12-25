@@ -125,6 +125,10 @@
           "name": "Počítadlo",
           "description": "S jednotkou Počítadlo: senzor, který počítá nahoru (provozní hodiny, ujeté km, cykly); interval v jeho jednotce."
         },
+        "direction": {
+          "name": "Směr",
+          "description": "S jednotkou Úroveň senzoru: udělat, když senzor dosáhne nebo překročí úroveň (uvedenou v poli Každých), nebo když je jí roven či nižší."
+        },
         "last_done": {
           "name": "Naposledy uděláno",
           "description": "Dnes, pokud je prázdné."
@@ -156,7 +160,8 @@
         "days": "Dny",
         "weeks": "Týdny",
         "months": "Měsíce",
-        "usage": "Počítadlo"
+        "usage": "Počítadlo",
+        "level": "Úroveň senzoru"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Po provedení",
         "every": "Pevný rytmus"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Rovna nebo vyšší",
+        "below": "Rovna nebo nižší"
       }
     }
   },

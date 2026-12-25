@@ -125,6 +125,10 @@
           "name": "Tæller",
           "description": "Med enheden Tæller: en sensor, der tæller op (driftstimer, kørte km, cyklusser); intervallet i dens enhed."
         },
+        "direction": {
+          "name": "Retning",
+          "description": "Med enheden Sensorniveau: skal gøres, når sensoren når eller overskrider niveauet (angivet i Hver), eller når den er lig med eller under det."
+        },
         "last_done": {
           "name": "Sidst udført",
           "description": "I dag, hvis tom."
@@ -156,7 +160,8 @@
         "days": "Dage",
         "weeks": "Uger",
         "months": "Måneder",
-        "usage": "Tæller"
+        "usage": "Tæller",
+        "level": "Sensorniveau"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Efter udført",
         "every": "Fast rytme"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Lig med eller over",
+        "below": "Lig med eller under"
       }
     }
   },

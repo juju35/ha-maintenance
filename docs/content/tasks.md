@@ -2,7 +2,7 @@
 title: Tasks
 order: 4
 icon: mdiCalendarCheck
-subtitle: Your own recurring chores, every N days, weeks or months, or every so many hours, km or cycles of a counter.
+subtitle: Your own recurring chores, every N days, weeks or months, every so many hours, km or cycles of a counter, or when a sensor reaches a level.
 ---
 
 > [!SUMMARY]
@@ -35,6 +35,18 @@ Some chores follow how much a device was used, not the calendar: the car's oil e
 > [!NOTE]
 > The counters offered are the sensors that count up (a total, a distance, a duration). If the counter changes unit (km to miles), it is converted.
 
+## When a sensor reaches a level
+
+Other chores wait for a measure: the dirt on the solar panels, the salt left in the softener. Pick the unit **sensor level**, then the sensor, the **Level** and **Due when**: **At or above** it, or **At or below** it.
+
+> [!EXAMPLE]
+> *Clean the solar panels*, at or above **3 %** of the **Soiling loss** sensor of Energy Hub: **soon** from 2.55 % (15 % away from the level), **overdue** at 3 %. If the rain washes them first, the task goes back to **Up to date** by itself.
+
+Tap **Done** and the **History** keeps what the sensor read, then what it reads a week later: *5 % → 1 %* says the cleaning was worth it. A sensor can take days to show the change, so the task isn't due again for 14 days, unless the measure went back to normal and rose again.
+
+> [!NOTE]
+> Any sensor with a number is offered. Such a task has no date ahead: it shows in the calendar once it is due.
+
 ## Ideas of tasks
 
 | Task | Every |
@@ -48,6 +60,8 @@ Some chores follow how much a device was used, not the calendar: the car's oil e
 | Change the car's oil | 15,000 km (counter) |
 | Clean the heat pump filter | 500 h (counter) |
 | Clean the fridge | 3 months |
+| Clean the solar panels | at or above 3 % of soiling (sensor level) |
+| Refill the softener's salt | at or below 20 % (sensor level) |
 
 ## When it's due
 
@@ -71,7 +85,7 @@ action: maintenance.add_task
 data:
   name: Descale the water heater
   every: 12
-  unit: months          # days, weeks, months or usage (with source)
+  unit: months          # days, weeks, months, usage or level (with source)
   repeat: after_done    # or every (steady rhythm)
   last_done: "2026-05-01"   # today when left out
   category: home
@@ -87,6 +101,16 @@ data:
   category: vehicle
 ```
 
+```yaml
+action: maintenance.add_task
+data:
+  name: Refill the softener's salt
+  every: 20             # the level
+  unit: level
+  direction: below      # or above (default)
+  source: sensor.softener_salt
+```
+
 `maintenance.done` marks an item done (`date`: a day gone by) and `maintenance.remove_task` removes a task. Adding and removing are for administrators and automations. Each Done fires a `maintenance_done` event, and an item that becomes due soon or overdue fires `maintenance_due`.
 
 ## Each task's own entities
@@ -94,7 +118,7 @@ data:
 Each task gets its own device, named after it, with:
 
 - **Due** (binary sensor) — on while the task is overdue
-- **Next due** (date sensor) — the day it's due (a counted task: the day it should be, at your pace)
+- **Next due** (date sensor) — the day it's due (a counted task: the day it should be, at your pace; a sensor level: today, once it is reached)
 - **Remaining** (sensor, counted tasks) — what is left to count, in the counter's unit
 - **Done** (button) — the same as tapping Done
 

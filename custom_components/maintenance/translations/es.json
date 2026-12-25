@@ -125,6 +125,10 @@
           "name": "Contador",
           "description": "Con la unidad Contador: un sensor que cuenta hacia arriba (horas de uso, km recorridos, ciclos); el intervalo va en su unidad."
         },
+        "direction": {
+          "name": "Sentido",
+          "description": "Con la unidad Nivel de un sensor: pendiente cuando el sensor alcanza o supera el nivel (indicado en Cada), o cuando es igual o inferior."
+        },
         "last_done": {
           "name": "Última vez",
           "description": "Hoy si se deja vacío."
@@ -156,7 +160,8 @@
         "days": "Días",
         "weeks": "Semanas",
         "months": "Meses",
-        "usage": "Contador"
+        "usage": "Contador",
+        "level": "Nivel de un sensor"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Tras hacerlo",
         "every": "Ritmo fijo"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Igual o superior",
+        "below": "Igual o inferior"
       }
     }
   },

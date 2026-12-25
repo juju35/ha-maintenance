@@ -16,18 +16,19 @@ The picture at the top changes with the tab and follows your data: the workshop'
 
 Every item, the most urgent first: *To do* then *Up to date*. Filter by **Consumables** or **Tasks**, tap **Done**, and **Add a task**.
 
-Under each task, a line says when it's due and how often — or, for a task counted by a sensor, what is left to count (*4,200 km left · ≈ 61 days · every 15,000 km*). A task you never did reads *Never done*.
+Under each task, a line says when it's due and how often — or, for a task counted by a sensor, what is left to count (*4,200 km left · ≈ 61 days · every 15,000 km*), and for one due at a level, what the sensor reads and the level (*2.7 % · ≥ 3 %*). A task you never did reads *Never done*.
 
 ## The task editor
 
 **Add a task** (the **+** button) or **Edit** on a task opens it above the list:
 
-- **Name**, **Every** and **Unit** (days, weeks, months or **counter**);
+- **Name**, **Every** and **Unit** (days, weeks, months, **counter** or **sensor level**);
 - **Counter**, with the unit counter: the sensors that count up;
+- **Due when**, **Level** and **Sensor**, with the unit sensor level, in place of Every, Repeat and Last done;
 - **Repeat**: *After done* or *Steady rhythm*;
 - **Category**, **Last done** (today for a new task; empty: never done) and **Icon**.
 
-A field missing to save — the name, or the counter of a counted task — is outlined in red, and the editor stays open. **Delete** removes the task with its own entities.
+A field missing to save — the name, the counter of a counted task or the sensor of a level — is outlined in red, and the editor stays open. **Delete** removes the task with its own entities.
 
 > [!EXAMPLE]
 > Forgot to tap **Done** when you descaled the kettle last Sunday? **Edit** it, set **Last done** to Sunday, **Save**: the next date counts from Sunday.

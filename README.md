@@ -41,7 +41,7 @@ Home Assistant integration for the **household maintenance**: the consumables of
 - **Consumables found automatically** — any sensor whose name says what it is (filter, brush, mop, ink, toner, cartridge, drum…) and whose unit says how much is left (a percentage, or a time left in hours), plus the problem binary sensors of tanks and liquids (clean water empty, dirty water full, cleaning fluid…); found from the entity's translation key too, so it works whatever the language Home Assistant runs in; battery, signal and air-quality sensors are left out
 - **Days left estimated** from one sample a day, so a filter at 12 % shows "≈ 18 days" at its current pace
 - **Done** presses the device's own **reset button** when it has one (Roborock, Xiaomi…), and keeps a line in the history
-- **Manual tasks** every N days, weeks or months, in categories (home, safety, garden, vehicle…) — or **counted by a sensor** (every 15,000 km of the car's mileage, every 500 hours of a heat pump), with the days left estimated at your pace
+- **Manual tasks** every N days, weeks or months, in categories (home, safety, garden, vehicle…) — or **counted by a sensor** (every 15,000 km of the car's mileage, every 500 hours of a heat pump), with the days left estimated at your pace, or **due when a sensor reaches a level** (clean the solar panels at 3 % of soiling), with what it read before and after kept in the history
 - **Repeat** after done (from the last time) or on a **steady rhythm** (done late, the next time keeps its date); a task never done is due right away; **done on a day gone by** when you forgot to press Done
 - **Devices that say they want seeing to** found too: a binary sensor for maintenance, descaling or a filter to replace (cooker hood, coffee machine, purifier…), and the duration sensors of a consumable
 - **Statuses** — overdue, soon (within 14 days or at 15 % by default) and up to date, most urgent first; a consumable whose sensor is unavailable stays listed, greyed out, last (never counted nor reminded)
@@ -131,7 +131,7 @@ action: maintenance.add_task
 data:
   name: Descale the water heater
   every: 12
-  unit: months          # days, weeks, months or usage
+  unit: months          # days, weeks, months, usage or level
   repeat: after_done    # optional: after_done (default) or every (steady rhythm)
   last_done: "2026-05-01"   # optional: today when left out
   category: home        # optional
@@ -148,6 +148,17 @@ data:
   unit: usage
   source: sensor.car_mileage
   category: vehicle
+```
+
+A task due when a sensor reaches a level: `unit: level`, `source` the sensor, `every` the level (from -1,000,000 to 1,000,000), `direction` which side of it: `above` (at or above, the default) or `below` (at or below).
+
+```yaml
+action: maintenance.add_task
+data:
+  name: Clean the solar panels
+  every: 3
+  unit: level
+  source: sensor.energy_hub_soiling_loss
 ```
 
 | Action | What it does |
@@ -176,7 +187,7 @@ And one device per manual task, named after it:
 | Entity | What it shows |
 |---|---|
 | Due (binary sensor) | On while the task is overdue (never done included) |
-| Next due (sensor, date) | The day it is due; a counted task: the day it should be at the current pace |
+| Next due (sensor, date) | The day it is due; a counted task: the day it should be at the current pace; a task due at a level: today once it is reached |
 | Remaining (sensor) | Counted tasks: what is left to count, in the counter's unit (below 0 once overdue; refreshed at most once a minute, a due crossed at once) |
 | Done (button) | Marks it done today |
 
@@ -224,7 +235,7 @@ Every option is in the visual editor (the illustration theme included).
 
 1. Every hour (and at startup), the sensors are scanned for consumables; each one is sampled once a day.
 2. A consumable is **overdue** when empty, **soon** at or below the percentage threshold or when its estimated days left fall within the days threshold.
-3. A task is due its interval after the last time it was done (on a steady rhythm: one interval after the round it was done for, missed rounds skipped): **overdue** past that date, **soon** within the days threshold. A counted task is due once its counter has counted the interval since it was done: **soon** at or below the percentage threshold of the interval left, or when its estimated days left (from one reading a day) fall within the days threshold. A counter that changes unit is converted to the one it had first.
+3. A task is due its interval after the last time it was done (on a steady rhythm: one interval after the round it was done for, missed rounds skipped): **overdue** past that date, **soon** within the days threshold. A counted task is due once its counter has counted the interval since it was done: **soon** at or below the percentage threshold of the interval left, or when its estimated days left (from one reading a day) fall within the days threshold. A counter that changes unit is converted to the one it had first. A task due at a level is **overdue** while its sensor is at the level or past it, and **soon** when it is closer to it than the percentage threshold (15 % of the level); it has no date of its own. Once done, it is not due again for 14 days unless the sensor went back to normal in between, and the history keeps what the sensor read then and 7 days later.
 4. At the reminder time, what became overdue or soon since the last reminder is sent once.
 
 ## Development

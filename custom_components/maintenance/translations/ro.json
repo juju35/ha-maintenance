@@ -125,6 +125,10 @@
           "name": "Contor",
           "description": "Cu unitatea Contor: un senzor care numără crescător (ore de funcționare, km parcurși, cicluri); intervalul în unitatea lui."
         },
+        "direction": {
+          "name": "Sens",
+          "description": "Cu unitatea Nivelul unui senzor: de făcut când senzorul atinge sau depășește nivelul (dat la La fiecare), sau când este egal ori sub el."
+        },
         "last_done": {
           "name": "Ultima dată",
           "description": "Azi dacă e gol."
@@ -156,7 +160,8 @@
         "days": "Zile",
         "weeks": "Săptămâni",
         "months": "Luni",
-        "usage": "Contor"
+        "usage": "Contor",
+        "level": "Nivelul unui senzor"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "După efectuare",
         "every": "Ritm fix"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Egal sau peste",
+        "below": "Egal sau sub"
       }
     }
   },

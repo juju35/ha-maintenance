@@ -125,6 +125,10 @@
           "name": "Räknare",
           "description": "Med enheten Räknare: en sensor som räknar uppåt (drifttimmar, körda km, cykler); intervallet i dess enhet."
         },
+        "direction": {
+          "name": "Riktning",
+          "description": "Med enheten Sensornivå: ska göras när sensorn når eller överskrider nivån (angiven i Var), eller när den är lika med eller under den."
+        },
         "last_done": {
           "name": "Senast gjord",
           "description": "I dag om tomt."
@@ -156,7 +160,8 @@
         "days": "Dagar",
         "weeks": "Veckor",
         "months": "Månader",
-        "usage": "Räknare"
+        "usage": "Räknare",
+        "level": "Sensornivå"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Efter utfört",
         "every": "Fast rytm"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Lika med eller över",
+        "below": "Lika med eller under"
       }
     }
   },

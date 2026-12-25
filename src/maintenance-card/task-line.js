@@ -8,9 +8,13 @@ export var mtNum = (n, lang) => {
     return Number(n).toLocaleString(undefined, { maximumFractionDigits: 1 });
   }
 };
-// A task's line: never done, or when it is due (a counted task: what is left to count) and how often.
+// A task's line: what its sensor reads and the level it waits for, never done, or when it is due (a counted task: what is left to count) and how often.
 export var mtTaskDetail = (item, t, when, lang) => {
   var u = item.counter_unit || '';
+  if (item.unit === 'level') {
+    var amount = (n) => `${mtNum(n, lang)} ${u}`.trim();
+    return [item.reading != null ? amount(item.reading) : '', `${item.direction === 'below' ? '≤' : '≥'} ${amount(item.every)}`].filter(Boolean).join(' · ');
+  }
   var counted = item.unit === 'usage';
   var every = counted ? mtlFill(t.every_n, { n: mtNum(item.every, lang), u }).trim() : mtlFill(t[`every_${item.unit}`] || t.every_days, { n: item.every });
   if (item.never) return [t.never_done, every].join(' · ');
