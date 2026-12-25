@@ -125,6 +125,10 @@
           "name": "Licznik",
           "description": "Z jednostką Licznik: czujnik liczący w górę (godziny pracy, przejechane km, cykle); interwał w jego jednostce."
         },
+        "direction": {
+          "name": "Kierunek",
+          "description": "Z jednostką Poziom czujnika: do zrobienia, gdy czujnik osiągnie lub przekroczy poziom (podany w polu Co) albo gdy jest mu równy lub niższy."
+        },
         "last_done": {
           "name": "Ostatnio zrobione",
           "description": "Dziś, jeśli puste."
@@ -156,7 +160,8 @@
         "days": "Dni",
         "weeks": "Tygodnie",
         "months": "Miesiące",
-        "usage": "Licznik"
+        "usage": "Licznik",
+        "level": "Poziom czujnika"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Po wykonaniu",
         "every": "Stały rytm"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Równy lub wyższy",
+        "below": "Równy lub niższy"
       }
     }
   },

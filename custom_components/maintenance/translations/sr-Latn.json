@@ -125,6 +125,10 @@
           "name": "Brojač",
           "description": "Sa jedinicom Brojač: senzor koji broji naviše (sati rada, pređeni km, ciklusi); interval u njegovoj jedinici."
         },
+        "direction": {
+          "name": "Smer",
+          "description": "Uz jedinicu Nivo senzora: za uraditi kada senzor dostigne ili pređe nivo (naveden u polju Svakih), ili kada mu je jednak ili ispod njega."
+        },
         "last_done": {
           "name": "Poslednji put",
           "description": "Danas ako je prazno."
@@ -156,7 +160,8 @@
         "days": "Dani",
         "weeks": "Nedelje",
         "months": "Meseci",
-        "usage": "Brojač"
+        "usage": "Brojač",
+        "level": "Nivo senzora"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Posle urađenog",
         "every": "Stalan ritam"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Jednako ili iznad",
+        "below": "Jednako ili ispod"
       }
     }
   },

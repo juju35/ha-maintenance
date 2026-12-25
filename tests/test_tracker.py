@@ -1172,3 +1172,83 @@ async def test_smarttub_reset_in_the_app_tells_the_next_due(hass, tracker, freez
     hass.states.async_set(key, "on", {"days": 0})
     await hass.async_block_till_done()
     assert [e.data["status"] for e in events] == ["overdue", "overdue"]
+
+
+async def test_task_due_at_a_level(hass: HomeAssistant, tracker, freezer):
+    """Due when the sensor reaches the level, quiet while it settles after Done, what it read before and after kept."""
+    from pytest_homeassistant_custom_component.common import async_capture_events, async_fire_time_changed
+
+    async def reads(value) -> None:
+        hass.states.async_set("sensor.soiling_loss", str(value), {"unit_of_measurement": "%"})
+        await hass.async_block_till_done()
+
+    async def later(days: int) -> None:
+        freezer.tick(timedelta(days=days))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    await reads(1)
+    fields = {"name": "Clean the solar panels", "every": 3, "unit": "level", "source": "sensor.soiling_loss"}
+    response = await hass.services.async_call(DOMAIN, "add_task", fields, blocking=True, return_response=True)
+    await hass.async_block_till_done()
+    item_id = response["item"]
+    item = _item(tracker, item_id)
+    assert (item["status"], item["reading"], item["counter_unit"], item["direction"]) == ("ok", 1, "%", "above")
+    assert hass.states.get("sensor.clean_the_solar_panels_remaining") is None
+    events = async_capture_events(hass, "maintenance_due")
+    await reads(2.6)
+    assert _item(tracker, item_id)["status"] == "soon"
+    await reads(3)
+    assert _item(tracker, item_id)["status"] == "overdue"
+    assert hass.states.get("binary_sensor.clean_the_solar_panels_due").state == "on"
+    # The rain did it: no longer due, and told again the next time.
+    await reads(1)
+    assert _item(tracker, item_id)["status"] == "ok"
+    await reads(5)
+    assert [e.data["status"] for e in events] == ["soon", "overdue", "overdue"]
+
+    record = await tracker.async_done(item_id)
+    assert (record["before"], record["unit"]) == (5, "%")
+    assert _item(tracker, item_id)["status"] == "ok", "the sensor has not shown it yet"
+    await later(2)
+    await reads(1.2)
+    await later(6)
+    assert tracker.history[0]["after"] == 1.2
+    # Back up later: due again, without waiting for the end of the settling days.
+    await reads(4)
+    assert _item(tracker, item_id)["status"] == "overdue"
+
+    # Done, but nothing changed: due again after the settling days.
+    await tracker.async_done(item_id)
+    await later(13)
+    assert _item(tracker, item_id)["status"] == "ok"
+    await later(1)
+    assert _item(tracker, item_id)["status"] == "overdue"
+    hass.states.async_set("sensor.soiling_loss", "unavailable")
+    assert _item(tracker, item_id)["status"] == "unavailable"
+    await tracker.async_done(item_id)
+    assert "before" not in tracker.history[0]
+
+
+async def test_a_level_from_above_and_changed(hass: HomeAssistant, tracker):
+    import voluptuous as vol
+
+    hass.states.async_set("sensor.softener_salt", "40", {"unit_of_measurement": "%"})
+    task = tracker.save_task(
+        {"name": "Salt", "every": 20, "unit": "level", "direction": "below", "source": "sensor.softener_salt"}
+    )
+    item_id = f"task:{task['id']}"
+    assert _item(tracker, item_id)["status"] == "ok"
+    hass.states.async_set("sensor.softener_salt", "20", {"unit_of_measurement": "%"})
+    assert _item(tracker, item_id)["status"] == "overdue"
+    tracker.save_task({"id": task["id"], "every": 10, "unit": "level"})
+    assert _item(tracker, item_id)["status"] == "ok"
+    # A calendar task again: nothing of the level stays.
+    changed = tracker.save_task({"id": task["id"], "every": 3, "unit": "months"})
+    assert not {"source", "direction", "counter_unit", "settling", "measure"} & set(changed)
+    assert _item(tracker, item_id)["due"]
+    for wrong in ({"every": 3}, {"every": 2_000_000, "source": "sensor.x"}):
+        with pytest.raises(vol.Invalid):
+            await hass.services.async_call(DOMAIN, "add_task", {"name": "x", "unit": "level", **wrong}, blocking=True)
+    cold = {"name": "Frost", "every": -5, "unit": "level", "direction": "below", "source": "sensor.softener_salt"}
+    await hass.services.async_call(DOMAIN, "add_task", cold, blocking=True)

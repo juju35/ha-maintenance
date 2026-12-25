@@ -125,6 +125,10 @@
           "name": "Compteur",
           "description": "Avec l'unité Compteur : un capteur qui compte vers le haut (heures de marche, km parcourus, cycles) ; l'intervalle est dans son unité."
         },
+        "direction": {
+          "name": "Sens",
+          "description": "Avec l'unité Niveau d'un capteur : à faire quand le capteur atteint ou dépasse le niveau (donné dans Tous les), ou quand il l'atteint ou passe en dessous."
+        },
         "last_done": {
           "name": "Dernière fois",
           "description": "Aujourd'hui si vide."
@@ -156,7 +160,8 @@
         "days": "Jours",
         "weeks": "Semaines",
         "months": "Mois",
-        "usage": "Compteur"
+        "usage": "Compteur",
+        "level": "Niveau d'un capteur"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Après la dernière fois",
         "every": "Rythme fixe"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Atteint ou dépassé",
+        "below": "Atteint ou en dessous"
       }
     }
   },

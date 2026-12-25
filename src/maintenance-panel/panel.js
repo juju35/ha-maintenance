@@ -232,8 +232,9 @@ export class MaintenancePanel extends HTMLElement {
     } else if (act === 'save-task') {
       var form = this._form;
       var counted = form.unit === 'usage';
+      var level = form.unit === 'level';
       // Kept open, the missing field outlined: a task counted by a sensor needs its sensor.
-      if (!form?.name?.trim() || (counted && !form.source)) {
+      if (!form?.name?.trim() || ((counted || level) && !form.source)) {
         this._invalid = !form?.name?.trim() ? 'name' : 'source';
         this._render();
         return;
@@ -241,9 +242,14 @@ export class MaintenancePanel extends HTMLElement {
       this._form = null;
       this._invalid = '';
       var payload = { name: form.name.trim(), every: Number(form.every) || 1, unit: form.unit, category: form.category, repeat: form.repeat || 'after_done' };
-      if (counted) payload.source = form.source;
+      if (counted || level) payload.source = form.source;
+      if (level) {
+        // A level may be 0 or below; it has neither rhythm nor last time.
+        payload.every = Number(form.every) || 0;
+        payload.direction = form.direction || 'above';
+      }
       if (form.id) payload.id = form.id;
-      payload.last_done = form.last_done || null;
+      if (!level || form.last_done) payload.last_done = form.last_done || null;
       var icon = String(form.icon || '').trim();
       if (/^[a-z0-9-]+:[a-z0-9-]+$/.test(icon)) payload.icon = icon;
       this._ws({ type: 'maintenance/task', task: payload }, t.saved);
@@ -603,21 +609,31 @@ export class MaintenancePanel extends HTMLElement {
       ${items.length ? group(t.g_todo, todo, true) + (fine.length ? `<h2>${mtpEsc(t.g_ok)}</h2>${this._devices(fine, t)}` : '') + group(t.unavailable, gone, false) : `<div class="empty">${mtpEsc(t.nothing)}</div>`}`;
   }
 
+  // The sensors that measure something, for a task due at a level.
+  _sensors() {
+    return Object.values(this._hass?.states || {})
+      .filter((s) => s.entity_id.startsWith('sensor.') && s.state !== '' && Number.isFinite(Number(s.state)) && (s.attributes.unit_of_measurement || s.attributes.state_class))
+      .map((s) => ({ entity_id: s.entity_id, name: s.attributes.friendly_name || s.entity_id, unit: s.attributes.unit_of_measurement }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
   _editor(t) {
     var f = this._form;
     var counted = f.unit === 'usage';
-    var counters = this._data?.counters || [];
+    var level = f.unit === 'level';
+    var counters = level ? this._sensors() : this._data?.counters || [];
     if (f.source && !counters.some((c) => c.entity_id === f.source)) counters = [{ entity_id: f.source, name: f.source }, ...counters];
     var opt = (value, text, current) => `<option value="${value}"${String(value) === String(current) ? ' selected' : ''}>${mtpEsc(text)}</option>`;
     return `<section class="card form editor" data-key="editor-${mtpEsc(f.id || 'new')}"><h2>${mtpEsc(f.id ? t.edit : t.add_task)}</h2>
       <div class="grid4">
         <label class="field wide${this._invalid === 'name' ? ' invalid' : ''}"><span>${mtpEsc(t.f_name)}</span><input type="text" maxlength="80" data-field="name" value="${mtpEsc(f.name)}"></label>
-        <label class="field"><span>${mtpEsc(t.f_every)}</span><input type="number" min="${counted ? '0.1' : '1'}" max="${counted ? '1000000' : '999'}" step="${counted ? 'any' : '1'}" data-field="every" value="${mtpEsc(f.every)}"></label>
-        <label class="field"><span>${mtpEsc(t.f_unit)}</span><select data-field="unit">${['days', 'weeks', 'months', 'usage'].map((u) => opt(u, t[`u_${u}`], f.unit)).join('')}</select></label>
-        ${counted ? `<label class="field span2${this._invalid === 'source' ? ' invalid' : ''}"><span>${mtpEsc(t.f_source)}</span><select data-field="source">${counters.length ? `<option value=""></option>${counters.map((c) => opt(c.entity_id, `${c.name}${c.unit ? ` (${c.unit})` : ''}`, f.source)).join('')}` : `<option value="">${mtpEsc(t.no_counter)}</option>`}</select></label>` : ''}
-        <label class="field"><span>${mtpEsc(t.f_repeat)}</span><select data-field="repeat">${['after_done', 'every'].map((r) => opt(r, t[`r_${r}`], f.repeat || 'after_done')).join('')}</select></label>
+        ${level ? `<label class="field span2"><span>${mtpEsc(t.f_when)}</span><select data-field="direction">${['above', 'below'].map((v) => opt(v, t[`d_${v}`], f.direction || 'above')).join('')}</select></label>` : ''}
+        <label class="field"><span>${mtpEsc(level ? t.f_limit : t.f_every)}</span><input type="number" min="${level ? '-1000000' : counted ? '0.1' : '1'}" max="${level || counted ? '1000000' : '999'}" step="${level || counted ? 'any' : '1'}" data-field="every" value="${mtpEsc(f.every)}"></label>
+        <label class="field"><span>${mtpEsc(t.f_unit)}</span><select data-field="unit">${['days', 'weeks', 'months', 'usage', 'level'].map((u) => opt(u, t[`u_${u}`], f.unit)).join('')}</select></label>
+        ${counted || level ? `<label class="field span2${this._invalid === 'source' ? ' invalid' : ''}"><span>${mtpEsc(level ? t.ed_entity : t.f_source)}</span><select data-field="source">${counters.length ? `<option value=""></option>${counters.map((c) => opt(c.entity_id, `${c.name}${c.unit ? ` (${c.unit})` : ''}`, f.source)).join('')}` : `<option value="">${mtpEsc(t.no_counter)}</option>`}</select></label>` : ''}
+        ${level ? '' : `<label class="field"><span>${mtpEsc(t.f_repeat)}</span><select data-field="repeat">${['after_done', 'every'].map((r) => opt(r, t[`r_${r}`], f.repeat || 'after_done')).join('')}</select></label>`}
         <label class="field"><span>${mtpEsc(t.f_category)}</span><select data-field="category">${MTP_CATEGORIES.map((k) => opt(k, t[`cat_${k}`], f.category)).join('')}</select></label>
-        <label class="field"><span>${mtpEsc(t.f_last)}</span><input type="date" data-field="last_done" value="${mtpEsc(f.last_done || '')}"></label>
+        ${level ? '' : `<label class="field"><span>${mtpEsc(t.f_last)}</span><input type="date" data-field="last_done" value="${mtpEsc(f.last_done || '')}"></label>`}
         <label class="field"><span>${mtpEsc(t.f_icon)}</span><input type="text" maxlength="60" placeholder="mdi:wrench" data-field="icon" value="${mtpEsc(f.icon || '')}"></label>
       </div>
       <div class="actions">${f.id ? `<button class="btn danger" type="button" data-act="delete">${mtpEsc(t.delete)}</button>` : ''}<span class="grow"></span>
@@ -684,6 +700,12 @@ export class MaintenancePanel extends HTMLElement {
     return h.reset === 'app' ? t.h_app : '';
   }
 
+  // What the sensor of a task due at a level read when it was done, then some days later.
+  _measureLine(h, lang) {
+    if (h.before == null) return '';
+    return [h.before, h.after].filter((v) => v != null).map((v) => `${mtNum(v, lang)} ${h.unit || ''}`.trim()).join(' → ');
+  }
+
   _history(d, t) {
     var lang = this._hass.locale?.language || 'en';
     var rows = (d.history || []).map((h) => {
@@ -694,7 +716,7 @@ export class MaintenancePanel extends HTMLElement {
         when = h.time;
       }
       return `<div class="row r-ok"><span class="dot"><ha-icon icon="${h.kind === 'task' ? 'mdi:check' : 'mdi:autorenew'}"></ha-icon></span>
-        <span class="txt"><span class="nm">${mtpEsc(h.name)}</span><span class="sub">${mtpEsc([when, h.by ? mtpFill(t.h_by, { who: h.by }) : '', this._resetLine(h, t)].filter(Boolean).join(' · '))}</span></span>
+        <span class="txt"><span class="nm">${mtpEsc(h.name)}</span><span class="sub">${mtpEsc([when, h.by ? mtpFill(t.h_by, { who: h.by }) : '', this._resetLine(h, t), this._measureLine(h, lang)].filter(Boolean).join(' · '))}</span></span>
         <span class="tag">${mtpEsc(h.kind === 'task' ? t.f_tasks : t.f_consumables)}</span></div>`;
     });
     return rows.length ? `<div class="list">${rows.join('')}</div>` : `<div class="empty">${mtpEsc(t.h_empty)}</div>`;

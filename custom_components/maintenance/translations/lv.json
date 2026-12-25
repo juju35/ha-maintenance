@@ -125,6 +125,10 @@
           "name": "Skaitītājs",
           "description": "Ar vienību Skaitītājs: sensors, kas skaita augšup (darba stundas, nobraukti km, cikli); intervāls tā vienībās."
         },
+        "direction": {
+          "name": "Virziens",
+          "description": "Ar mērvienību Sensora līmenis: jādara, kad sensors sasniedz vai pārsniedz līmeni (norādīts laukā Ik pēc), vai kad tas ir vienāds vai zemāks."
+        },
         "last_done": {
           "name": "Pēdējo reizi izdarīts",
           "description": "Šodien, ja tukšs."
@@ -156,7 +160,8 @@
         "days": "Dienas",
         "weeks": "Nedēļas",
         "months": "Mēneši",
-        "usage": "Skaitītājs"
+        "usage": "Skaitītājs",
+        "level": "Sensora līmenis"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Pēc paveikšanas",
         "every": "Pastāvīgs ritms"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Vienāds vai augstāks",
+        "below": "Vienāds vai zemāks"
       }
     }
   },

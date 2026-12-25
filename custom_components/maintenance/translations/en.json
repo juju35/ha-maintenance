@@ -125,6 +125,10 @@
           "name": "Counter",
           "description": "With the unit Counter: a sensor that counts up (hours run, km driven, cycles); the interval is in its unit."
         },
+        "direction": {
+          "name": "Direction",
+          "description": "With the unit Sensor level: due when the sensor is at or above the level (given in Every), or at or below it."
+        },
         "last_done": {
           "name": "Last done",
           "description": "Today when left out."
@@ -156,7 +160,8 @@
         "days": "Days",
         "weeks": "Weeks",
         "months": "Months",
-        "usage": "Counter"
+        "usage": "Counter",
+        "level": "Sensor level"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "After done",
         "every": "Steady rhythm"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "At or above",
+        "below": "At or below"
       }
     }
   },

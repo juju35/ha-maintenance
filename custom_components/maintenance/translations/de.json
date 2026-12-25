@@ -125,6 +125,10 @@
           "name": "Zähler",
           "description": "Mit der Einheit Zähler: ein aufwärts zählender Sensor (Betriebsstunden, gefahrene km, Zyklen); das Intervall in seiner Einheit."
         },
+        "direction": {
+          "name": "Richtung",
+          "description": "Mit der Einheit Sensorwert: fällig, wenn der Sensor den Wert (unter Alle angegeben) erreicht oder überschreitet, oder ihn erreicht oder unterschreitet."
+        },
         "last_done": {
           "name": "Zuletzt erledigt",
           "description": "Heute, wenn leer."
@@ -156,7 +160,8 @@
         "days": "Tage",
         "weeks": "Wochen",
         "months": "Monate",
-        "usage": "Zähler"
+        "usage": "Zähler",
+        "level": "Sensorwert"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Nach Erledigung",
         "every": "Fester Rhythmus"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Erreicht oder darüber",
+        "below": "Erreicht oder darunter"
       }
     }
   },

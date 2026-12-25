@@ -45,6 +45,7 @@ COMMON = {"--success-color": "#43a047", "--warning-color": "#ffa600", "--error-c
 
 # Material Design Icons paths used by the card and the panel (from @mdi/js).
 ICONS = {
+    "mdi:solar-panel": "M4,2H20A2,2 0 0,1 22,4V14A2,2 0 0,1 20,16H15V20H18V22H13V16H11V22H6V20H9V16H4A2,2 0 0,1 2,14V4A2,2 0 0,1 4,2M4,4V8H11V4H4M4,14H11V10H4V14M20,14V10H13V14H20M20,4H13V8H20V4Z",
     "mdi:wrench-clock": "M10 6.2C10 4.3 8.8 2.6 7 2V5.7H4V2C2.2 2.6 1 4.3 1 6.2C1 8.1 2.2 9.8 4 10.4V21.4C4 21.8 4.2 22 4.5 22H6.5C6.8 22 7 21.8 7 21.5V10.5C8.8 9.9 10 8.2 10 6.2M16 8C16 8 15.9 8 16 8C12.1 8.1 9 11.2 9 15C9 18.9 12.1 22 16 22S23 18.9 23 15 19.9 8 16 8M16 20C13.2 20 11 17.8 11 15S13.2 10 16 10 21 12.2 21 15 18.8 20 16 20M15 11V16L18.6 18.2L19.4 17L16.5 15.3V11H15Z",
     "mdi:plus": "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",
     "mdi:brush": "M20.71,4.63L19.37,3.29C19,2.9 18.35,2.9 17.96,3.29L9,12.25L11.75,15L20.71,6.04C21.1,5.65 21.1,5 20.71,4.63M7,14A3,3 0 0,0 4,17C4,18.31 2.84,19 2,19C2.92,20.22 4.5,21 6,21A4,4 0 0,0 10,17A3,3 0 0,0 7,14Z",
@@ -115,6 +116,10 @@ ITEMS = [
     _task("t3", "Boiler and ventilation service", "mdi:wrench", "home", "ok", 214, 12, "months"),
     _task("t4", "Clean the gutters", "mdi:leaf", "garden", "ok", 96, 6, "months"),
     {
+        **_task("t7", "Clean the solar panels", "mdi:solar-panel", "home", "soon", None, 3, "level"),
+        "reading": 2.7, "counter_unit": "%", "direction": "above",
+    },
+    {
         **_task("t6", "Car oil change", "mdi:oil", "vehicle", "ok", 61, 15000, "usage"),
         "remaining": 4200, "counter_unit": "km", "percent": 28, "repeat": "after_done",
     },
@@ -162,6 +167,8 @@ PANEL_STATE = {
         {"id": "t2", "name": "Test the smoke detectors", "every": 1, "unit": "months", "category": "safety", "last_done": "2026-10-23"},
         {"id": "t3", "name": "Boiler and ventilation service", "every": 12, "unit": "months", "category": "home", "last_done": "2026-06-22"},
         {"id": "t4", "name": "Clean the gutters", "every": 6, "unit": "months", "category": "garden", "last_done": "2026-08-24"},
+        {"id": "t7", "name": "Clean the solar panels", "every": 3, "unit": "level", "category": "home", "last_done": "2026-09-03",
+         "source": "sensor.soiling_loss", "counter_unit": "%", "direction": "above", "icon": "mdi:solar-panel"},
         {"id": "t6", "name": "Car oil change", "every": 15000, "unit": "usage", "category": "vehicle", "last_done": "2026-06-02",
          "source": "sensor.car_mileage", "counter_unit": "km"},
     ],
@@ -170,6 +177,7 @@ PANEL_STATE = {
         {"time": "2026-11-12T18:40:00+01:00", "item": "task:t5", "name": "Clean the fridge water filter", "kind": "task", "by": "Sam"},
         {"time": "2026-11-05T10:03:00+01:00", "item": "sensor.printer_color_ink", "name": "Colour cartridge — Printer", "kind": "consumable", "by": "Alex"},
         {"time": "2026-10-23T08:30:00+02:00", "item": "task:t2", "name": "Test the smoke detectors", "kind": "task", "by": "Alex"},
+        {"time": "2026-09-03T11:20:00+02:00", "item": "task:t7", "name": "Clean the solar panels", "kind": "task", "by": "Sam", "before": 5, "after": 1, "unit": "%"},
     ],
     "found": [
         {"entity_id": i["id"], "name": i["name"], "category": i["category"], "source": i["source"], "ignored": False}

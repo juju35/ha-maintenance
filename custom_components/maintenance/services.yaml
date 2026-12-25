@@ -45,7 +45,7 @@ add_task:
       example: 12
       selector:
         number:
-          min: 1
+          min: -1000000
           max: 1000000
           step: any
           mode: box
@@ -59,6 +59,7 @@ add_task:
             - weeks
             - months
             - usage
+            - level
     repeat:
       default: after_done
       selector:
@@ -72,6 +73,14 @@ add_task:
       selector:
         entity:
           domain: sensor
+    direction:
+      default: above
+      selector:
+        select:
+          translation_key: direction
+          options:
+            - above
+            - below
     last_done:
       selector:
         date:

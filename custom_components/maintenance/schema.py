@@ -6,12 +6,18 @@ from typing import Any
 
 import voluptuous as vol
 
-from .const import MAX_EVERY, MAX_EVERY_USAGE, UNIT_USAGE
+from .const import MAX_EVERY, MAX_EVERY_USAGE, UNIT_LEVEL, UNIT_USAGE
 
 
 def valid_task(task: dict[str, Any]) -> dict[str, Any]:
-    """Days, weeks and months up to 999 (whole); a counter needs its sensor, and goes up to a million."""
-    if task.get("unit") == UNIT_USAGE:
+    """Days, weeks and months up to 999 (whole); a counter needs its sensor, and goes up to a million; a level too,
+    on either side of zero."""
+    if task.get("unit") == UNIT_LEVEL:
+        if not task.get("source"):
+            raise vol.Invalid("a task due at a level needs its sensor (source)", path=["source"])
+        if not abs(task["every"]) <= MAX_EVERY_USAGE:
+            raise vol.Invalid(f"every: between -{MAX_EVERY_USAGE} and {MAX_EVERY_USAGE}", path=["every"])
+    elif task.get("unit") == UNIT_USAGE:
         if not task.get("source"):
             raise vol.Invalid("a task counted by a sensor needs its sensor (source)", path=["source"])
         if not 0 < task["every"] <= MAX_EVERY_USAGE:

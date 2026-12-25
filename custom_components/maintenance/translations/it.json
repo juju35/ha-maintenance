@@ -125,6 +125,10 @@
           "name": "Contatore",
           "description": "Con l'unità Contatore: un sensore che conta in avanti (ore di funzionamento, km percorsi, cicli); l'intervallo è nella sua unità."
         },
+        "direction": {
+          "name": "Verso",
+          "description": "Con l'unità Livello di un sensore: da fare quando il sensore raggiunge o supera il livello (indicato in Ogni), oppure quando è uguale o inferiore."
+        },
         "last_done": {
           "name": "Ultima volta",
           "description": "Oggi se vuoto."
@@ -156,7 +160,8 @@
         "days": "Giorni",
         "weeks": "Settimane",
         "months": "Mesi",
-        "usage": "Contatore"
+        "usage": "Contatore",
+        "level": "Livello di un sensore"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Dopo averlo fatto",
         "every": "Ritmo fisso"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Uguale o superiore",
+        "below": "Uguale o inferiore"
       }
     }
   },

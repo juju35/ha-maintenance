@@ -125,6 +125,10 @@
           "name": "Teller",
           "description": "Met de eenheid Teller: een sensor die optelt (draaiuren, gereden km, cycli); het interval in zijn eenheid."
         },
+        "direction": {
+          "name": "Richting",
+          "description": "Met de eenheid Sensorwaarde: te doen wanneer de sensor de waarde (bij Elke) bereikt of overschrijdt, of eraan gelijk of lager is."
+        },
         "last_done": {
           "name": "Laatst gedaan",
           "description": "Vandaag als leeg."
@@ -156,7 +160,8 @@
         "days": "Dagen",
         "weeks": "Weken",
         "months": "Maanden",
-        "usage": "Teller"
+        "usage": "Teller",
+        "level": "Sensorwaarde"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Na gedaan",
         "every": "Vast ritme"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Gelijk of hoger",
+        "below": "Gelijk of lager"
       }
     }
   },

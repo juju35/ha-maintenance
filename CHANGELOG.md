@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Features
+- Tasks due **when a sensor reaches a level**, at or above it or at or below it: clean the solar panels when their soiling loss reaches 3 %, add salt to the softener under 20 %. Soon when it comes close, by the percentage threshold of Settings. In the panel, the unit **sensor level**; in `maintenance.add_task`, `unit: level` with `source`, `every` (the level) and `direction`.
+- Done on such a task keeps what the sensor read in the history, and what it reads a week later: *5 % → 1 %*. The task then waits up to 14 days for the sensor to show it before it is due again.
 - **Card**: a round button at the top right of the header opens the panel, on Due. Only the administrators see it, like the panel.
 
 ## 1.7.1 - 2026-12-24

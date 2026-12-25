@@ -125,6 +125,10 @@
           "name": "Števec",
           "description": "Z enoto Števec: senzor, ki šteje navzgor (obratovalne ure, prevoženi km, cikli); interval v njegovi enoti."
         },
+        "direction": {
+          "name": "Smer",
+          "description": "Z enoto Raven senzorja: opraviti, ko senzor doseže ali preseže raven (navedeno v polju Vsakih), ali ko ji je enak ali pod njo."
+        },
         "last_done": {
           "name": "Nazadnje opravljeno",
           "description": "Danes, če je prazno."
@@ -156,7 +160,8 @@
         "days": "Dnevi",
         "weeks": "Tedni",
         "months": "Meseci",
-        "usage": "Števec"
+        "usage": "Števec",
+        "level": "Raven senzorja"
       }
     },
     "category": {
@@ -182,6 +187,12 @@
       "options": {
         "after_done": "Po opravljenem",
         "every": "Stalni ritem"
+      }
+    },
+    "direction": {
+      "options": {
+        "above": "Enako ali nad",
+        "below": "Enako ali pod"
       }
     }
   },

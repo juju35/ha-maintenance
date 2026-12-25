@@ -23,7 +23,18 @@ CATEGORIES: Final = ("vacuum", "purifier", "printer", "safety", "home", "garden"
 UNITS: Final = ("days", "weeks", "months")
 # A task counted by a sensor that counts up (hours run, km driven, cycles) instead of days on the calendar.
 UNIT_USAGE: Final = "usage"
-TASK_UNITS: Final = (*UNITS, UNIT_USAGE)
+# A task due when a sensor reaches a level (the dirt on the solar panels, a filter's pressure): ``every`` is the level.
+UNIT_LEVEL: Final = "level"
+TASK_UNITS: Final = (*UNITS, UNIT_USAGE, UNIT_LEVEL)
+# The units that follow a sensor, not the calendar.
+SENSOR_UNITS: Final = (UNIT_USAGE, UNIT_LEVEL)
+DIRECTION_ABOVE: Final = "above"
+DIRECTION_BELOW: Final = "below"
+DIRECTIONS: Final = (DIRECTION_ABOVE, DIRECTION_BELOW)
+# Done, a sensor can take a while to show it: not due again for these days unless it went back to normal meanwhile.
+SETTLE_DAYS: Final = 14
+# What the sensor reads this many days later goes beside what it read when done, in the history.
+MEASURE_DAYS: Final = 7
 # How the next time is counted: from the day it was done, or on a steady rhythm (done late, the next time stays
 # where it would have been: bins out every Tuesday stays on Tuesday).
 REPEAT_AFTER_DONE: Final = "after_done"
@@ -75,6 +86,7 @@ ATTR_CATEGORY: Final = "category"
 ATTR_ICON: Final = "icon"
 ATTR_REPEAT: Final = "repeat"
 ATTR_SOURCE: Final = "source"
+ATTR_DIRECTION: Final = "direction"
 # The day it was done, when not today (forgot to press Done).
 ATTR_DATE: Final = "date"
 # A SmartTub reminder done: also reset it in SmartTub to this many days (its reset_reminder accepts 30 to 365).
