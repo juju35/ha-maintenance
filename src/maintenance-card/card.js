@@ -106,7 +106,7 @@ export class MaintenanceCard extends HTMLElement {
     this._hass = hass;
     var id = this._config?.entity || (this._found && hass.states[this._found] ? this._found : (this._found = mtFind(hass)));
     var st = id ? hass.states[id] : undefined;
-    var sig = [st, hass.themes?.darkMode, hass.locale?.language, hass.language, this._config];
+    var sig = [st, hass.themes?.darkMode, hass.locale?.language, hass.language, !!hass.panels?.['home-maintenance'], this._config];
     if (this._sig && sig.every((v, i) => v === this._sig[i])) return;
     this._sig = sig;
     this._render();
