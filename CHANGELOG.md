@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8.0 - 2026-12-25
 
 ### Features
 - Tasks due **when a sensor reaches a level**, at or above it or at or below it: clean the solar panels when their soiling loss reaches 3 %, add salt to the softener under 20 %. Soon when it comes close, by the percentage threshold of Settings. In the panel, the unit **sensor level**; in `maintenance.add_task`, `unit: level` with `source`, `every` (the level) and `direction`.
