@@ -18,6 +18,8 @@ type: custom:maintenance-card
 
 ![Maintenance card](shot:card|400)
 
+The round button at the top right opens the panel, on **Due**. Only administrators see it, like the panel.
+
 When everything is up to date:
 
 ![Maintenance card, all up to date](shot:card-ok|400)
