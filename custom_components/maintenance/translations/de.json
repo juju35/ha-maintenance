@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub hat das Zurücksetzen nicht angenommen: {error}"
     },
+    "reset_in_progress": {
+      "message": "Für diese Erinnerung läuft bereits eine Anfrage an SmartTub: Warte auf die Antwort."
+    },
     "snooze_not_supported": {
       "message": "Nur eine SmartTub-Erinnerung kann verschoben werden, um 10 bis 120 Tage."
     },

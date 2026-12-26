@@ -137,7 +137,7 @@ export class MaintenancePanel extends HTMLElement {
       this._toast = typeof done === 'function' ? done(result) : done;
       long = typeof done === 'function';
     } catch (err) {
-      this._toast = `${this._t().error}: ${err?.message || err}`;
+      this._toast = err?.code === 'reset_in_progress' ? this._t().st_busy : `${this._t().error}: ${err?.message || err}`;
       long = true;
     }
     clearTimeout(this._toastTimer);
@@ -173,7 +173,7 @@ export class MaintenancePanel extends HTMLElement {
       // A SmartTub reminder: asked first whether to reset it in SmartTub too (Done here alone leaves it due there).
       if (item && item.reset_service != null) {
         this._form = null;
-        this._reset = { item: item.id, name: item.name, service: !!item.reset_service, on: !!item.reset_service, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
+        this._reset = { item: item.id, name: item.name, service: !!item.reset_service, on: !!item.reset_service && !item.asked, asked: item.asked, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
         this._render();
       } else this._ws({ type: 'maintenance/done', item: el.dataset.item }, t.saved);
     } else if (act === 'reset-cancel') {
@@ -641,13 +641,15 @@ export class MaintenancePanel extends HTMLElement {
         <button class="btn primary" type="button" data-act="save-task">${mtpEsc(t.save)}</button></div></section>`;
   }
 
-  // Marking a SmartTub reminder done: at the top, like the task editor. Its reset is offered when SmartTub's action
+  // Marking a SmartTub reminder done: at the top, like the task editor. After a reset that was never confirmed, the box
+  // says so and its reset starts unticked: sending another one takes a tick. Its reset is offered when SmartTub's action
   // is there (with the days it last started a cycle from), otherwise a reminder to confirm it in the SmartTub app.
   _resetBox(t) {
     var r = this._reset;
     var reset = r.service && r.on;
     var off = r.busy ? ' disabled' : '';
     return `<section class="card form editor" data-key="reset-${mtpEsc(r.item)}"><h2>${mtpEsc(r.name)}</h2>
+      ${r.service && r.asked ? `<p class="note st-asked">${mtpEsc(mtpFill(t.st_asked, { n: r.asked.days, when: this._when(r.asked.time) }))}</p>` : ''}
       ${r.service ? `<label class="st-check"><input type="checkbox" data-reset="on"${r.on ? ' checked' : ''}${off}><span>${mtpEsc(t.st_reset)}</span></label>` : ''}
       ${reset ? `<label class="field narrow${r.invalid ? ' invalid' : ''}"><span>${mtpEsc(t.st_days)}</span><input type="number" min="30" max="365" step="1" placeholder="30–365" data-reset="days" value="${mtpEsc(r.days)}"${off}></label>` : `<p class="note">${mtpEsc(t.st_note)}</p>`}
       <div class="actions"><span class="grow"></span>
@@ -693,10 +695,20 @@ export class MaintenancePanel extends HTMLElement {
       ${dated.length ? `<div class="list">${dated.map((i) => `<div class="row r-${MTP_TONE[i.status]}"><span class="date">${mtpEsc(day(i.days_left))}</span><span class="dot"><ha-icon icon="${mtpEsc(i.icon || 'mdi:wrench')}"></ha-icon></span><span class="txt"><span class="nm">${mtpEsc(i.name)}</span><span class="sub">${mtpEsc(this._line(i, t))}</span></span><span class="acts"><button class="btn" type="button" data-act="done" data-item="${mtpEsc(i.id)}">${mtpEsc(t.done)}</button></span></div>`).join('')}</div>` : `<div class="empty">${mtpEsc(t.no_due)}</div>`}`;
   }
 
+  _when(time) {
+    try {
+      return new Date(time).toLocaleDateString(this._hass.locale?.language || 'en', { day: 'numeric', month: 'short' });
+    } catch (_err) {
+      return String(time).slice(0, 10);
+    }
+  }
+
   // A SmartTub reminder's line in the history: reset there, sent but not confirmed, or to confirm in its app.
   _resetLine(h, t) {
     if (h.reset === 'confirmed') return mtpFill(t.h_reset, { n: h.reset_days });
-    if (h.reset === 'unconfirmed') return t.h_wait;
+    if (h.reset === 'unconfirmed') {
+      return [mtpFill(t.h_wait, { n: h.reset_days }), h.seen ? mtpFill(t.h_seen, { n: h.seen.days, when: this._when(h.seen.time) }) : ''].filter(Boolean).join(' · ');
+    }
     return h.reset === 'app' ? t.h_app : '';
   }
 
@@ -836,6 +848,7 @@ export class MaintenancePanel extends HTMLElement {
       .editor { border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
       .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .grow { flex: 1; }
       .st-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--primary-text-color); cursor: pointer; }
+      .note.st-asked { color: var(--primary-text-color); padding-left: 10px; border-left: 3px solid var(--warning-color, #ffa600); }
       .st-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
       .field.narrow { max-width: 220px; }
       .note { margin: 0; font-size: 13px; color: var(--secondary-text-color); }

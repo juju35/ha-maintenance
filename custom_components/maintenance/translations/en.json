@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub did not take the reset: {error}"
     },
+    "reset_in_progress": {
+      "message": "A request for this reminder is already on its way to SmartTub: wait for its answer."
+    },
     "snooze_not_supported": {
       "message": "Only a SmartTub reminder can be snoozed, for 10 to 120 days."
     },

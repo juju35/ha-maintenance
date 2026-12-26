@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub не прие нулирането: {error}"
     },
+    "reset_in_progress": {
+      "message": "Заявка за това напомняне вече е изпратена до SmartTub: изчакайте отговора."
+    },
     "snooze_not_supported": {
       "message": "Само напомняне на SmartTub може да се отложи, с 10 до 120 дни."
     },

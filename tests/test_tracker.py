@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date, timedelta
 
 import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -982,6 +983,78 @@ async def test_smarttub_done_resets_the_reminder(hass, tracker, hass_ws_client, 
     assert len(tracker.history) == count
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call("maintenance", "done", {"item": key, "days": 120}, blocking=True)
+
+
+async def test_smarttub_one_request_at_a_time(hass, tracker, monkeypatch, freezer):
+    """A second request is refused while the first waits; an unconfirmed one is told, then the late cycle (#41)."""
+    freezer.move_to("2026-12-24 10:00:00")
+    entity = er.async_get(hass).async_get_or_create("binary_sensor", "smarttub", "filter", translation_key="reminder")
+    key = entity.entity_id
+    hass.states.async_set(key, "on", {"days": 0})
+    tracker.async_discover()
+    calls = []
+
+    async def silent(call):
+        calls.append(call.data["days"])
+
+    hass.services.async_register("smarttub", "reset_reminder", silent)
+    hass.services.async_register("smarttub", "snooze_reminder", silent)
+    waiting, answer = asyncio.Event(), asyncio.Event()
+
+    async def hold(_event, _timeout):
+        waiting.set()
+        await answer.wait()
+        return False
+
+    monkeypatch.setattr("custom_components.maintenance.tracker._reported", hold)
+    first = hass.async_create_task(tracker.async_done(key, reset_days=45))
+    await waiting.wait()
+    for other in (
+        tracker.async_done(key, reset_days=45),
+        tracker.async_done(key),
+        tracker.async_snooze(key, 20),
+    ):
+        with pytest.raises(ResetError) as err:
+            await other
+        assert err.value.key == "reset_in_progress"
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call("maintenance", "done", {"item": key, "days": 45}, blocking=True)
+    answer.set()
+    record = await first
+    assert calls == [45] and len(tracker.history) == 1
+    assert record["reset"] == "unconfirmed" and record["reset_days"] == 45
+    assert _item(tracker, key)["asked"] == {"days": 45, "time": record["time"]}
+    assert tracker.summary()["items"][0]["asked"]["days"] == 45
+
+    # The spa reports the new cycle two days later: added to the line, which keeps saying it was not confirmed.
+    freezer.move_to("2026-12-26 10:00:00")
+    hass.states.async_set(key, "off", {"days": 43})
+    await hass.async_block_till_done()
+    late = tracker.history[0]
+    assert late["reset"] == "unconfirmed" and late["time"] == record["time"]
+    assert late["seen"]["days"] == 43 and late["seen"]["time"].startswith("2026-12-26")
+    assert _item(tracker, key)["asked"] is None
+
+    # The next cycles are not the answer to that request.
+    hass.states.async_set(key, "off", {"days": 90})
+    await hass.async_block_till_done()
+    assert tracker.history[0]["seen"]["days"] == 43
+
+
+async def test_smarttub_request_refused_leaves_the_way_free(hass, tracker):
+    entity = er.async_get(hass).async_get_or_create("binary_sensor", "smarttub", "again", translation_key="reminder")
+    hass.states.async_set(entity.entity_id, "on", {"days": 0})
+    tracker.async_discover()
+
+    async def refused(call):
+        raise HomeAssistantError("cloud down")
+
+    hass.services.async_register("smarttub", "reset_reminder", refused)
+    for _ in range(2):
+        with pytest.raises(ResetError) as err:
+            await tracker.async_done(entity.entity_id, reset_days=45)
+        assert err.value.key == "reset_failed"
+    assert _item(tracker, entity.entity_id)["asked"] is None
 
 
 async def test_smarttub_snooze_and_default_days(hass, tracker, hass_ws_client):

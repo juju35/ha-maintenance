@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub accepterede ikke nulstillingen: {error}"
     },
+    "reset_in_progress": {
+      "message": "En anmodning for denne påmindelse er allerede på vej til SmartTub: vent på svaret."
+    },
     "snooze_not_supported": {
       "message": "Kun en SmartTub-påmindelse kan udsættes, 10 til 120 dage."
     },

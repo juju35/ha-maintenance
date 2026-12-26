@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.0 - 2026-12-26
+
+### Features
+- SmartTub reminders: after a reset that was never confirmed, the box of **Done** says when it was sent and for how many days, and its reset is no longer ticked: sending another one takes a tick (#41).
+- History: an unconfirmed reset shows the days asked for, and the new cycle when the spa reports one later, without changing what the line said (#41).
+
+### Fixes
+- SmartTub reminders: one request at a time for each. Two sent together, from the card and the panel, were both said confirmed by a single answer of the spa (#41).
+
 ## 1.8.0 - 2026-12-25
 
 ### Features

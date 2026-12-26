@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub nepieņēma atiestatīšanu: {error}"
     },
+    "reset_in_progress": {
+      "message": "Pieprasījums par šo atgādinājumu jau ir nosūtīts uz SmartTub: gaidiet atbildi."
+    },
     "snooze_not_supported": {
       "message": "Atlikt var tikai SmartTub atgādinājumu, par 10 līdz 120 dienām."
     },

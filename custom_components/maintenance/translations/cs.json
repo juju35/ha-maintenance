@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub nepřijal resetování: {error}"
     },
+    "reset_in_progress": {
+      "message": "Požadavek na tuto připomínku je již na cestě do SmartTub: počkejte na odpověď."
+    },
     "snooze_not_supported": {
       "message": "Odložit lze jen připomínku SmartTub, o 10 až 120 dní."
     },

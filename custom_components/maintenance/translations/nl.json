@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub heeft de reset niet aanvaard: {error}"
     },
+    "reset_in_progress": {
+      "message": "Er is al een verzoek voor deze herinnering onderweg naar SmartTub: wacht op het antwoord."
+    },
     "snooze_not_supported": {
       "message": "Alleen een SmartTub-herinnering kan worden uitgesteld, 10 tot 120 dagen."
     },

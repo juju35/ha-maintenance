@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub nu a acceptat resetarea: {error}"
     },
+    "reset_in_progress": {
+      "message": "O cerere pentru acest memento este deja în curs către SmartTub: așteptați răspunsul."
+    },
     "snooze_not_supported": {
       "message": "Doar un memento SmartTub poate fi amânat, cu 10 până la 120 de zile."
     },

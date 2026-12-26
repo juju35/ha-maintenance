@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub није прихватио ресетовање: {error}"
     },
+    "reset_in_progress": {
+      "message": "Захтев за овај подсетник је већ послат SmartTub-у: сачекајте одговор."
+    },
     "snooze_not_supported": {
       "message": "Само SmartTub подсетник може да се одложи, за 10 до 120 дана."
     },

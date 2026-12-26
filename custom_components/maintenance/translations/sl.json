@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub ni sprejel ponastavitve: {error}"
     },
+    "reset_in_progress": {
+      "message": "Zahteva za ta opomnik je že na poti v SmartTub: počakajte na odgovor."
+    },
     "snooze_not_supported": {
       "message": "Odložiti je mogoče le opomnik SmartTub, za 10 do 120 dni."
     },
