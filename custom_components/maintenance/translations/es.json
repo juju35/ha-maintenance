@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub no aceptó el restablecimiento: {error}"
     },
+    "reset_in_progress": {
+      "message": "Ya hay una solicitud en curso a SmartTub para este recordatorio: espera la respuesta."
+    },
     "snooze_not_supported": {
       "message": "Solo un recordatorio de SmartTub puede posponerse, de 10 a 120 días."
     },

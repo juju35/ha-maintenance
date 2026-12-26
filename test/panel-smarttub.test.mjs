@@ -117,3 +117,21 @@ test("the history says what became of a SmartTub reminder", () => {
   assert.equal(panel._resetLine({ reset: "app" }, t), t.h_app);
   assert.equal(panel._resetLine({}, t), "");
 });
+
+test("a reset never confirmed is told, and another one takes a tick; the history keeps both dates (#41)", () => {
+  const { panel, sent, click } = panelOf();
+  panel._data = { items: [{ ...spa(true, 45), asked: { days: 45, time: "2026-12-24T10:00:00+01:00" } }] };
+  click("done", "binary_sensor.spa_water");
+  const box = panel._resetBox(panel._t());
+  assert.match(box, /Already sent on Dec 24 \(45 days\), not confirmed/);
+  assert.doesNotMatch(box, /data-reset="on" checked/);
+  click("reset-done");
+  assert.equal(sent[0].message.days, undefined);
+  click("done", "binary_sensor.spa_water");
+  panel._reset.on = true;
+  click("reset-done");
+  assert.equal(sent[1].message.days, 45);
+  const line = (h) => panel._resetLine({ reset: "unconfirmed", reset_days: 45, ...h }, panel._t());
+  assert.equal(line({}), "sent to SmartTub (45 d), not confirmed");
+  assert.equal(line({ seen: { days: 43, time: "2026-12-26T10:00:00+01:00" } }), "sent to SmartTub (45 d), not confirmed · new cycle seen on Dec 26 (43 d)");
+});

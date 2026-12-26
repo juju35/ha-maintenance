@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "A SmartTub nem fogadta el a visszaállítást: {error}"
     },
+    "reset_in_progress": {
+      "message": "Ehhez az emlékeztetőhöz már folyamatban van egy kérés a SmartTub felé: várja meg a választ."
+    },
     "snooze_not_supported": {
       "message": "Csak SmartTub emlékeztető halasztható, 10–120 nappal."
     },

@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub tog inte emot återställningen: {error}"
     },
+    "reset_in_progress": {
+      "message": "En begäran för den här påminnelsen är redan på väg till SmartTub: vänta på svaret."
+    },
     "snooze_not_supported": {
       "message": "Endast en SmartTub-påminnelse kan skjutas upp, 10 till 120 dagar."
     },

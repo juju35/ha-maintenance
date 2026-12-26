@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub nie przyjął resetu: {error}"
     },
+    "reset_in_progress": {
+      "message": "Żądanie dla tego przypomnienia jest już w drodze do SmartTub: poczekaj na odpowiedź."
+    },
     "snooze_not_supported": {
       "message": "Odłożyć można tylko przypomnienie SmartTub, o 10–120 dni."
     },

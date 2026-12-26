@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "O SmartTub não aceitou a reposição: {error}"
     },
+    "reset_in_progress": {
+      "message": "Já há uma solicitação em andamento para o SmartTub para este lembrete: aguarde a resposta."
+    },
     "snooze_not_supported": {
       "message": "Só um lembrete SmartTub pode ser adiado, de 10 a 120 dias."
     },

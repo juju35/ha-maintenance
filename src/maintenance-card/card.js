@@ -209,7 +209,16 @@ export class MaintenanceCard extends HTMLElement {
     if (r.result) inner = `<p class="note">${mtEsc(r.result)}</p>`;
     else {
       var reset = r.service && r.on;
-      inner = `${r.service ? `<label class="st-check"><input type="checkbox" data-reset="on"${r.on ? ' checked' : ''}${off}><span>${mtEsc(t.st_reset)}</span></label>` : ''}
+      var asked = '';
+      if (r.service && r.asked) {
+        var when = String(r.asked.time).slice(0, 10);
+        try {
+          when = new Date(r.asked.time).toLocaleDateString(mtLang(this._hass, this._config), { day: 'numeric', month: 'short' });
+        } catch (_err) {}
+        // Sent before and never confirmed: the reset starts unticked, sending another one takes a tick.
+        asked = `<p class="note st-asked">${mtEsc(mtFill(t.st_asked, { n: r.asked.days, when }))}</p>`;
+      }
+      inner = `${asked}${r.service ? `<label class="st-check"><input type="checkbox" data-reset="on"${r.on ? ' checked' : ''}${off}><span>${mtEsc(t.st_reset)}</span></label>` : ''}
         ${reset ? `<label class="st-days${r.invalid ? ' invalid' : ''}"><span>${mtEsc(t.st_days)}</span><input type="number" min="30" max="365" step="1" placeholder="30–365" data-reset="days" value="${mtEsc(r.days)}"${off}></label>` : `<p class="note">${mtEsc(t.st_note)}</p>`}
         <div class="st-acts"><button class="btn" type="button" data-reset-act="cancel"${off}>${mtEsc(t.cancel)}</button><button class="btn primary" type="button" data-reset-act="done"${off}>${mtEsc(r.busy ? '…' : t.done)}</button></div>
         ${r.snoozable ? `<div class="st-acts st-snooze"><label class="st-days${r.snoozeInvalid ? ' invalid' : ''}"><span>${mtEsc(t.st_snooze_days)}</span><input type="number" min="10" max="120" step="1" placeholder="10–120" data-reset="snooze" value="${mtEsc(r.snooze)}"${off}></label><button class="btn" type="button" data-reset-act="snooze"${off}>${mtEsc(t.st_snooze)}</button></div>` : ''}`;
@@ -301,7 +310,7 @@ export class MaintenanceCard extends HTMLElement {
     // A SmartTub reminder: Done here alone leaves it due in SmartTub, so the card asks first.
     if (item && item.reset_service != null) {
       clearTimeout(this._resetTimer);
-      this._reset = { item: item.id, name: item.name, service: !!item.reset_service, on: !!item.reset_service, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
+      this._reset = { item: item.id, name: item.name, service: !!item.reset_service, on: !!item.reset_service && !item.asked, asked: item.asked, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
       this._render();
       return;
     }
@@ -382,6 +391,7 @@ export class MaintenanceCard extends HTMLElement {
       .st-box { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; padding: 10px 12px; border-radius: 10px;
                 border: 1px solid color-mix(in srgb, var(--mt-accent) 40%, transparent); background: var(--secondary-background-color, rgba(127,127,127,.08)); }
       .st-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--primary-text-color); cursor: pointer; }
+      .note.st-asked { color: var(--primary-text-color); padding-left: 10px; border-left: 3px solid var(--mt-warn); }
       .st-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--mt-accent); }
       .st-days { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--secondary-text-color); }
       .st-days input { font: inherit; font-size: 14px; width: 120px; padding: 6px 8px; border-radius: 10px; color: var(--primary-text-color);

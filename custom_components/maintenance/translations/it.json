@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub non ha accettato la reimpostazione: {error}"
     },
+    "reset_in_progress": {
+      "message": "Una richiesta per questo promemoria è già in corso verso SmartTub: attendi la risposta."
+    },
     "snooze_not_supported": {
       "message": "Solo un promemoria SmartTub può essere posticipato, da 10 a 120 giorni."
     },

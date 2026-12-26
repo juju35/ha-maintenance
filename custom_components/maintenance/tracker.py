@@ -333,6 +333,8 @@ class MaintenanceTracker:
         # clearing an outstanding event restored from disk or seen before a disconnect.
         self._first_off: dict[str, datetime] = {}
         self._synced: set[str] = set()
+        # The SmartTub reminders with a request on its way, from the panel, a card or an action: one at a time each.
+        self._asking: set[str] = set()
         self._found: dict[str, dict[str, Any]] = {}
         self._listeners: list[CALLBACK_TYPE] = []
         self._unsubs: list[Callable[[], None]] = []
@@ -1255,11 +1257,30 @@ class MaintenanceTracker:
             anchors[entity_id]["snoozed"] = True
         if previous.get("snoozed_to") is not None and previous["snoozed_to"] != days:
             anchors[entity_id]["snoozed_to"] = previous["snoozed_to"]  # Still on its way.
+        if went_up and not snoozed and entity_id not in self._asking:
+            # A reset that was not confirmed in time, then a new cycle: added to its record, which keeps what it said.
+            record = self._last_reset(entity_id)
+            if record and record["reset"] == RESET_UNCONFIRMED and "seen" not in record:
+                record["seen"] = {"time": dt_util.now().isoformat(), "days": days}
         if went_up:
             # A new countdown (reset or snoozed, here or in the SmartTub app): its next due is told again.
             self._data["told"].pop(entity_id, None)
             self._data["notified"].pop(entity_id, None)
         self._store.async_delay_save(lambda: self._data, SAVE_DELAY)
+
+    def _last_reset(self, entity_id: str) -> dict[str, Any] | None:
+        """The last record of a SmartTub reminder, with what became of its reset."""
+        return next((h for h in self.history if h["item"] == entity_id and h.get("reset")), None)
+
+    def _asked(self, entity_id: str, days: int | None, today: date) -> dict[str, Any] | None:
+        """The reset sent and never confirmed, while the count is lower than it would have left it; else None."""
+        record = self._last_reset(entity_id)
+        if not record or record["reset"] != RESET_UNCONFIRMED or "seen" in record:
+            return None
+        sent = dt_util.as_local(datetime.fromisoformat(record["time"])).date()
+        if days is not None and days >= record["reset_days"] - (today - sent).days - 1:
+            return None  # Taken after all: a day of margin for the spa's own clock.
+        return {"days": record["reset_days"], "time": record["time"]}
 
     def _reminder_item(self, entity_id: str, info: dict[str, Any], today: date) -> dict[str, Any]:
         state = self.hass.states.get(entity_id)
@@ -1273,6 +1294,8 @@ class MaintenanceTracker:
             "reset_days": period
             if period and SMARTTUB_RESET_MIN <= period <= SMARTTUB_RESET_MAX
             else info.get("default_days"),
+            # Asked for already, without an answer: the panel and the card say so before sending another one.
+            "asked": self._asked(entity_id, days, today),
         }
         if reason or not anchor or anchor.get("days") != days:
             return item | {"reading_error": reason or "unavailable"}
@@ -1325,7 +1348,7 @@ class MaintenanceTracker:
         items = self.items()
         keep = ("id", "kind", "name", "category", "icon", "source", "percent", "hours", "days_left", "due", "status")
         keep += ("every", "unit", "can_reset", "state", "never", "remaining", "counter_unit")
-        keep += ("reset_service", "snooze_service", "reset_days")
+        keep += ("reset_service", "snooze_service", "reset_days", "asked")
         return {"counts": self.counts(items), "items": [{k: i.get(k) for k in keep} for i in items[:limit]]}
 
     @property
@@ -1363,6 +1386,8 @@ class MaintenanceTracker:
             info = self._found.get(item_id)
             if info is None:
                 raise KeyError(item_id)
+            if item_id in self._asking:
+                raise ResetError("reset_in_progress")
             if info["reset"]:
                 try:
                     await self.hass.services.async_call("button", "press", {"entity_id": info["reset"]}, blocking=True)
@@ -1408,6 +1433,8 @@ class MaintenanceTracker:
             raise KeyError(item_id)
         if not info.get("smarttub") or not SMARTTUB_SNOOZE_MIN <= days <= SMARTTUB_SNOOZE_MAX:
             raise ResetError("snooze_not_supported")
+        if item_id in self._asking:
+            raise ResetError("reset_in_progress")
         anchor = self._data["smarttub"].setdefault(item_id, {})
         anchor["snoozed_to"] = days
         try:
@@ -1444,6 +1471,7 @@ class MaintenanceTracker:
                 reported.set()
 
         unsub = async_track_state_change_event(self.hass, [entity_id], changed)
+        self._asking.add(entity_id)
         try:
             try:
                 await self.hass.services.async_call(
@@ -1456,6 +1484,7 @@ class MaintenanceTracker:
             return await _reported(reported, SMARTTUB_CONFIRM_TIMEOUT)
         finally:
             unsub()
+            self._asking.discard(entity_id)
 
     def _measure(self, task: dict[str, Any], record: dict[str, Any], now: bool) -> None:
         """What the sensor of a level read when done, in its record; read again some days later (_follow_levels)."""

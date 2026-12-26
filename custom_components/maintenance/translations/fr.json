@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "SmartTub n'a pas accepté la réinitialisation : {error}"
     },
+    "reset_in_progress": {
+      "message": "Une demande est déjà en cours auprès de SmartTub pour ce rappel : attendez sa réponse."
+    },
     "snooze_not_supported": {
       "message": "Seul un rappel SmartTub peut être reporté, de 10 à 120 jours."
     },

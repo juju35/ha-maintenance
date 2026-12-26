@@ -215,6 +215,9 @@
     "reset_failed": {
       "message": "Το SmartTub δεν δέχτηκε την επαναφορά: {error}"
     },
+    "reset_in_progress": {
+      "message": "Υπάρχει ήδη αίτημα προς το SmartTub για αυτή την υπενθύμιση: περιμένετε την απάντηση."
+    },
     "snooze_not_supported": {
       "message": "Μόνο μια υπενθύμιση SmartTub μπορεί να αναβληθεί, για 10 έως 120 ημέρες."
     },
