@@ -94,6 +94,8 @@ This builds on other Home Assistant integrations (it reads their consumable sens
 - Modules share one scope once assembled: keep top-level names unique across modules; a new module must be listed in its `index.js`.
 - Translations: one file per language in `src/<stem>/i18n/<lang>.js`, rebuilt into a single table literal at build.
 - `maintenance-badge.js` (small) stays written by hand in `frontend/`.
+- The release adds a `.gz` next to each JavaScript file: Home Assistant serves it in the file's place. Replacing a file of an
+  installed release by hand means removing its `.gz` too.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
