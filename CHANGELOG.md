@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.0 - 2026-12-29
 
 ### Features
 - **Done** on the manual tasks that are up to date, in the panel: a task done ahead of its date goes into the history, and its next date is counted as usual (#59).
