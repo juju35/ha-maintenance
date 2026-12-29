@@ -6,4 +6,4 @@
  * resources by the integration.
  * https://github.com/juju35/ha-maintenance
  */
-export var MAINTENANCE_CARD_VERSION = '1.10.0';
+export var MAINTENANCE_CARD_VERSION = '1.10.1';
