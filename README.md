@@ -40,6 +40,7 @@ Home Assistant integration for the **household maintenance**: the consumables of
 
 - **Consumables found automatically** — any sensor whose name says what it is (filter, brush, mop, ink, toner, cartridge, drum…) and whose unit says how much is left (a percentage, or a time left in hours), plus the problem binary sensors of tanks and liquids (clean water empty, dirty water full, cleaning fluid…); found from the entity's translation key too, so it works whatever the language Home Assistant runs in; battery, signal and air-quality sensors are left out
 - **Days left estimated** from one sample a day, so a filter at 12 % shows "≈ 18 days" at its current pace
+- A manual task can be **done ahead of its date**: in the panel, its Done button stays while it is up to date
 - **Done** presses the device's own **reset button** when it has one (Roborock, Xiaomi…), and keeps a line in the history
 - **Manual tasks** every N days, weeks or months, in categories (home, safety, garden, vehicle…) — or **counted by a sensor** (every 15,000 km of the car's mileage, every 500 hours of a heat pump), with the days left estimated at your pace, or **due when a sensor reaches a level** (clean the solar panels at 3 % of soiling), with what it read before and after kept in the history
 - **Repeat** after done (from the last time) or on a **steady rhythm** (done late, the next time keeps its date); a task never done is due right away; **done on a day gone by** when you forgot to press Done

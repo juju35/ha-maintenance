@@ -65,7 +65,7 @@ Tap **Done** and the **History** keeps what the sensor read, then what it reads 
 
 ## When it's due
 
-A task is due its interval after the last time it was done: **soon** within 14 days of that date, **overdue** past it. Tap **Done** and it starts again from today.
+A task is due its interval after the last time it was done: **soon** within 14 days of that date, **overdue** past it. Tap **Done** and it starts again from today, even when it was not due yet.
 
 With **Steady rhythm**, a task done late keeps its rhythm: bins out every Tuesday, put out on Wednesday, are due again the next Tuesday. Rounds missed altogether are skipped, not piled up.
 

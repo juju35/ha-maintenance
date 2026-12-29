@@ -175,7 +175,14 @@ export class MaintenancePanel extends HTMLElement {
         this._form = null;
         this._reset = { item: item.id, name: item.name, service: !!item.reset_service, on: !!item.reset_service && !item.asked, asked: item.asked, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
         this._render();
-      } else this._ws({ type: 'maintenance/done', item: el.dataset.item }, t.saved);
+      } else {
+        // A task up to date keeps its button: a double tap is one line in the history, not two.
+        var doing = el.dataset.item;
+        this._doing ??= new Set();
+        if (this._doing.has(doing)) return;
+        this._doing.add(doing);
+        this._ws({ type: 'maintenance/done', item: doing }, t.saved).finally(() => this._doing.delete(doing));
+      }
     } else if (act === 'reset-cancel') {
       this._reset = null;
       this._render();
@@ -567,7 +574,8 @@ export class MaintenancePanel extends HTMLElement {
       <span class="tag" title="${mtpEsc(item.source || '')}"><ha-icon icon="${mtpEsc(mtpDeviceIcon(item))}"></ha-icon><span class="tagt">${mtpEsc(tag)}</span></span><span class="acts">${actions}</span></div>`;
   }
 
-  // What is up to date, by device (the manual tasks together): a card each, a compact line and a gauge per item.
+  // What is up to date, by device (the manual tasks together): a card each, a compact line and a gauge per item. A task
+  // can be done ahead of its date.
   _devices(list, t) {
     var groups = new Map();
     for (var i of list) {
@@ -579,7 +587,7 @@ export class MaintenancePanel extends HTMLElement {
     var gauge = (i) => (i.percent != null ? `<span class="gauge"><span style="width:${Math.max(2, Math.min(100, i.percent))}%"></span></span>` : '');
     var line = (i) => `<div class="cline" data-key="${mtpEsc(i.id)}"><span class="dot"><ha-icon icon="${mtpEsc(i.icon || 'mdi:wrench')}"></ha-icon></span>
       <span class="txt"><span class="nm">${mtpEsc(i.short || i.name)}</span><span class="sub">${mtpEsc(this._line(i, t))}</span>${gauge(i)}</span>
-      ${i.kind === 'task' ? `<span class="acts"><button class="btn ghost" type="button" data-act="edit" data-item="${mtpEsc(i.id)}">${mtpEsc(t.edit)}</button></span>` : ''}</div>`;
+      ${i.kind === 'task' ? `<span class="acts"><button class="btn ghost" type="button" data-act="edit" data-item="${mtpEsc(i.id)}">${mtpEsc(t.edit)}</button><button class="btn" type="button" data-act="done" data-item="${mtpEsc(i.id)}">${mtpEsc(t.done)}</button></span>` : ''}</div>`;
     return `<div class="dgrid">${[...groups.values()].map((g) => `<section class="dcard" data-key="dev-${mtpEsc(g.key)}"><div class="dhead"><span class="dico"><ha-icon icon="${mtpEsc(g.icon)}"></ha-icon></span><span class="gname">${mtpEsc(g.name)}</span>
       ${g.tag && g.tag !== g.name ? `<span class="tag dtag">${mtpEsc(g.tag)}</span>` : ''}<span class="grow"></span><span class="gcount">${g.items.length}</span></div>${g.items.map(line).join('')}</section>`).join('')}</div>`;
   }

@@ -125,3 +125,30 @@ test("the toast after a SmartTub Done says what came of it", () => {
   assert.equal(panel._resetToast({ reset: "app" }, t), t.st_app);
   assert.equal(panel._resetToast({}, t), t.saved);
 });
+
+test("a manual task up to date can be done ahead of its date, a consumable can't", async () => {
+  const { panel, t } = panelOf();
+  const items = [
+    { id: "task:care", kind: "task", status: "ok", name: "Care 1", unit: "months", every: 3, days_left: 80 },
+    { id: "sensor.filter", kind: "consumable", status: "ok", name: "Filter", percent: 60, value: 60 },
+  ];
+  const html = panel._devices(items, t);
+  assert.deepEqual([...html.matchAll(/data-act="done" data-item="([^"]*)"/g)].map((m) => m[1]), ["task:care"]);
+  // A double tap is one line in the history
+  const sent = [];
+  let answer;
+  panel._data = { items };
+  panel._load = async () => {};
+  panel._hass.callWS = (msg) => {
+    sent.push(msg);
+    return new Promise((resolve) => (answer = resolve));
+  };
+  const tap = () => panel._click({ composedPath: () => [{ dataset: { act: "done", item: "task:care" } }] });
+  tap();
+  tap();
+  assert.deepEqual(JSON.parse(JSON.stringify(sent)), [{ type: "maintenance/done", item: "task:care" }]);
+  answer({});
+  await new Promise((r) => setTimeout(r, 0));
+  tap();
+  assert.equal(sent.length, 2, "again, once the first went through");
+});
