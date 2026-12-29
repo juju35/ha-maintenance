@@ -16,6 +16,8 @@ The picture at the top changes with the tab and follows your data: the workshop'
 
 Every item, the most urgent first: *To do* then *Up to date*. Filter by **Consumables** or **Tasks**, tap **Done**, and **Add a task**.
 
+A task that is up to date has its **Done** too: do it ahead of its date, and it goes into the **History** with a new next date.
+
 Under each task, a line says when it's due and how often — or, for a task counted by a sensor, what is left to count (*4,200 km left · ≈ 61 days · every 15,000 km*), and for one due at a level, what the sensor reads and the level (*2.7 % · ≥ 3 %*). A task you never did reads *Never done*.
 
 ## The task editor
