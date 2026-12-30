@@ -1,7 +1,7 @@
 // ── End of the folded top bar ──
 import { MAINTENANCE_PANEL_VERSION } from "./header.js";
-import { MTP_BLANK, MTP_CATEGORIES, MTP_TABS, MTP_TONE, mtpDeviceIcon, mtpEsc, mtpFill, mtpSync } from "./core.js";
-import { MTP_BAND_CSS, mtpBand, mtpFilters, mtpList } from "./band.js";
+import { MTP_BLANK, MTP_CATEGORIES, MTP_TABS, MTP_TONE, mtpDate, mtpDeviceIcon, mtpEsc, mtpFill, mtpSync } from "./core.js";
+import { MTP_BAND_CSS, mtpBand, mtpFilters, mtpList, mtpPicked } from "./band.js";
 import { maintenancePanelFold } from "./fold.js";
 import { MAINTENANCE_PHONE_CSS, maintenancePanelPhoneWatch } from "./phone.js";
 import { MT_PANEL_I18N } from "./i18n/mt-panel-i18n.js";
@@ -60,10 +60,12 @@ export class MaintenancePanel extends HTMLElement {
     haPanelContrast(this, hass);
     var first = !this._hass;
     this._hass = hass;
-    if (!this._sensor || !hass.states[this._sensor]) {
+    // Looked for again now and then only: it means going through every entity, and it may be disabled.
+    if ((!this._sensor || !hass.states[this._sensor]) && !(Date.now() - this._sought < 10000)) {
+      this._sought = Date.now();
       this._sensor = Object.keys(hass.states).find((k) => k.startsWith('sensor.') && hass.states[k]?.attributes?.maintenance);
     }
-    var stamp = this._sensor ? hass.states[this._sensor].last_updated : '';
+    var stamp = hass.states[this._sensor]?.last_updated || '';
     var look = `${!!hass.themes?.darkMode}|${hass.locale?.language || hass.language}`;
     if (first || stamp !== this._stamp) {
       this._stamp = stamp;
@@ -79,6 +81,7 @@ export class MaintenancePanel extends HTMLElement {
   }
 
   set narrow(value) {
+    if (value === this._narrow) return;
     this._narrow = value;
     this._render();
   }
@@ -127,7 +130,25 @@ export class MaintenancePanel extends HTMLElement {
     var url = new URL(location.href);
     url.searchParams.set('tab', tab);
     history.replaceState(history.state, '', url);
+    this._shown = null;
     this._render();
+    // Another tab opens at its top, not where the one before was scrolled to.
+    if (this.getBoundingClientRect?.().top < 0) this.scrollIntoView({ block: 'start' });
+  }
+
+  // The forms open above the lists: brought into view when one opens, and the line it came from once it is closed.
+  _reveal() {
+    var open = this._form || this._reset || this._warranty || null;
+    if (open === (this._shown || null)) return;
+    this._shown = open;
+    if (open) {
+      this.shadowRoot.querySelector('.editor')?.scrollIntoView?.({ block: 'nearest' });
+      return;
+    }
+    var line = this._from && [...this.shadowRoot.querySelectorAll('.wrap [data-item]')].find((n) => n.dataset.item === this._from);
+    this._from = null;
+    var box = line?.getBoundingClientRect?.();
+    if (box && (box.top < 120 || box.bottom > globalThis.innerHeight)) line.scrollIntoView({ block: 'center' });
   }
 
   // `done`: the message once it went through, or a function of the result giving it.
@@ -164,6 +185,9 @@ export class MaintenancePanel extends HTMLElement {
     if (!el) return;
     var t = this._t();
     var act = el.dataset.act;
+    // Where a form is opened from: the page goes back there once it is closed.
+    if (el.dataset.item) this._from = el.dataset.item;
+    else if (act === 'new' || act === 'w-new') this._from = null;
     if (act.startsWith('w-')) this._warrantyClick(act, el, t);
     else if (act === 'tab') this._setTab(el.dataset.tab);
     else if (act === 'filter') {
@@ -294,7 +318,6 @@ export class MaintenancePanel extends HTMLElement {
       this._warranty = w ? mtpWForm(w) : mtpWBlank(this._today());
       this._invalid = '';
       this._render();
-      this.shadowRoot.querySelector('.editor')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     } else if (act === 'w-cancel') {
       this._warranty = null;
       this._invalid = '';
@@ -548,6 +571,7 @@ export class MaintenancePanel extends HTMLElement {
         this.shadowRoot.append(this._box);
       }
       mtpSync(this._box, tpl.content, this.shadowRoot.activeElement);
+      this._reveal();
     }
     // The top bar folds on scroll; set up again when the top bar comes back (option Hide the top bar)
     var top = this.shadowRoot.querySelector('.top');
@@ -604,10 +628,10 @@ export class MaintenancePanel extends HTMLElement {
     ];
     var cats = MTP_CATEGORIES.filter((k) => (d.items || []).some((i) => i.category === k));
     var filters = ['all', 'consumables', 'tasks', ...cats];
+    var picked = mtpPicked(filters, this._filter);
     var label = (f) => t[`f_${f}`] || t[`cat_${f}`];
     var keep = (i) =>
-      this._filter === 'all' ||
-      (this._filter === 'consumables' ? i.kind === 'consumable' : this._filter === 'tasks' ? i.kind === 'task' : i.category === this._filter);
+      picked === 'all' || (picked === 'consumables' ? i.kind === 'consumable' : picked === 'tasks' ? i.kind === 'task' : i.category === picked);
     var items = (d.items || []).filter(keep);
     var todo = items.filter((i) => i.status === 'overdue' || i.status === 'soon');
     var fine = items.filter((i) => i.status === 'ok');
@@ -619,7 +643,7 @@ export class MaintenancePanel extends HTMLElement {
       title: t.tab_due,
       help: `${t.c_soon}: ${mtpFill(t.soon_hint, { d: o.soon_days ?? 14, p: o.soon_percent ?? 15 })}`,
       figures,
-      below: mtpFilters(filters, this._filter, label),
+      below: mtpFilters(filters, picked, label),
     });
     return `${band}
       ${items.length ? group(t.g_todo, todo, true) + (fine.length ? `<h2>${mtpEsc(t.g_ok)}</h2>${this._devices(fine, t)}` : '') + group(t.unavailable, gone, false) : `<div class="empty">${mtpEsc(t.nothing)}</div>`}`;
@@ -683,9 +707,10 @@ export class MaintenancePanel extends HTMLElement {
     var lang = this._hass.locale?.language || 'en';
     var today = new Date(Date.now());
     var dated = (d.items || []).filter((i) => i.days_left != null && i.days_left <= 30).sort((a, b) => a.days_left - b.days_left);
-    // Counted among what the list shows: an item overdue without a date is on Due only.
-    var late = dated.filter((i) => i.days_left < 0).length;
-    var week = dated.filter((i) => i.days_left >= 0 && i.days_left <= 7).length;
+    // Counted among what the list shows: an item overdue without a date is on Due only. A task never done is overdue
+    // with today's date.
+    var late = dated.filter((i) => i.status === 'overdue').length;
+    var week = dated.filter((i) => i.status !== 'overdue' && i.days_left <= 7).length;
     var marks = dated
       .map((i) => {
         var at = Math.max(0, Math.min(30, i.days_left)) / 30;
@@ -693,12 +718,7 @@ export class MaintenancePanel extends HTMLElement {
       })
       .join('');
     var day = (n) => {
-      var when = new Date(today.getFullYear(), today.getMonth(), today.getDate() + n);
-      try {
-        return when.toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'short' });
-      } catch (_err) {
-        return when.toDateString();
-      }
+      return mtpDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + n), lang, { weekday: 'short', day: 'numeric', month: 'short' });
     };
     var band = mtpBand({
       icon: 'mdi:calendar-month-outline',
@@ -744,24 +764,21 @@ export class MaintenancePanel extends HTMLElement {
     var lang = this._hass.locale?.language || 'en';
     var all = d.history || [];
     if (!all.length) return `<div class="empty">${mtpEsc(t.h_empty)}</div>`;
-    var show = (time, options) => {
-      try {
-        return new Date(time).toLocaleString(lang, options);
-      } catch (_err) {
-        return String(time);
-      }
-    };
     var tasks = all.filter((h) => h.kind === 'task').length;
     var filters = tasks && tasks < all.length ? ['all', 'consumables', 'tasks'] : [];
-    var picked = filters.slice(1).includes(this._filter) ? this._filter : '';
+    var picked = mtpPicked(filters, this._filter);
+    var seen = new Map();
     // By month, the latest first, as the history comes.
     var months = new Map();
     for (var h of all) {
-      if (picked && (h.kind === 'task') !== (picked === 'tasks')) continue;
-      var month = show(h.time, { month: 'long', year: 'numeric' });
+      if (picked !== 'all' && (h.kind === 'task') !== (picked === 'tasks')) continue;
+      // A line of its own for each record, two alike told apart: a new one is added above, the others stay.
+      var key = `${h.time}|${h.name}`;
+      seen.set(key, (seen.get(key) || 0) + 1);
+      var month = mtpDate(h.time, lang, { month: 'long', year: 'numeric' });
       if (!months.has(month)) months.set(month, []);
-      months.get(month).push(`<div class="row r-ok"><span class="dot"><ha-icon icon="${h.kind === 'task' ? 'mdi:check' : 'mdi:autorenew'}"></ha-icon></span>
-        <span class="txt"><span class="nm">${mtpEsc(h.name)}</span><span class="sub">${mtpEsc([show(h.time, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), h.by ? mtpFill(t.h_by, { who: h.by }) : '', this._resetLine(h, t), this._measureLine(h, lang)].filter(Boolean).join(' · '))}</span></span>
+      months.get(month).push(`<div class="row r-ok" data-key="${mtpEsc(`${key}|${seen.get(key)}`)}"><span class="dot"><ha-icon icon="${h.kind === 'task' ? 'mdi:check' : 'mdi:autorenew'}"></ha-icon></span>
+        <span class="txt"><span class="nm">${mtpEsc(h.name)}</span><span class="sub">${mtpEsc([mtpDate(h.time, lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), h.by ? mtpFill(t.h_by, { who: h.by }) : '', this._resetLine(h, t), this._measureLine(h, lang)].filter(Boolean).join(' · '))}</span></span>
         <span class="tag">${mtpEsc(h.kind === 'task' ? t.f_tasks : t.f_consumables)}</span></div>`);
     }
     var band = mtpBand({
@@ -774,7 +791,7 @@ export class MaintenancePanel extends HTMLElement {
         [all.length - tasks, t.f_consumables],
         [tasks, t.f_tasks],
       ],
-      below: mtpFilters(filters, picked || 'all', (f) => t[`f_${f}`]),
+      below: mtpFilters(filters, picked, (f) => t[`f_${f}`]),
     });
     return band + [...months].map(([month, rows]) => mtpList(month, rows)).join('');
   }

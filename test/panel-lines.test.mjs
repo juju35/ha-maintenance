@@ -121,6 +121,18 @@ test("the calendar: the day something was due, and figures that count its list",
   assert.deepEqual([...html.matchAll(/class="n">([^<]*)/g)].map((m) => m[1]), ["1", "1", "2"]);
   assert.deepEqual([...html.matchAll(/class="date">([^<]*)/g)].map((m) => m[1]), [day(-5), day(3), day(20)]);
   assert.match(html, /Next 7 days/);
+  // Never done: overdue, with today's date.
+  const never = panel._calendar({ items: [{ ...item("never", 0, "overdue"), never: true }] }, t);
+  assert.deepEqual([...never.matchAll(/class="n">([^<]*)/g)].map((m) => m[1]), ["1", "0", "0"]);
+});
+
+test("the last item of the filter picked is gone: everything shows again", () => {
+  const { panel, t } = panelOf();
+  panel._options = () => ({});
+  panel._filter = "garden";
+  const html = panel._due({ items: [{ id: "a", name: "Kettle", kind: "task", category: "home", unit: "months", every: 1, days_left: -1, status: "overdue" }] }, t);
+  assert.ok(html.includes("Kettle"));
+  assert.match(html, /class="ft on" aria-pressed="true" data-act="filter" data-filter="all"/);
 });
 
 test("the SmartTub box: the days outlined when wrong, everything disabled while it waits", () => {

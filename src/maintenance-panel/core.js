@@ -8,6 +8,17 @@ export var MTP_BLANK = { name: '', every: 1, unit: 'months', category: 'home', r
 
 export var mtpEsc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// The date formats, kept: making one costs far more than using it (a history of 100 lines uses 200).
+var mtpFormats = new Map();
+export var mtpDate = (time, lang, options) => {
+  try {
+    var key = `${lang}|${JSON.stringify(options)}`;
+    if (!mtpFormats.has(key)) mtpFormats.set(key, new Intl.DateTimeFormat(lang, options));
+    return mtpFormats.get(key).format(new Date(time));
+  } catch (_err) {
+    return String(time);
+  }
+};
 export var mtpFill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, k) => (values[k] == null ? m : values[k]));
 
 // The panel is patched in place, never rebuilt: kept nodes keep their focus, typed text, hover and running
@@ -21,16 +32,18 @@ export var mtpSetAttrs = (cur, next) => {
 };
 export var mtpKeyOf = (n) => (n.nodeType === 1 ? n.getAttribute('data-key') : null);
 export var mtpSync = (cur, next, active) => {
-  var old = [...cur.childNodes];
-  var keyed = new Map();
-  for (var o of old) if (mtpKeyOf(o) !== null && !keyed.has(mtpKeyOf(o))) keyed.set(mtpKeyOf(o), o);
-  var taken = new Set();
   var wanted = [...next.childNodes];
+  var kept = new Set(wanted.map(mtpKeyOf));
+  // What is gone leaves first: the nodes after it stay where they are. Moved, they would lose their focus and scroll.
+  for (var gone of [...cur.childNodes]) if (mtpKeyOf(gone) !== null && !kept.has(mtpKeyOf(gone))) cur.removeChild(gone);
+  var keyed = new Map();
+  for (var o of cur.childNodes) if (mtpKeyOf(o) !== null && !keyed.has(mtpKeyOf(o))) keyed.set(mtpKeyOf(o), o);
+  var taken = new Set();
   wanted.forEach((n, i) => {
     var k = mtpKeyOf(n);
-    var o = k !== null ? keyed.get(k) : old[i];
-    if (!o || o.nodeType !== n.nodeType || o.nodeName !== n.nodeName || taken.has(o) || (k === null && mtpKeyOf(o) !== null)) o = null;
     var at = cur.childNodes[i] ?? null;
+    var o = k !== null ? keyed.get(k) : at;
+    if (!o || o.nodeType !== n.nodeType || o.nodeName !== n.nodeName || taken.has(o) || (k === null && mtpKeyOf(o) !== null)) o = null;
     if (!o) {
       cur.insertBefore(n, at);
       return;

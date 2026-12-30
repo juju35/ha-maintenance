@@ -57,6 +57,13 @@ test("the time left, the alert, and the invoice missing", () => {
   assert.ok(!tab({ ...W, snoozed: "2026-12-01" }).includes("walert"), "put off: no alert");
 });
 
+test("the last missing invoice added under its filter: the cards show again", () => {
+  const panel = make();
+  panel._filter = "no_invoice";
+  const html = panel._warranties({ warranties: [{ ...W, invoice: "https://example.com/i" }] }, panel._t());
+  assert.match(html, /class="wcard/);
+});
+
 test("saved: whole months, the device found by its name, then the files", async () => {
   const sent = [];
   const files = [];

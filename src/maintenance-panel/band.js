@@ -1,6 +1,9 @@
 // The header card that opens a tab: its icon and name, what it shows, its figures, then its filters or its timeline.
 import { mtpEsc } from "./core.js";
 
+/** The filter picked, or all when it is no longer offered (the last item it held is gone). */
+export var mtpPicked = (filters, current) => (filters.includes(current) ? current : 'all');
+
 /** The filters of a tab, as tabs under its name; none when there is nothing to choose. */
 export var mtpFilters = (filters, current, label) =>
   filters.length > 1
@@ -20,6 +23,8 @@ export var MTP_BAND_CSS = `
   .k-ok { --k: var(--ok); } .k-warn { --k: var(--warn); } .k-bad { --k: var(--bad); } .k-idle { --k: var(--idle); }
   .card.band, .card.rows { border-radius: 14px; }
   .band { gap: 12px; }
+  /* A form brought into view stops under the folded top bar */
+  .editor { scroll-margin: calc(var(--pf-h, 0px) + 12px) 0 12px; }
   .bhead { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .bico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; --mdc-icon-size: 22px;
           color: color-mix(in srgb, var(--k) 80%, var(--primary-text-color)); background: color-mix(in srgb, var(--k) 16%, transparent); }

@@ -1,6 +1,6 @@
 // The Warranties tab: a card per device with its drawing, the time left, the invoice, the manual and the after-sales
 // contact; the ones about to end as an alert at the top; and the form. The integration keeps them (warranties.py).
-import { mtpBand, mtpFilters } from "./band.js";
+import { mtpBand, mtpFilters, mtpPicked } from "./band.js";
 import { mtpEsc, mtpFill } from "./core.js";
 
 // The drawings' shared gradients, once per page (an SVG without a size, not hidden: a hidden one loses its gradients).
@@ -110,6 +110,7 @@ export var mtpWTab = (list, filter, t, lang) => {
   var keep = (w) => (filter === 'all' ? true : filter === 'no_invoice' ? !mtpWHasInvoice(w) : (MTP_W_GROUPS[filter] || []).includes(w.type));
   var groups = Object.keys(MTP_W_GROUPS).filter((g) => list.some((w) => MTP_W_GROUPS[g].includes(w.type)));
   var filters = ['all', ...(groups.length > 1 ? groups : []), ...(list.some((w) => !mtpWHasInvoice(w)) ? ['no_invoice'] : [])];
+  filter = mtpPicked(filters, filter);
   var label = (f) => (f === 'all' ? t.f_all : f === 'other' ? t.cat_other : f === 'no_invoice' ? t.w_no_invoice : t[`wg_${f}`]);
   return `${MTP_W_DEFS}${mtpBand({ icon: 'mdi:shield-check-outline', tone: soon ? 'warn' : 'ok', title: t.tab_warranties, help: t.w_help, figures, below: mtpFilters(filters, filter, label) })}
     ${list.filter((w) => w.status === 'soon' && !w.snoozed).map((w) => mtpWAlert(w, t, lang)).join('')}

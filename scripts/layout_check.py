@@ -6,7 +6,9 @@ then pushes hass updates: some changing only an unrelated entity, some changing 
 card's height on every animation frame and counts the shadow-DOM nodes added or removed.
 
 Expected: unrelated updates make no DOM mutation at all; relevant updates patch in place (no node removed when the
-items stay the same) and the height never moves. Exit code 1 otherwise.
+items stay the same) and the height never moves. Then the panel with a long list: a line that goes away takes no other
+with it (focus and scroll of the filters kept), a form opened from the bottom of the page comes into view and gives the
+line back once closed, and another tab opens at its top. Exit code 1 otherwise.
 
 Usage: python scripts/layout_check.py  (needs `pip install playwright`, `playwright install chromium`;
 CHROMIUM_PATH=/path/to/chrome to use another browser). --report prints the numbers without failing.
@@ -148,9 +150,75 @@ def run(kind):
     return result
 
 
+# A long list on a phone: what a user far down the page sees. Returns what went wrong.
+LONG = """
+async () => {
+  const wait = (n = 80) => new Promise((r) => setTimeout(r, n));
+  const el = document.createElement('maintenance-panel');
+  el.hass = { states: {}, themes: {}, locale: { language: 'en' }, language: 'en', callWS: async () => structuredClone(window.PANEL_STATE) };
+  document.getElementById('root').append(el);
+  await wait();
+  const all = (s) => [...el.shadowRoot.querySelectorAll(s)];
+  const seen = (n) => { const b = n.getBoundingClientRect(); return b.top >= 0 && b.top < innerHeight; };
+  const wrong = [];
+  const strip = all('.fts')[0];
+  strip.scrollLeft = 60;
+  const done = all('.rows [data-act=done]')[5];
+  done.focus();
+  let moved = 0;
+  const mo = new MutationObserver((l) => l.forEach((m) => { moved += m.addedNodes.length + m.removedNodes.length; }));
+  mo.observe(el.shadowRoot, { childList: true, subtree: true });
+  window.PANEL_STATE.items.shift();
+  await el._load();
+  await wait();
+  mo.disconnect();
+  if (moved !== 1) wrong.push(`a line gone moved ${moved} nodes`);
+  if (el.shadowRoot.activeElement !== done) wrong.push('a line gone took the focus of another');
+  const edit = () => all('.rows [data-act=edit]').at(-1);
+  edit().scrollIntoView({ block: 'center' });
+  await wait();
+  edit().click();
+  await wait();
+  if (!seen(all('.editor')[0])) wrong.push('the form opened out of view');
+  all('.editor [data-act=cancel]')[0].click();
+  await wait();
+  if (!seen(edit())) wrong.push('the line is out of view once the form is closed');
+  if (strip.scrollLeft !== 60 || all('.fts')[0] !== strip) wrong.push('the filters lost their scroll');
+  el._setTab('history');
+  await wait();
+  if (el.getBoundingClientRect().top < 0) wrong.push('another tab opened scrolled down');
+  return wrong;
+}
+"""
+
+
+def run_long():
+    cats = ("home", "garden", "safety", "vehicle")
+    items = [
+        {**ITEMS[0], "id": f"task:t{n}", "name": f"Task {n}", "category": cats[n % 4], "days_left": n - 40}
+        for n in range(40)
+    ]
+    tasks = [{"id": f"t{n}", "name": f"Task {n}", "every": 12, "unit": "months", "category": "home"} for n in range(40)]
+    history = [
+        {"time": f"2026-11-{28 - n % 28:02d}T10:00:00+00:00", "name": f"Task {n}", "kind": "task"} for n in range(60)
+    ]
+    state = {"version": "0", "items": items, "counts": counts(items), "tasks": tasks, "history": history, "found": [],
+             "services": [], "options": {}}  # fmt: skip
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+        page = browser.new_page(viewport={"width": 390, "height": 800})
+        page.set_content("<!doctype html><html><body style='margin:0'><div id='root'></div></body></html>")
+        page.add_script_tag(content=STUBS)
+        page.add_script_tag(content=f"window.PANEL_STATE = {json.dumps(state)};")
+        page.add_script_tag(content=(FRONTEND / "maintenance-panel.js").read_text())
+        wrong = page.evaluate(LONG)
+        browser.close()
+    return wrong
+
+
 def main():
     report_only = "--report" in sys.argv
-    failures = []
+    failures = [f"panel, long list: {w}" for w in run_long()]
     for kind in ("card", "panel"):
         r = run(kind)
         print(kind, json.dumps(r))
