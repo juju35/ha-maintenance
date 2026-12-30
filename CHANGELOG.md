@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- Samsung filters (SmartThings and LocalThings): *Filter usage* is 0 % on a new filter and 100 % when it is to replace. It is now read as what is left, so a new filter is up to date and no longer overdue, and **Done** presses the reset button of that very filter (#63).
+- LocalThings: the hours a filter has run are no longer taken for a time left.
+
 ## 1.10.1 - 2026-12-29
 
 ### Performance

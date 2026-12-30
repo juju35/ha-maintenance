@@ -494,6 +494,47 @@ async def test_philips_consumables(hass: HomeAssistant, tracker):
     )  # fmt: skip
 
 
+async def test_samsung_filters(hass: HomeAssistant, tracker):
+    """Their "Filter usage" counts up: 0 % is a new filter, 100 % one to replace (#63)."""
+    other = MockConfigEntry(domain="test")
+    other.add_to_hass(hass)
+    registry = er.async_get(hass)
+    fridge = _device(hass, other, "Fridge")
+
+    def add(platform, object_id, key, state, unit="%", domain="sensor", **attributes):
+        entity_id = registry.async_get_or_create(
+            domain, platform, f"{platform}_{key}", suggested_object_id=object_id, device_id=fridge,
+            config_entry=other, translation_key=key,
+        ).entity_id  # fmt: skip
+        hass.states.async_set(entity_id, state, {"unit_of_measurement": unit, **attributes} if unit else attributes)
+        return entity_id
+
+    water = add("localthings", "f_utilisation", "filter_usage", "0", friendly_name="Fridge Utilisation du filtre")
+    air = add("localthings", "f_air", "air_filter_usage", "92", friendly_name="Fridge Filter usage")
+    deodor = add("localthings", "f_deodor", "deodor_filter_usage", "-1")
+    add("localthings", "f_air_hours", "air_filter_usage_hours", "300", "h", device_class="duration")
+    add("localthings", "f_filter_time", "filter_time", "171.5", "h", device_class="duration")
+    cloud = add("smartthings", "f_water_cloud", "water_filter_usage", "100")
+    # The air filter's button comes first: each filter has its own
+    air_reset = add("localthings", "f_reset_air", "air_filter_reset", "unknown", None, "button")
+    water_reset = add("localthings", "f_reset_water", "filter_reset", "unknown", None, "button")
+    add("smartthings", "f_reset_cloud", "reset_hood_filter", "unknown", None, "button")
+    tracker.async_discover()
+    assert {f["entity_id"] for f in tracker.found()} >= {water, air, deodor, cloud}
+    assert not {f["entity_id"] for f in tracker.found()} & {"sensor.f_air_hours", "sensor.f_filter_time"}
+    new = _item(tracker, water)
+    assert (new["percent"], new["status"], new["short"], new["can_reset"]) == (100, "ok", "Filtre", True)
+    worn = _item(tracker, air)
+    assert (worn["percent"], worn["status"], worn["short"]) == (8, "soon", "Filter")
+    assert _item(tracker, deodor)["status"] == "unavailable"
+    due = _item(tracker, cloud)
+    assert (due["percent"], due["status"], due["can_reset"]) == (0, "overdue", False)
+    pressed = async_mock_service(hass, "button", "press")
+    await tracker.async_done(water)
+    await tracker.async_done(air)
+    assert [call.data["entity_id"] for call in pressed] == [water_reset, air_reset]
+
+
 async def test_steady_rhythm(hass: HomeAssistant, tracker, freezer):
     """On a steady rhythm a task done late is due again on the day it would have been; missed rounds are skipped."""
     task = tracker.save_task(
