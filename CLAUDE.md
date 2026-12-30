@@ -96,6 +96,7 @@ This builds on other Home Assistant integrations (it reads their consumable sens
 - `maintenance-badge.js` (small) stays written by hand in `frontend/`.
 - The release adds a `.gz` next to each JavaScript file: Home Assistant serves it in the file's place. Replacing a file of an
   installed release by hand means removing its `.gz` too.
+- The release minifies the frontend with `scripts/minify.mjs` (esbuild) before the zip; sources, tests and screenshots keep the readable files.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
