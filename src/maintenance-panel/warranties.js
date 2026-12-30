@@ -1,5 +1,6 @@
 // The Warranties tab: a card per device with its drawing, the time left, the invoice, the manual and the after-sales
 // contact; the ones about to end as an alert at the top; and the form. The integration keeps them (warranties.py).
+import { mtpBand, mtpFilters, mtpPicked } from "./band.js";
 import { mtpEsc, mtpFill } from "./core.js";
 
 // The drawings' shared gradients, once per page (an SVG without a size, not hidden: a hidden one loses its gradients).
@@ -93,25 +94,26 @@ var mtpWAlert = (w, t, lang) =>
     <span class="wtxt"><span class="wname">${mtpEsc(mtpFill(t.w_alert, { name: w.name, when: mtpWWhen(w.days_left, lang) }))}</span><span class="wlen">${mtpEsc(`${mtpWDate(w.end, lang)} · ${t.w_alert_text}`)}</span></span>
     <span class="wacts">${mtpWSupport(w, t)}${mtpWDocument(w, 'invoice', 'mdi:file-document-outline', t)}<button class="btn wbtn" type="button" data-act="w-later" data-item="${mtpEsc(w.id)}"><ha-icon icon="mdi:clock-outline"></ha-icon>${mtpEsc(t.w_later)}</button></span></section>`;
 
-/** The tab: the counts, the alerts (not the ones put off), the filters and the cards. */
+/** The tab: its header (the counts, the filters), the alerts (not the ones put off) and the cards. */
 export var mtpWTab = (list, filter, t, lang) => {
   var count = (s) => list.filter((w) => w.status === s).length;
   var over = count('expired');
-  var tiles = [
-    [list.length - over, t.w_ok, 'mdi:shield-check-outline', 'ok'],
-    [count('soon'), t.w_soon, 'mdi:clock-alert-outline', count('soon') ? 'warn' : 'idle'],
-    [over, t.w_expired, 'mdi:shield-off-outline', 'idle'],
-    [`${list.filter(mtpWHasInvoice).length} / ${list.length}`, t.w_docs, 'mdi:file-document-outline', 'idle'],
+  var soon = count('soon');
+  var figures = [
+    [list.length - over, t.w_ok, 'ok'],
+    [soon, t.w_soon, soon ? 'warn' : ''],
+    [over, t.w_expired],
+    [`${list.filter(mtpWHasInvoice).length} / ${list.length}`, t.w_docs],
   ];
   if (!list.length)
     return `${MTP_W_DEFS}<div class="wnone">${mtpWDrawing('other')}<span>${mtpEsc(t.w_none)}</span><button class="btn primary" type="button" data-act="w-new">${mtpEsc(t.w_add)}</button></div>`;
   var keep = (w) => (filter === 'all' ? true : filter === 'no_invoice' ? !mtpWHasInvoice(w) : (MTP_W_GROUPS[filter] || []).includes(w.type));
   var groups = Object.keys(MTP_W_GROUPS).filter((g) => list.some((w) => MTP_W_GROUPS[g].includes(w.type)));
   var filters = ['all', ...(groups.length > 1 ? groups : []), ...(list.some((w) => !mtpWHasInvoice(w)) ? ['no_invoice'] : [])];
+  filter = mtpPicked(filters, filter);
   var label = (f) => (f === 'all' ? t.f_all : f === 'other' ? t.cat_other : f === 'no_invoice' ? t.w_no_invoice : t[`wg_${f}`]);
-  return `${MTP_W_DEFS}<div class="tiles">${tiles.map(([n, k, icon, tone]) => `<div class="tile wtile w-${tone}"><span class="wic"><ha-icon icon="${icon}"></ha-icon></span><span class="wtxt"><span class="n">${mtpEsc(n)}</span><span class="k">${mtpEsc(k)}</span></span></div>`).join('')}</div>
+  return `${MTP_W_DEFS}${mtpBand({ icon: 'mdi:shield-check-outline', tone: soon ? 'warn' : 'ok', title: t.tab_warranties, help: t.w_help, figures, below: mtpFilters(filters, filter, label) })}
     ${list.filter((w) => w.status === 'soon' && !w.snoozed).map((w) => mtpWAlert(w, t, lang)).join('')}
-    ${filters.length > 1 ? `<div class="chips">${filters.map((f) => `<button type="button" class="chip${f === filter ? ' on' : ''}" data-act="filter" data-filter="${f}">${mtpEsc(label(f))}</button>`).join('')}</div>` : ''}
     <div class="wgrid">${list.filter(keep).map((w) => mtpWCard(w, t, lang)).join('')}</div>`;
 };
 
@@ -148,9 +150,6 @@ export var MTP_W_CSS = `
   .wdefs { position: absolute; }
   .wask .grow { min-width: 200px; font-size: 13.5px; font-weight: 600; } .wask { flex-wrap: wrap; }
   .w-ok { --c: var(--ok); } .w-warn { --c: var(--warn); } .w-idle { --c: var(--idle); }
-  .wtile { flex-direction: row; align-items: center; gap: 14px; }
-  .wic { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; --mdc-icon-size: 22px; color: color-mix(in srgb, var(--c) 80%, var(--primary-text-color)); background: color-mix(in srgb, var(--c) 15%, transparent); }
-  .wtile.w-ok .n, .wtile.w-warn .n { color: color-mix(in srgb, var(--c) 75%, var(--primary-text-color)); }
   .wtxt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
   .wname { max-width: 100%; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; } .wlen { font-size: 12.5px; color: var(--secondary-text-color); }
   .wpill { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; color: color-mix(in srgb, var(--c) 60%, var(--primary-text-color)); background: color-mix(in srgb, var(--c) 15%, transparent); }

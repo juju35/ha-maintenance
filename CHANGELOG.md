@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.11.0 - 2026-12-30
+
+### Features
+- **Due, Warranties, Calendar and History** open with one header: their figures, then their filters or the line of the next 30 days, in place of large tiles, loose filters and separate cards. What is to do shows higher on the page
+- **History**: filters (consumables, tasks) and the lines grouped by month
+- The lists are one card each, a line between their rows
+
+### Fixes
+- **Calendar**: a task overdue shows the day it was due, no longer today's date
+- **Calendar**: the figure of the next 7 days says so (it had the name of the list below, which covers 30), and the figures count what the list shows
+- **Edit** and **Done** (SmartTub) far down the page bring their form into view, and the page goes back to the line once it is closed
+- **Warranties** and **Due**: the page no longer stays empty when the last item of the filter picked is gone
+- Another tab opens at its top, no longer where the one before was scrolled to
+- A line that goes away leaves the others in place: they keep the keyboard focus, and the filters their scroll
+
+### Performance
+- **History** draws about ten times faster: the date formats are made once
+- With its sensor disabled, the panel no longer goes through every entity at each update of Home Assistant
+
 ## 1.10.2 - 2026-12-30
 
 ### Fixes

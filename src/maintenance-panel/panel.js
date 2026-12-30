@@ -1,6 +1,7 @@
 // ── End of the folded top bar ──
 import { MAINTENANCE_PANEL_VERSION } from "./header.js";
-import { MTP_BLANK, MTP_CATEGORIES, MTP_TABS, MTP_TONE, mtpDeviceIcon, mtpEsc, mtpFill, mtpSync } from "./core.js";
+import { MTP_BLANK, MTP_CATEGORIES, MTP_TABS, MTP_TONE, mtpDate, mtpDeviceIcon, mtpEsc, mtpFill, mtpSync } from "./core.js";
+import { MTP_BAND_CSS, mtpBand, mtpFilters, mtpList, mtpPicked } from "./band.js";
 import { maintenancePanelFold } from "./fold.js";
 import { MAINTENANCE_PHONE_CSS, maintenancePanelPhoneWatch } from "./phone.js";
 import { MT_PANEL_I18N } from "./i18n/mt-panel-i18n.js";
@@ -59,10 +60,12 @@ export class MaintenancePanel extends HTMLElement {
     haPanelContrast(this, hass);
     var first = !this._hass;
     this._hass = hass;
-    if (!this._sensor || !hass.states[this._sensor]) {
+    // Looked for again now and then only: it means going through every entity, and it may be disabled.
+    if ((!this._sensor || !hass.states[this._sensor]) && !(Date.now() - this._sought < 10000)) {
+      this._sought = Date.now();
       this._sensor = Object.keys(hass.states).find((k) => k.startsWith('sensor.') && hass.states[k]?.attributes?.maintenance);
     }
-    var stamp = this._sensor ? hass.states[this._sensor].last_updated : '';
+    var stamp = hass.states[this._sensor]?.last_updated || '';
     var look = `${!!hass.themes?.darkMode}|${hass.locale?.language || hass.language}`;
     if (first || stamp !== this._stamp) {
       this._stamp = stamp;
@@ -78,6 +81,7 @@ export class MaintenancePanel extends HTMLElement {
   }
 
   set narrow(value) {
+    if (value === this._narrow) return;
     this._narrow = value;
     this._render();
   }
@@ -126,7 +130,25 @@ export class MaintenancePanel extends HTMLElement {
     var url = new URL(location.href);
     url.searchParams.set('tab', tab);
     history.replaceState(history.state, '', url);
+    this._shown = null;
     this._render();
+    // Another tab opens at its top, not where the one before was scrolled to.
+    if (this.getBoundingClientRect?.().top < 0) this.scrollIntoView({ block: 'start' });
+  }
+
+  // The forms open above the lists: brought into view when one opens, and the line it came from once it is closed.
+  _reveal() {
+    var open = this._form || this._reset || this._warranty || null;
+    if (open === (this._shown || null)) return;
+    this._shown = open;
+    if (open) {
+      this.shadowRoot.querySelector('.editor')?.scrollIntoView?.({ block: 'nearest' });
+      return;
+    }
+    var line = this._from && [...this.shadowRoot.querySelectorAll('.wrap [data-item]')].find((n) => n.dataset.item === this._from);
+    this._from = null;
+    var box = line?.getBoundingClientRect?.();
+    if (box && (box.top < 120 || box.bottom > globalThis.innerHeight)) line.scrollIntoView({ block: 'center' });
   }
 
   // `done`: the message once it went through, or a function of the result giving it.
@@ -163,6 +185,9 @@ export class MaintenancePanel extends HTMLElement {
     if (!el) return;
     var t = this._t();
     var act = el.dataset.act;
+    // Where a form is opened from: the page goes back there once it is closed.
+    if (el.dataset.item) this._from = el.dataset.item;
+    else if (act === 'new' || act === 'w-new') this._from = null;
     if (act.startsWith('w-')) this._warrantyClick(act, el, t);
     else if (act === 'tab') this._setTab(el.dataset.tab);
     else if (act === 'filter') {
@@ -293,7 +318,6 @@ export class MaintenancePanel extends HTMLElement {
       this._warranty = w ? mtpWForm(w) : mtpWBlank(this._today());
       this._invalid = '';
       this._render();
-      this.shadowRoot.querySelector('.editor')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     } else if (act === 'w-cancel') {
       this._warranty = null;
       this._invalid = '';
@@ -520,7 +544,7 @@ export class MaintenancePanel extends HTMLElement {
     var bare = mode === 'all' || (mode === 'non_admin' && this._hass.user?.is_admin === false);
     var menuButton = this._narrow ? '<ha-menu-button class="menu"></ha-menu-button>' : '';
     var add = `<button class="round" type="button" data-act="${onWarranties ? 'w-new' : 'new'}" title="${mtpEsc(onWarranties ? t.w_add : t.add_task)}" aria-label="${mtpEsc(onWarranties ? t.w_add : t.add_task)}"><ha-icon icon="mdi:plus"></ha-icon></button>`;
-    var html = `<style>${MaintenancePanel.styles()}${MTP_SCENES_CSS}${MTP_W_CSS}${MAINTENANCE_PHONE_CSS}</style>
+    var html = `<style>${MaintenancePanel.styles()}${MTP_SCENES_CSS}${MTP_W_CSS}${MTP_BAND_CSS}${MAINTENANCE_PHONE_CSS}</style>
       <div class="page tone-${tone} on-${this._tab}${dark ? ' night' : ''}${bare ? ' bare' : ''}">
         ${bare ? '' : `<header class="top">
           ${mtpScene(this._tab, dark, this._sceneData(tone, t))}
@@ -547,6 +571,7 @@ export class MaintenancePanel extends HTMLElement {
         this.shadowRoot.append(this._box);
       }
       mtpSync(this._box, tpl.content, this.shadowRoot.activeElement);
+      this._reveal();
     }
     // The top bar folds on scroll; set up again when the top bar comes back (option Hide the top bar)
     var top = this.shadowRoot.querySelector('.top');
@@ -595,25 +620,32 @@ export class MaintenancePanel extends HTMLElement {
   _due(d, t) {
     var c = d.counts || {};
     var o = this._options();
-    var tiles = [
+    var figures = [
       [c.overdue, t.c_overdue, c.overdue ? 'bad' : ''],
-      [c.soon, `${t.c_soon} (${mtpFill(t.soon_hint, { d: o.soon_days ?? 14, p: o.soon_percent ?? 15 })})`, c.soon ? 'warn' : ''],
-      [c.ok, t.c_ok, ''],
-      [c.done_month, t.c_done_month, ''],
+      [c.soon, t.c_soon, c.soon ? 'warn' : ''],
+      [c.ok, t.c_ok],
+      [c.done_month, t.c_done_month],
     ];
     var cats = MTP_CATEGORIES.filter((k) => (d.items || []).some((i) => i.category === k));
     var filters = ['all', 'consumables', 'tasks', ...cats];
+    var picked = mtpPicked(filters, this._filter);
     var label = (f) => t[`f_${f}`] || t[`cat_${f}`];
     var keep = (i) =>
-      this._filter === 'all' ||
-      (this._filter === 'consumables' ? i.kind === 'consumable' : this._filter === 'tasks' ? i.kind === 'task' : i.category === this._filter);
+      picked === 'all' || (picked === 'consumables' ? i.kind === 'consumable' : picked === 'tasks' ? i.kind === 'task' : i.category === picked);
     var items = (d.items || []).filter(keep);
     var todo = items.filter((i) => i.status === 'overdue' || i.status === 'soon');
     var fine = items.filter((i) => i.status === 'ok');
     var gone = items.filter((i) => i.status === 'unavailable');
-    var group = (title, list, isTodo) => (list.length ? `<h2>${mtpEsc(title)}</h2><div class="list">${list.map((i) => this._row(i, t, isTodo)).join('')}</div>` : '');
-    return `<div class="tiles">${tiles.map(([n, k, cls]) => `<div class="tile${cls ? ` t-${cls}` : ''}"><span class="n">${mtpEsc(n ?? 0)}</span><span class="k">${mtpEsc(k)}</span></div>`).join('')}</div>
-      <div class="chips">${filters.map((f) => `<button type="button" class="chip${f === this._filter ? ' on' : ''}" data-act="filter" data-filter="${f}">${mtpEsc(label(f))}</button>`).join('')}</div>
+    var group = (title, list, isTodo) => mtpList(title, list.map((i) => this._row(i, t, isTodo)));
+    var band = mtpBand({
+      icon: 'mdi:clipboard-check-outline',
+      tone: c.overdue ? 'bad' : c.soon ? 'warn' : 'ok',
+      title: t.tab_due,
+      help: `${t.c_soon}: ${mtpFill(t.soon_hint, { d: o.soon_days ?? 14, p: o.soon_percent ?? 15 })}`,
+      figures,
+      below: mtpFilters(filters, picked, label),
+    });
+    return `${band}
       ${items.length ? group(t.g_todo, todo, true) + (fine.length ? `<h2>${mtpEsc(t.g_ok)}</h2>${this._devices(fine, t)}` : '') + group(t.unavailable, gone, false) : `<div class="empty">${mtpEsc(t.nothing)}</div>`}`;
   }
 
@@ -675,7 +707,10 @@ export class MaintenancePanel extends HTMLElement {
     var lang = this._hass.locale?.language || 'en';
     var today = new Date(Date.now());
     var dated = (d.items || []).filter((i) => i.days_left != null && i.days_left <= 30).sort((a, b) => a.days_left - b.days_left);
-    var week = dated.filter((i) => i.days_left >= 0 && i.days_left <= 7).length;
+    // Counted among what the list shows: an item overdue without a date is on Due only. A task never done is overdue
+    // with today's date.
+    var late = dated.filter((i) => i.status === 'overdue').length;
+    var week = dated.filter((i) => i.status !== 'overdue' && i.days_left <= 7).length;
     var marks = dated
       .map((i) => {
         var at = Math.max(0, Math.min(30, i.days_left)) / 30;
@@ -683,24 +718,23 @@ export class MaintenancePanel extends HTMLElement {
       })
       .join('');
     var day = (n) => {
-      var when = new Date(today.getTime() + Math.max(0, n) * 86400000);
-      try {
-        return when.toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'short' });
-      } catch (_err) {
-        return when.toDateString();
-      }
+      return mtpDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + n), lang, { weekday: 'short', day: 'numeric', month: 'short' });
     };
-    var tiles = [
-      [d.counts?.overdue, t.c_overdue, d.counts?.overdue ? 'bad' : ''],
-      [week, t.cal_list, week ? 'warn' : ''],
-      [dated.length, t.cal_next30, ''],
-    ];
-    return `<div class="tiles t3">${tiles.map(([n, k, cls]) => `<div class="tile${cls ? ` t-${cls}` : ''}"><span class="n">${mtpEsc(n ?? 0)}</span><span class="k">${mtpEsc(k)}</span></div>`).join('')}</div>
-      <section class="card"><h2>${mtpEsc(t.cal_next30)}</h2>
-        <div class="line"><span class="track"></span>${marks}</div>
-        <div class="scale"><span>${mtpEsc(t.today)}</span><span>+15</span><span>+30</span></div></section>
-      <h2>${mtpEsc(t.cal_list)}</h2>
-      ${dated.length ? `<div class="list">${dated.map((i) => `<div class="row r-${MTP_TONE[i.status]}"><span class="date">${mtpEsc(day(i.days_left))}</span><span class="dot"><ha-icon icon="${mtpEsc(i.icon || 'mdi:wrench')}"></ha-icon></span><span class="txt"><span class="nm">${mtpEsc(i.name)}</span><span class="sub">${mtpEsc(this._line(i, t))}</span></span><span class="acts"><button class="btn" type="button" data-act="done" data-item="${mtpEsc(i.id)}">${mtpEsc(t.done)}</button></span></div>`).join('')}</div>` : `<div class="empty">${mtpEsc(t.no_due)}</div>`}`;
+    var band = mtpBand({
+      icon: 'mdi:calendar-month-outline',
+      tone: late ? 'bad' : week ? 'warn' : 'ok',
+      title: t.tab_calendar,
+      help: t.cal_help,
+      figures: [
+        [late, t.c_overdue, late ? 'bad' : ''],
+        [week, t.cal_next7, week ? 'warn' : ''],
+        [dated.length - late, t.cal_next30],
+      ],
+      below: `<div><div class="line"><span class="track"></span>${marks}</div>
+        <div class="scale"><span>${mtpEsc(t.today)}</span><span>+15</span><span>+30</span></div></div>`,
+    });
+    var rows = dated.map((i) => `<div class="row r-${MTP_TONE[i.status]}" data-key="${mtpEsc(i.id)}"><span class="date">${mtpEsc(day(i.days_left))}</span><span class="dot"><ha-icon icon="${mtpEsc(i.icon || 'mdi:wrench')}"></ha-icon></span><span class="txt"><span class="nm">${mtpEsc(i.name)}</span><span class="sub">${mtpEsc(this._line(i, t))}</span></span><span class="acts"><button class="btn" type="button" data-act="done" data-item="${mtpEsc(i.id)}">${mtpEsc(t.done)}</button></span></div>`);
+    return `${band}${mtpList(t.cal_list, rows) || `<div class="empty">${mtpEsc(t.no_due)}</div>`}`;
   }
 
   _when(time) {
@@ -728,18 +762,38 @@ export class MaintenancePanel extends HTMLElement {
 
   _history(d, t) {
     var lang = this._hass.locale?.language || 'en';
-    var rows = (d.history || []).map((h) => {
-      var when;
-      try {
-        when = new Date(h.time).toLocaleString(lang, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-      } catch (_err) {
-        when = h.time;
-      }
-      return `<div class="row r-ok"><span class="dot"><ha-icon icon="${h.kind === 'task' ? 'mdi:check' : 'mdi:autorenew'}"></ha-icon></span>
-        <span class="txt"><span class="nm">${mtpEsc(h.name)}</span><span class="sub">${mtpEsc([when, h.by ? mtpFill(t.h_by, { who: h.by }) : '', this._resetLine(h, t), this._measureLine(h, lang)].filter(Boolean).join(' · '))}</span></span>
-        <span class="tag">${mtpEsc(h.kind === 'task' ? t.f_tasks : t.f_consumables)}</span></div>`;
+    var all = d.history || [];
+    if (!all.length) return `<div class="empty">${mtpEsc(t.h_empty)}</div>`;
+    var tasks = all.filter((h) => h.kind === 'task').length;
+    var filters = tasks && tasks < all.length ? ['all', 'consumables', 'tasks'] : [];
+    var picked = mtpPicked(filters, this._filter);
+    var seen = new Map();
+    // By month, the latest first, as the history comes.
+    var months = new Map();
+    for (var h of all) {
+      if (picked !== 'all' && (h.kind === 'task') !== (picked === 'tasks')) continue;
+      // A line of its own for each record, two alike told apart: a new one is added above, the others stay.
+      var key = `${h.time}|${h.name}`;
+      seen.set(key, (seen.get(key) || 0) + 1);
+      var month = mtpDate(h.time, lang, { month: 'long', year: 'numeric' });
+      if (!months.has(month)) months.set(month, []);
+      months.get(month).push(`<div class="row r-ok" data-key="${mtpEsc(`${key}|${seen.get(key)}`)}"><span class="dot"><ha-icon icon="${h.kind === 'task' ? 'mdi:check' : 'mdi:autorenew'}"></ha-icon></span>
+        <span class="txt"><span class="nm">${mtpEsc(h.name)}</span><span class="sub">${mtpEsc([mtpDate(h.time, lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), h.by ? mtpFill(t.h_by, { who: h.by }) : '', this._resetLine(h, t), this._measureLine(h, lang)].filter(Boolean).join(' · '))}</span></span>
+        <span class="tag">${mtpEsc(h.kind === 'task' ? t.f_tasks : t.f_consumables)}</span></div>`);
+    }
+    var band = mtpBand({
+      icon: 'mdi:history',
+      tone: 'ok',
+      title: t.tab_history,
+      help: t.h_help,
+      figures: [
+        [d.counts?.done_month, t.c_done_month],
+        [all.length - tasks, t.f_consumables],
+        [tasks, t.f_tasks],
+      ],
+      below: mtpFilters(filters, picked, (f) => t[`f_${f}`]),
     });
-    return rows.length ? `<div class="list">${rows.join('')}</div>` : `<div class="empty">${mtpEsc(t.h_empty)}</div>`;
+    return band + [...months].map(([month, rows]) => mtpList(month, rows)).join('');
   }
 
   _settings(d, t) {
@@ -783,7 +837,7 @@ export class MaintenancePanel extends HTMLElement {
       .round { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--c); --mdc-icon-size: 20px;
                border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); background: rgba(255,255,255,.6); }
       .night .round { background: rgba(0,0,0,.25); }
-      .round:focus-visible, .tab:focus-visible, .btn:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .round:focus-visible, .tab:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       .tabbar { display: flex; align-items: center; gap: 8px; padding: 0 24px; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.2)); background: var(--card-background-color, #fff); }
       .bare .tabbar { padding: 0 12px 0 16px; } .bare .tabbar .menu { color: var(--primary-text-color); }
       .tabs { flex: 1; min-width: 0; display: flex; gap: 24px; overflow-x: auto; }
@@ -794,19 +848,9 @@ export class MaintenancePanel extends HTMLElement {
       .tab.on { color: var(--primary-text-color); border-bottom-color: var(--accent); }
       .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 14px; }
       h2 { margin: 6px 0 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--secondary-text-color); }
-      .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .tiles.t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      @media (max-width: 700px) { .tiles, .tiles.t3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-      .tile, .card { background: var(--card-background-color, #fff); border-radius: 10px; box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.08)); }
-      .tile { padding: 14px; display: flex; flex-direction: column; gap: 4px; }
-      .tile .n { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; } .tile .k { font-size: 13px; color: var(--secondary-text-color); }
-      .tile.t-bad .n { color: var(--bad); } .tile.t-warn .n { color: color-mix(in srgb, var(--warn) 80%, var(--primary-text-color)); }
-      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-      /* Filters and buttons never filled (ha-* charter): an outline on a see-through face, the filter picked and the main
-         action with an accent outline, the dangerous one in red. The 13 px text keeps the 14 px line of the former 12 px. */
-      .chip { font: inherit; font-size: 13px; font-weight: 500; line-height: 14px; padding: 6px 12px; border-radius: 18px; cursor: pointer; color: var(--primary-text-color);
-              border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); background: transparent; }
-      .chip:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
-      .chip.on { color: color-mix(in srgb, var(--accent) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+      .card { background: var(--card-background-color, #fff); border-radius: 10px; box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.08)); }
+      /* Buttons never filled (ha-* charter): an outline on a see-through face, the main action with an accent outline, the
+         dangerous one in red. The 13 px text keeps the 14 px line of the former 12 px. */
       .dico { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; --mdc-icon-size: 18px;
               color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
       .row .tag { display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 0; max-width: 40%; } .row .tag ha-icon { flex: none; --mdc-icon-size: 14px; }
