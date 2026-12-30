@@ -201,6 +201,34 @@ KNOWN_CONSUMABLES: dict[tuple[str, str], tuple[str, str, str, bool]] = {
     ("philips_sonicare_ble", "brushhead_wear"): ("brush_head", "home", "mdi:toothbrush", True),
     # Philips Shaver: counts down, no consumable word in it.
     ("philips_shaver", "head_remaining"): ("shaver_head", "home", "mdi:razor-double-edge", False),
+    # Samsung appliances, by SmartThings or locally: "Filter usage" is 0 % on a new filter, 100 % on one to replace (#63).
+    ("smartthings", "water_filter_usage"): ("filter", "home", "mdi:water-check", True),
+    ("smartthings", "hood_filter_usage"): ("filter", "home", "mdi:air-filter", True),
+    ("localthings", "filter_usage"): ("filter", "home", "mdi:water-check", True),
+    **{
+        ("localthings", key): ("filter", "home", "mdi:air-filter", True)
+        for key in (
+            "air_filter_usage", "air_filter_pm1_usage", "deodor_filter_usage", "deodorization_filter_usage",
+            "dust_collector_filter_usage", "filter_progress", "hepa_filter_usage", "hood_filter_usage",
+        )
+    },
+}  # fmt: skip
+# The button that puts each of them back to zero, by its translation key: an appliance may have several filters.
+KNOWN_RESETS: dict[tuple[str, str], str] = {
+    ("smartthings", "water_filter_usage"): "reset_water_filter",
+    ("smartthings", "hood_filter_usage"): "reset_hood_filter",
+    ("localthings", "filter_usage"): "filter_reset",
+    ("localthings", "air_filter_usage"): "air_filter_reset",
+    ("localthings", "air_filter_pm1_usage"): "air_filter_pm1_reset",
+    ("localthings", "deodor_filter_usage"): "deodor_filter_reset",
+    ("localthings", "hepa_filter_usage"): "hepa_filter_reset",
+    ("localthings", "hood_filter_usage"): "hood_filter_reset",
+}
+# Hours a filter has run, that their names pass off as a time left.
+_KNOWN_COUNTERS = {
+    ("localthings", "air_filter_usage_hours"),
+    ("localthings", "air_filter_pm1_usage_hours"),
+    ("localthings", "filter_time"),
 }
 _LEFT = (
     "left", "remaining", "life", "lifespan", "level", "time", "usage", "consumable",
@@ -220,6 +248,13 @@ _TIME_UNITS = {
 _WORD = re.compile(r"[^a-z0-9]+")
 _SUFFIX = re.compile(
     r"\s+(time left|remaining time|remaining|life left|life level|life|level|left|usage|wear)$", re.IGNORECASE
+)
+
+
+# "Utilisation du filtre" on what is left of it would say the opposite: the words for "usage" that come first.
+_USAGE_FIRST = re.compile(
+    r"\b(?:utilisation (?:du |de la |des |de l['’])|uso (?:del |de la |do |da )|utilizzo (?:del |della )?)(\w)",
+    re.IGNORECASE,
 )
 
 
@@ -587,8 +622,11 @@ class MaintenanceTracker:
                 "device": (device.name_by_user or device.name) if device else None,
                 "reset": None,
             }
-        if entry is not None and (entry.platform, entry.translation_key) in KNOWN_CONSUMABLES:
-            return self._known_consumable(entry, devices, unit) if unit == "%" else None
+        known = (entry.platform, entry.translation_key) if entry else None
+        if known in _KNOWN_COUNTERS:
+            return None
+        if known in KNOWN_CONSUMABLES:
+            return self._known_consumable(entry, entities, devices, unit) if unit == "%" else None
         words = _words(
             state.entity_id.split(".", 1)[1],
             state.attributes.get("friendly_name"),
@@ -632,8 +670,22 @@ class MaintenanceTracker:
             "reset": self._reset_button(entry, entities, key),
         }
 
-    def _known_consumable(self, entry: er.RegistryEntry, devices: dr.DeviceRegistry, unit: str) -> dict[str, Any]:
-        key, category, icon, wear = KNOWN_CONSUMABLES[(entry.platform, entry.translation_key)]
+    def _known_consumable(
+        self, entry: er.RegistryEntry, entities: er.EntityRegistry, devices: dr.DeviceRegistry, unit: str
+    ) -> dict[str, Any]:
+        known = (entry.platform, entry.translation_key)
+        key, category, icon, wear = KNOWN_CONSUMABLES[known]
+        others = er.async_entries_for_device(entities, entry.device_id) if entry.device_id else []
+        reset = next(
+            (
+                other.entity_id
+                for other in others
+                if other.domain == "button"
+                and other.platform == entry.platform
+                and other.translation_key == KNOWN_RESETS.get(known, "")
+            ),
+            None,
+        )
         device = devices.async_get(entry.device_id) if entry.device_id else None
         return {
             "key": key,
@@ -645,7 +697,7 @@ class MaintenanceTracker:
             "source": self._source(entry),
             "device": (device.name_by_user or device.name) if device else None,
             "device_id": device.id if device else None,
-            "reset": None,
+            "reset": reset,
         }
 
     def _status_consumable(self, state, entry, entities, devices, words: str) -> dict[str, Any] | None:
@@ -719,7 +771,14 @@ class MaintenanceTracker:
         value = self._value(entity_id)
         if value is None or not info.get("wear"):
             return value
-        return max(0.0, 100.0 - value)
+        # Below zero, the appliance does not follow that filter.
+        return max(0.0, 100.0 - value) if value >= 0 else None
+
+    @staticmethod
+    def _name(entity_id: str, info: dict[str, Any], state) -> str:
+        """The consumable's name without the words for how much is left, or used, of it."""
+        name = _SUFFIX.sub("", state.name if state else entity_id).strip()
+        return _USAGE_FIRST.sub(lambda m: m[1].upper(), name) if info.get("wear") else name
 
     def _sample(self) -> None:
         """One value a day per consumable; an increase (replaced) starts the samples again."""
@@ -1187,7 +1246,7 @@ class MaintenanceTracker:
         empty = value <= 0
         low = (percent is not None and percent <= self.soon_percent) or (days is not None and days <= self.soon_days)
         status = STATUS_OVERDUE if empty else STATUS_SOON if low else STATUS_OK
-        name = _SUFFIX.sub("", state.name if state else entity_id).strip()
+        name = self._name(entity_id, info, state)
         return {
             "id": entity_id,
             "kind": KIND_CONSUMABLE,
@@ -1208,15 +1267,15 @@ class MaintenanceTracker:
             "ignored": info["ignored"],
         }
 
-    @staticmethod
-    def _unavailable_item(entity_id: str, info: dict[str, Any], state) -> dict[str, Any]:
+    def _unavailable_item(self, entity_id: str, info: dict[str, Any], state) -> dict[str, Any]:
         """A consumable whose sensor is unavailable (or not a number for now): kept in the list, greyed out."""
+        name = self._name(entity_id, info, state)
         return {
             "id": entity_id, "kind": KIND_CONSUMABLE, "category": info["category"], "icon": info["icon"],
-            "name": _SUFFIX.sub("", state.name if state else entity_id).strip(), "source": info["source"],
-            "entity_id": entity_id, "unit": info.get("unit"), "value": None, "hours": None, "percent": None,
+            "name": name, "source": info["source"], "entity_id": entity_id, "unit": info.get("unit"),
+            "value": None, "hours": None, "percent": None,
             "days_left": None, "due": None, "status": STATUS_UNAVAILABLE, "can_reset": info.get("reset") is not None,
-            "ignored": info["ignored"], **_device_of(_SUFFIX.sub("", state.name if state else entity_id).strip(), info),
+            "ignored": info["ignored"], **_device_of(name, info),
         }  # fmt: skip
 
     @staticmethod

@@ -25,7 +25,9 @@ Battery, signal and air-quality sensors are left out. It works whatever the lang
 > [!EXAMPLE]
 > A Roborock vacuum brings *Main brush time left*, *Side brush time left*, *Filter time left* and *Sensor time left*, and its dock *Strainer time left*: five lines in your list, without you typing anything.
 
-Integrations known to work include Roborock, Xiaomi Miio, Ecovacs, Home Connect, SmartTub, HomeKit Device (purifiers), IPP (printers), Brother, Philips Sonicare BLE and Philips Shaver. The full list is in the [README](https://github.com/juju35/ha-maintenance#supported-integrations).
+Integrations known to work include Roborock, Xiaomi Miio, Ecovacs, Home Connect, SmartTub, HomeKit Device (purifiers), IPP (printers), Brother, Philips Sonicare BLE, Philips Shaver, SmartThings and LocalThings (Samsung filters). The full list is in the [README](https://github.com/juju35/ha-maintenance#supported-integrations).
+
+Some of them tell how much is **used** rather than left: a Samsung filter's *Filter usage* or a Sonicare head's wear is 0 % when new. Maintenance turns them round, so 100 % is always a new part.
 
 ## Days left
 

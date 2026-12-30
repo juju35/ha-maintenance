@@ -19,7 +19,9 @@
   <a href="https://www.home-assistant.io/integrations/xiaomi_miio/"><img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/images/xiaomi_miio.png" alt="Xiaomi Miio" width="48"></a>&nbsp;&nbsp;
   <a href="https://www.home-assistant.io/integrations/ecovacs/"><img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/images/ecovacs.png" alt="Ecovacs" width="48"></a>&nbsp;&nbsp;
   <a href="https://www.home-assistant.io/integrations/homekit_controller/"><img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/images/homekit.png" alt="HomeKit Device" width="48"></a>&nbsp;&nbsp;
-  <a href="https://www.home-assistant.io/integrations/brother/"><img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/images/brother.svg" alt="Brother" height="24"></a>
+  <a href="https://www.home-assistant.io/integrations/brother/"><img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/images/brother.svg" alt="Brother" height="24"></a>&nbsp;&nbsp;
+  <a href="https://www.home-assistant.io/integrations/smartthings/"><img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/images/smartthings.png" alt="SmartThings" width="48"></a>&nbsp;&nbsp;
+  <a href="https://github.com/mbillow/localthings"><img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/images/localthings.png" alt="LocalThings" width="48"></a>
 </p>
 
 <p align="center"><a href="https://juju35.github.io/homeassistant-projects/projects/ha-maintenance/manual/"><img src="https://img.shields.io/badge/%F0%9F%93%96%20User%20manual-start%20here-2E7D32?style=for-the-badge" alt="User manual — start here" height="36"></a></p>
@@ -68,6 +70,8 @@ Maintenance reads the consumable sensors that other integrations create. It reco
 - [Brother Printer](https://www.home-assistant.io/integrations/brother/) — toner and drum remaining
 - [Philips Sonicare BLE](https://github.com/mtheli/philips_sonicare_ble) — brush head wear (read as what is left)
 - [Philips Shaver](https://github.com/mtheli/philips_shaver) — shaver head remaining
+- [SmartThings](https://www.home-assistant.io/integrations/smartthings/) — Samsung water and hood filter usage (read as what is left), with their reset buttons
+- [LocalThings](https://github.com/mbillow/localthings) — Samsung filter usage: water, air, hood, HEPA, deodorizing (read as what is left), with their reset buttons
 
 Any other integration whose sensors follow the same naming works too; a sensor can be left out in the panel's settings.
 
