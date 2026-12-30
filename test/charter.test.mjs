@@ -10,7 +10,7 @@ const OUTLINE = /border: 1px solid color-mix\(in srgb, var\(--primary-text-color
 
 for (const [name, path, buttons] of [
   ["card", "maintenance-card/card.js", [".btn"]],
-  ["panel", "maintenance-panel/panel.js", [".btn", ".chip"]],
+  ["panel", "maintenance-panel/panel.js", [".btn"]],
 ]) {
   test(`charter: no filled button in the ${name}`, () => {
     const css = src(path);
@@ -29,10 +29,12 @@ for (const [name, path, buttons] of [
   });
 }
 
-test("charter: the main action, the filter picked and the dangerous action are outlined, not filled", () => {
+test("charter: the main action, the filter picked and the dangerous action are outlined or underlined, not filled", () => {
   const css = src("maintenance-panel/panel.js");
   assert.match(rule(css, ".btn.primary"), /border-color: color-mix\(in srgb, var\(--accent\) 60%, transparent\)/);
-  assert.match(rule(css, ".chip.on"), /border-color: color-mix\(in srgb, var\(--accent\) 60%, transparent\)/);
+  // The filters read as tabs: the one picked is underlined
+  assert.match(rule(src("maintenance-panel/band.js"), ".ft"), /background: transparent;/);
+  assert.match(rule(src("maintenance-panel/band.js"), ".ft.on"), /border-bottom-color: var\(--accent\)/);
   assert.match(rule(css, ".btn.danger"), /border-color: color-mix\(in srgb, var\(--bad\) 60%, transparent\)/);
   assert.match(rule(src("maintenance-card/card.js"), ".row"), /border-radius: 10px;/);
 });

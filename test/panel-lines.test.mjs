@@ -94,6 +94,35 @@ test("the history: who did it and what became of a SmartTub reminder", () => {
   assert.match(panel._history({ history: [] }, t), /Nothing done yet/);
 });
 
+test("the history by month, with its figures and its filters", () => {
+  const { panel, t } = panelOf();
+  const history = [
+    { time: "2026-11-18T10:00:00", name: "Side brush", kind: "consumable" },
+    { time: "2026-11-12T10:00:00", name: "Water filter", kind: "task" },
+    { time: "2026-10-23T10:00:00", name: "Smoke detectors", kind: "task" },
+  ];
+  panel._filter = "all";
+  const html = panel._history({ history, counts: { done_month: 2 } }, t);
+  assert.deepEqual([...html.matchAll(/<h2>([^<]*)/g)].map((m) => m[1]), ["November 2026", "October 2026"]);
+  assert.deepEqual([...html.matchAll(/class="n">([^<]*)/g)].map((m) => m[1]), ["2", "1", "2"]);
+  panel._filter = "consumables";
+  const some = panel._history({ history, counts: {} }, t);
+  assert.ok(some.includes("Side brush") && !some.includes("Water filter") && !some.includes("October"));
+  // One kind only: nothing to choose, and a filter left over hides nothing.
+  const tasks = panel._history({ history: history.slice(1) }, t);
+  assert.ok(tasks.includes("Water filter") && !tasks.includes('data-act="filter"'));
+});
+
+test("the calendar: the day something was due, and figures that count its list", () => {
+  const { panel, t } = panelOf();
+  const day = (n) => new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + n).toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" });
+  const item = (id, days_left, status) => ({ id, name: id, kind: "task", unit: "months", every: 1, days_left, status });
+  const html = panel._calendar({ counts: { overdue: 2 }, items: [item("late", -5, "overdue"), item("near", 3, "soon"), item("far", 20, "ok"), item("later", 60, "ok"), { ...item("tank", null, "overdue"), state: "problem" }] }, t);
+  assert.deepEqual([...html.matchAll(/class="n">([^<]*)/g)].map((m) => m[1]), ["1", "1", "2"]);
+  assert.deepEqual([...html.matchAll(/class="date">([^<]*)/g)].map((m) => m[1]), [day(-5), day(3), day(20)]);
+  assert.match(html, /Next 7 days/);
+});
+
 test("the SmartTub box: the days outlined when wrong, everything disabled while it waits", () => {
   const { panel, t } = panelOf();
   panel._reset = { item: "binary_sensor.spa", name: "Refresh <Water>", service: true, on: true, days: "12", invalid: true, snoozable: true, snooze: 10 };

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.11.0 - 2026-12-30
+
+### Features
+- **Due, Warranties, Calendar and History** open with one header: their figures, then their filters or the line of the next 30 days, in place of large tiles, loose filters and separate cards. What is to do shows higher on the page
+- **History**: filters (consumables, tasks) and the lines grouped by month
+- The lists are one card each, a line between their rows
+
+### Fixes
+- **Calendar**: a task overdue shows the day it was due, no longer today's date
+- **Calendar**: the figure of the next 7 days says so (it had the name of the list below, which covers 30), and the figures count what the list shows
+
 ## 1.10.2 - 2026-12-30
 
 ### Fixes
