@@ -201,7 +201,7 @@ KNOWN_CONSUMABLES: dict[tuple[str, str], tuple[str, str, str, bool]] = {
     ("philips_sonicare_ble", "brushhead_wear"): ("brush_head", "home", "mdi:toothbrush", True),
     # Philips Shaver: counts down, no consumable word in it.
     ("philips_shaver", "head_remaining"): ("shaver_head", "home", "mdi:razor-double-edge", False),
-    # Samsung appliances, by SmartThings or locally: "Filter usage" is 0 % on a new filter, 100 % on one to replace (#63).
+    # Samsung appliances, by SmartThings or locally: "Filter usage" is 0 % on a new filter, 100 % when it is due (#63).
     ("smartthings", "water_filter_usage"): ("filter", "home", "mdi:water-check", True),
     ("smartthings", "hood_filter_usage"): ("filter", "home", "mdi:air-filter", True),
     ("localthings", "filter_usage"): ("filter", "home", "mdi:water-check", True),
