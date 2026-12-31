@@ -44,7 +44,10 @@ const panelOf = () => {
 
 test("an item's line: when it is due, or what is left of a consumable", () => {
   const { panel, t } = panelOf();
-  assert.equal(panel._line({ status: "unavailable" }, t), "Unavailable");
+  assert.equal(panel._line({ status: "unavailable" }, t), "No reading");
+  assert.equal(panel._line({ status: "unavailable", seen: { date: "2026-12-29", percent: 34 } }, t), "No reading since Dec 29 · last known 34 %");
+  assert.equal(panel._line({ status: "unavailable", seen: { date: "2026-12-29", percent: null } }, t), "No reading since Dec 29");
+  assert.equal(panel._line({ status: "overdue", kind: "consumable", value: 0, percent: 0 }, t), "Empty", "worn out is not the same");
   assert.equal(panel._line({ kind: "consumable", status: "ok", percent: 40, days_left: 12, value: 40 }, t), "40 % left · ≈ 12 days");
   assert.equal(panel._line({ kind: "consumable", status: "overdue", value: 0, percent: 0 }, t), "Empty");
   assert.equal(panel._line({ kind: "consumable", status: "overdue", state: "problem" }, t), "Needs attention");
@@ -57,7 +60,7 @@ test("the panel in French, a missing key in English", () => {
   panel._hass = { locale: { language: "fr-CA" } };
   const t = panel._t();
   assert.equal(t.done, "Fait");
-  assert.equal(t.st_reset, "Réinitialiser aussi le rappel dans SmartTub");
+  assert.equal(t.st_here, "Valider ici seulement");
   panel._hass = { locale: { language: "ja" } };
   assert.equal(panel._t().done, "Done");
 });
@@ -67,7 +70,7 @@ test("every language has the SmartTub texts", () => {
   for (const lang of ["fr", "de", "es", "it", "nl", "pt", "pl", "sr", "sr-Latn", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el"]) {
     panel._hass = { locale: { language: lang } };
     const t = panel._t();
-    for (const key of ["st_reset", "st_days", "st_note", "st_app", "st_ok", "st_wait", "st_snooze", "st_snooze_days", "st_snoozed", "h_reset", "h_wait", "h_app"]) {
+    for (const key of ["st_here", "st_both", "st_days", "st_note", "st_app", "st_ok", "st_wait", "st_snooze", "st_snooze_days", "st_snoozed", "h_reset", "h_wait", "h_app"]) {
       assert.notEqual(t[key], panelOf().t[key], `${lang}.${key} is still English`);
     }
     assert.match(t.st_ok, /\{n\}/, lang);
@@ -118,7 +121,10 @@ test("the calendar: the day something was due, and figures that count its list",
   const day = (n) => new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + n).toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" });
   const item = (id, days_left, status) => ({ id, name: id, kind: "task", unit: "months", every: 1, days_left, status });
   const html = panel._calendar({ counts: { overdue: 2 }, items: [item("late", -5, "overdue"), item("near", 3, "soon"), item("far", 20, "ok"), item("later", 60, "ok"), { ...item("tank", null, "overdue"), state: "problem" }] }, t);
-  assert.deepEqual([...html.matchAll(/class="n">([^<]*)/g)].map((m) => m[1]), ["1", "1", "2"]);
+  assert.deepEqual([...html.matchAll(/class="n">([^<]*)/g)].map((m) => m[1]), ["1", "1", "1"], "each item in one period only (#72)");
+  assert.deepEqual([...html.matchAll(/<h2>([^<]*)/g)].map((m) => m[1]), ["Overdue", "Next 7 days", "Days 8 to 30"]);
+  const edge = panel._calendar({ items: [item("a", 7, "ok"), item("b", 8, "ok"), item("c", 30, "ok"), item("d", 31, "ok")] }, t);
+  assert.deepEqual([...edge.matchAll(/class="n">([^<]*)/g)].map((m) => m[1]), ["0", "1", "2"]);
   assert.deepEqual([...html.matchAll(/class="date">([^<]*)/g)].map((m) => m[1]), [day(-5), day(3), day(20)]);
   assert.match(html, /Next 7 days/);
   // Never done: overdue, with today's date.
@@ -192,4 +198,26 @@ test("a manual task up to date can be done ahead of its date, a consumable can't
   await new Promise((r) => setTimeout(r, 0));
   tap();
   assert.equal(sent.length, 2, "again, once the first went through");
+});
+
+test("« Up to date » folds: at first on a phone, then as it was left (#72)", () => {
+  const { panel, t } = panelOf();
+  panel._options = () => ({});
+  panel._render = () => {};
+  const data = { counts: {}, items: [{ id: "ok", name: "Brush", kind: "consumable", status: "ok", percent: 80, value: 80 }] };
+  const shown = () => {
+    const html = panel._due(data, t);
+    assert.match(html, /class="okn">1</, "the count stays");
+    return [/aria-expanded="true"/.test(html), /Brush/.test(html)];
+  };
+  panel.clientWidth = 1000;
+  assert.deepEqual(shown(), [true, true]);
+  panel.clientWidth = 390;
+  assert.deepEqual(shown(), [false, false]);
+  const tap = (open) => panel._click({ composedPath: () => [{ dataset: { act: "fold-ok" }, getAttribute: () => String(open) }] });
+  tap(false);
+  assert.deepEqual(shown(), [true, true]);
+  panel.clientWidth = 1000;
+  tap(true);
+  assert.deepEqual(shown(), [false, false]);
 });

@@ -18,7 +18,7 @@ Uncheck it in **Settings → Consumables found**.
 
 ## A consumable is greyed out at the end of the list
 
-Its sensor is unavailable (the device is off or unreachable, or a SmartTub reminder is missing a valid `days` count). It stays listed but is not counted nor reminded until it comes back.
+Its sensor is unavailable (the device is off or unreachable, or a SmartTub reminder is missing a valid `days` count). It stays listed under *No reading*, with the date of its last reading, but is not counted nor reminded until it comes back.
 
 ## I don't get the reminder
 

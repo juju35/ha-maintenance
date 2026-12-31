@@ -31,9 +31,8 @@ test("Done on a SmartTub reminder opens the box, with the days it last started f
   assert.equal(calls.length, 0);
   assert.equal(card._reset.item, SPA);
   assert.equal(card._reset.days, 180);
-  assert.ok(card._reset.on);
   const box = card._resetBox(t);
-  assert.match(box, /Also reset the reminder in SmartTub/);
+  assert.match(box, /data-reset-act="here"[^>]*>Done here only<[\s\S]*btn primary"[^>]*data-reset-act="done"[^>]*>Done, and reset SmartTub</);
   assert.match(html(), /class="st-box"/);
   assert.match(box, /data-reset-act="snooze"/);
   await click({ resetAct: "cancel" });
@@ -54,17 +53,17 @@ test("Done resets in SmartTub with the days typed, without Home Assistant's own 
   assert.equal(card._reset, null);
 });
 
-test("days out of SmartTub's range are not sent; unticked, Done is recorded alone", async () => {
+test("days out of SmartTub's range are not sent; « here only » records it alone (#71)", async () => {
   const { card, calls, click, t } = cardOf({ days: null, response: { reset: "app" } });
   await click({ done: SPA });
   card._reset.days = "12";
   await click({ resetAct: "done" });
   assert.equal(calls.length, 0);
   assert.ok(card._reset.invalid);
-  card._resetInput({ target: { dataset: { reset: "on" }, checked: false } }, true);
+  card._resetInput({ target: { dataset: { reset: "days" }, value: "12" } }, true);
   assert.equal(card._reset.invalid, false);
   assert.match(card._resetBox(t), /stays due until it is confirmed in the SmartTub app/);
-  await click({ resetAct: "done" });
+  await click({ resetAct: "here" });
   assert.deepEqual({ ...calls[0][2] }, { item: SPA });
   assert.equal(card._reset.result, t.st_app);
 });
@@ -73,7 +72,7 @@ test("without SmartTub's actions: no reset nor snooze offered, a note to confirm
   const { card, click, t } = cardOf({ service: false, snooze: false });
   await click({ done: SPA });
   const box = card._resetBox(t);
-  assert.doesNotMatch(box, /data-reset="on"/);
+  assert.doesNotMatch(box, /data-reset-act="done"|Done here only/);
   assert.doesNotMatch(box, /data-reset-act="snooze"/);
   assert.match(box, /confirmed in the SmartTub app/);
 });

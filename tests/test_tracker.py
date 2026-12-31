@@ -362,6 +362,8 @@ async def test_unavailable_consumable_greyed(hass: HomeAssistant, tracker):
     await hass.async_block_till_done()
     item = _item(tracker, "sensor.purifier_filter_life_level")
     assert (item["status"], item["percent"], item["due"]) == ("unavailable", None, None)
+    # What was read last, for the panel: no reading is not an empty filter (#72)
+    assert item["seen"] == {"date": dt_util.now().date().isoformat(), "percent": 12}
     assert tracker.items()[-1]["id"] == "sensor.purifier_filter_life_level"
     counts = tracker.counts()
     assert (counts["soon"], counts["unavailable"], counts["tracked"]) == (0, 1, 3)

@@ -52,8 +52,7 @@ test("Done on a SmartTub reminder asks first, with the days it last started from
   click("done", "binary_sensor.spa_water");
   assert.equal(sent.length, 0);
   assert.equal(panel._reset.days, 180);
-  assert.ok(panel._reset.on);
-  assert.match(panel._resetBox(panel._t()), /Also reset the reminder in SmartTub/);
+  assert.match(panel._resetBox(panel._t()), /data-act="reset-here"[^>]*>Done here only<[\s\S]*btn primary"[^>]*data-act="reset-done"[^>]*>Done, and reset SmartTub</);
   click("reset-done");
   assert.deepEqual({ ...sent[0].message }, { type: "maintenance/done", item: "binary_sensor.spa_water", days: 180 });
   const t = panel._t();
@@ -61,7 +60,7 @@ test("Done on a SmartTub reminder asks first, with the days it last started from
   assert.equal(sent[0].done({ reset: "unconfirmed", reset_days: 180 }), t.st_wait);
 });
 
-test("days out of SmartTub's range are not sent; unchecked, it is recorded alone", () => {
+test("days out of SmartTub's range are not sent; « here only » records it alone (#71)", () => {
   const { panel, sent, click } = panelOf();
   panel._data = { items: [spa(true, null)] };
   click("done", "binary_sensor.spa_water");
@@ -69,9 +68,8 @@ test("days out of SmartTub's range are not sent; unchecked, it is recorded alone
   click("reset-done");
   assert.equal(sent.length, 0);
   assert.ok(panel._reset.invalid);
-  panel._reset.on = false;
   assert.match(panel._resetBox(panel._t()), /SmartTub app/);
-  click("reset-done");
+  click("reset-here");
   assert.equal(sent[0].message.days, undefined);
 });
 
@@ -80,9 +78,9 @@ test("without SmartTub's action: no reset offered, a note to confirm it in the a
   panel._data = { items: [spa(false, null)] };
   click("done", "binary_sensor.spa_water");
   const box = panel._resetBox(panel._t());
-  assert.doesNotMatch(box, /data-reset="on"/);
+  assert.doesNotMatch(box, /data-act="reset-done"|Done here only/);
   assert.match(box, /stays due until it is confirmed in the SmartTub app/);
-  click("reset-done");
+  click("reset-here");
   assert.equal(sent[0].message.days, undefined);
   assert.equal(sent[0].done({ reset: "app" }), panel._t().st_app);
 });
@@ -118,17 +116,17 @@ test("the history says what became of a SmartTub reminder", () => {
   assert.equal(panel._resetLine({}, t), "");
 });
 
-test("a reset never confirmed is told, and another one takes a tick; the history keeps both dates (#41)", () => {
+test("a reset never confirmed is told, and the main button then sends nothing; the history keeps both dates (#41)", () => {
   const { panel, sent, click } = panelOf();
   panel._data = { items: [{ ...spa(true, 45), asked: { days: 45, time: "2026-12-24T10:00:00+01:00" } }] };
   click("done", "binary_sensor.spa_water");
   const box = panel._resetBox(panel._t());
   assert.match(box, /Already sent on Dec 24 \(45 days\), not confirmed/);
-  assert.doesNotMatch(box, /data-reset="on" checked/);
-  click("reset-done");
+  assert.match(box, /btn primary"[^>]*data-act="reset-here"/);
+  assert.doesNotMatch(box, /btn primary"[^>]*data-act="reset-done"/);
+  click("reset-here");
   assert.equal(sent[0].message.days, undefined);
   click("done", "binary_sensor.spa_water");
-  panel._reset.on = true;
   click("reset-done");
   assert.equal(sent[1].message.days, 45);
   const line = (h) => panel._resetLine({ reset: "unconfirmed", reset_days: 45, ...h }, panel._t());

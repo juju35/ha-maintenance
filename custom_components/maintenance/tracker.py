@@ -1270,12 +1270,21 @@ class MaintenanceTracker:
     def _unavailable_item(self, entity_id: str, info: dict[str, Any], state) -> dict[str, Any]:
         """A consumable whose sensor is unavailable (or not a number for now): kept in the list, greyed out."""
         name = self._name(entity_id, info, state)
+        # The last reading kept: no reading is not an empty consumable.
+        seen = None
+        if series := self._data["samples"].get(entity_id):
+            day, value = series[-1]
+            unit = info.get("unit")
+            hours = value * _TIME_UNITS[unit] if unit in _TIME_UNITS else None
+            lifetime = info.get("lifetime")
+            percent = value if unit == "%" else min(100.0, hours / lifetime * 100) if hours and lifetime else None
+            seen = {"date": day, "percent": round(percent) if percent is not None else None}
         return {
             "id": entity_id, "kind": KIND_CONSUMABLE, "category": info["category"], "icon": info["icon"],
             "name": name, "source": info["source"], "entity_id": entity_id, "unit": info.get("unit"),
             "value": None, "hours": None, "percent": None,
             "days_left": None, "due": None, "status": STATUS_UNAVAILABLE, "can_reset": info.get("reset") is not None,
-            "ignored": info["ignored"], **_device_of(name, info),
+            "ignored": info["ignored"], "seen": seen, **_device_of(name, info),
         }  # fmt: skip
 
     @staticmethod

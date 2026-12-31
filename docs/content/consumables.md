@@ -44,18 +44,18 @@ Maintenance takes one reading a day and estimates how long the consumable will l
 | **Soon** | At or below 15 %, or due within 14 days at its current pace |
 | **Up to date** | The rest |
 
-A consumable whose sensor is unavailable stays in the list, greyed out and last: it is never counted nor reminded.
+A consumable whose sensor is unavailable stays in the list, greyed out and last, under *No reading*, with the date and the level of its last one: it is never counted nor reminded.
 
 ## Done
 
 When you change the part, tap **Done**. If the device has its own **reset button** (Roborock, Xiaomi…), Maintenance presses it, so the device's counter starts again at 100 %; either way, a line goes into the history. If the device refuses the reset (offline, say), nothing is recorded and the error is shown: tap **Done** again once it is back.
 
-A **SmartTub** reminder is the spa's own: **Done** asks first. Keep **Also reset the reminder in SmartTub** ticked and check the days until the next reminder (30 to 365; the count it last started from is filled in — 365 for a CLEARRAY bulb and 180 for a water refresh until then): Maintenance resets it in SmartTub and waits for the spa to report the new count before saying it is done. Untick it, or without SmartTub's reset action, the line goes into the history but the reminder stays due until you confirm the maintenance in the SmartTub app.
+A **SmartTub** reminder is the spa's own: **Done** asks first. Check the days until the next reminder (30 to 365; the count it last started from is filled in — 365 for a CLEARRAY bulb and 180 for a water refresh until then), then tap **Done, and reset SmartTub**: Maintenance resets it in SmartTub and waits for the spa to report the new count before saying it is done. With **Done here only**, or without SmartTub's reset action, the line goes into the history but the reminder stays due until you confirm the maintenance in the SmartTub app.
 
 > [!EXAMPLE]
-> *Refresh Water* is overdue. Tap **Done**, leave 180 days, **Done**: *Done — SmartTub reset to 180 days*, and the line moves to *Up to date*, due in 180 days. The history reads *SmartTub reset to 180 d*.
+> *Refresh Water* is overdue. Tap **Done**, leave 180 days, **Done, and reset SmartTub**: *Done — SmartTub reset to 180 days*, and the line moves to *Up to date*, due in 180 days. The history reads *SmartTub reset to 180 d*.
 
-No answer from the spa within 30 seconds? The history reads *sent to SmartTub (180 d), not confirmed*. Look in the SmartTub app before you try again: the box reminds you of the request already sent, and you tick the reset yourself to send another one. If the spa catches up later, the same line adds *new cycle seen*, with its date.
+No answer from the spa within 30 seconds? The history reads *sent to SmartTub (180 d), not confirmed*. Look in the SmartTub app before you try again: the box reminds you of the request already sent, and **Done here only** becomes its main button. If the spa catches up later, the same line adds *new cycle seen*, with its date.
 
 Not now? In the same box, **Or snooze for (days)** (10 to 120, 10 by default) and **Snooze** postpone the reminder in SmartTub itself: due again then, nothing goes into the history.
 
