@@ -14,6 +14,9 @@
   <img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/custom_components/maintenance/brand/icon.png" alt="Maintenance" width="120">
 </p>
 
+<p align="center">💛 <b>Free and open source.</b> Support my work with a coffee or a <a href="https://github.com/juju35/ha-maintenance">star on GitHub ⭐</a><br>
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="36"></a></p>
+
 <p align="center">
   <a href="https://www.home-assistant.io/integrations/roborock/"><img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/images/roborock.svg" alt="Roborock" width="48"></a>&nbsp;&nbsp;
   <a href="https://www.home-assistant.io/integrations/xiaomi_miio/"><img src="https://raw.githubusercontent.com/juju35/ha-maintenance/main/images/xiaomi_miio.png" alt="Xiaomi Miio" width="48"></a>&nbsp;&nbsp;
