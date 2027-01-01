@@ -3,7 +3,7 @@ import { MT_CARD_I18N } from "./i18n/mt-card-i18n.js";
 import { mtWorkshopScene } from "./scene.js";
 import { mtReminderDetail, mtTaskDetail } from "./task-line.js";
 
-export var MT_DEFAULTS = { rows: 5, illustration_theme: 'auto' };
+export var MT_DEFAULTS = { rows: 5, illustration_theme: 'auto', animations: true };
 export var MT_TONES = { overdue: 'bad', soon: 'warn', ok: 'ok', unavailable: 'idle' };
 
 export var mtEsc = (s) =>
@@ -443,6 +443,7 @@ export class MaintenanceCardEditor extends HTMLElement {
         name: 'illustration_theme',
         selector: { select: { mode: 'dropdown', options: ['auto', 'day', 'night'].map((v) => ({ value: v, label: t[`th_${v}`] })) } },
       },
+      { name: 'animations', selector: { boolean: {} } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: Object.keys(MT_CARD_I18N).map((l) => ({ value: l, label: l })) } } },
     ];
   }

@@ -214,6 +214,7 @@ Every option is in the visual editor (the illustration theme included).
 | `title` | `Maintenance` | Header title |
 | `rows` | `5` | Items shown (1–10) |
 | `illustration_theme` | `auto` | Header illustration: `auto` (follows the theme), `day` or `night` |
+| `animations` | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `entity` | found | The integration's *Overdue* sensor (found by itself) |
 | `language` | Home Assistant's | Force another language |
 
