@@ -35,6 +35,17 @@ function haPanelContrast(el, hass) {
   }
 }
 
+// Whether « Up to date » was left folded in this browser; undefined when never touched.
+var MTP_OK_KEY = 'maintenance-ok-folded';
+var mtpOkFolded = () => {
+  try {
+    var kept = localStorage.getItem(MTP_OK_KEY);
+    return kept == null ? undefined : kept === '1';
+  } catch (_err) {
+    return undefined;
+  }
+};
+
 export class MaintenancePanel extends HTMLElement {
   constructor() {
     super();
@@ -42,6 +53,7 @@ export class MaintenancePanel extends HTMLElement {
     this._data = null;
     this._draft = {};
     this._filter = 'all';
+    this._okFolded = mtpOkFolded();
     this._form = null;
     // A SmartTub reminder being marked done: whether to reset it in SmartTub too, and to how many days.
     this._reset = null;
@@ -198,12 +210,18 @@ export class MaintenancePanel extends HTMLElement {
     else if (act === 'filter') {
       this._filter = el.dataset.filter;
       this._render();
+    } else if (act === 'fold-ok') {
+      this._okFolded = el.getAttribute('aria-expanded') === 'true';
+      try {
+        localStorage.setItem(MTP_OK_KEY, this._okFolded ? '1' : '0');
+      } catch (_err) {}
+      this._render();
     } else if (act === 'done') {
       var item = (this._data?.items || []).find((x) => x.id === el.dataset.item);
       // A SmartTub reminder: asked first whether to reset it in SmartTub too (Done here alone leaves it due there).
       if (item && item.reset_service != null) {
         this._form = null;
-        this._reset = { item: item.id, name: item.name, service: !!item.reset_service, on: !!item.reset_service && !item.asked, asked: item.asked, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
+        this._reset = { item: item.id, name: item.name, service: !!item.reset_service, asked: item.asked, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
         this._render();
       } else {
         // A task up to date keeps its button: a double tap is one line in the history, not two.
@@ -232,11 +250,11 @@ export class MaintenancePanel extends HTMLElement {
         this._reset = null;
         this._render();
       });
-    } else if (act === 'reset-done') {
+    } else if (act === 'reset-done' || act === 'reset-here') {
       var r = this._reset;
       if (!r || r.busy) return;
       var days = Number(r.days);
-      var reset = r.service && r.on;
+      var reset = r.service && act === 'reset-done';
       if (reset && !(Number.isInteger(days) && days >= 30 && days <= 365)) {
         r.invalid = true;
         this._render();
@@ -440,8 +458,7 @@ export class MaintenancePanel extends HTMLElement {
       return;
     }
     if (el?.dataset?.reset && this._reset) {
-      if (el.dataset.reset === 'on') this._reset.on = el.checked;
-      else this._reset[el.dataset.reset] = el.value;
+      this._reset[el.dataset.reset] = el.value;
       this._reset.invalid = this._reset.snoozeInvalid = false;
       this._render();
       return;
@@ -471,7 +488,12 @@ export class MaintenancePanel extends HTMLElement {
 
   // An item's line: when it is due or how much is left, and how often.
   _line(item, t) {
-    if (item.status === 'unavailable') return t.unavailable;
+    // No reading is not an empty consumable: since when, and how much was left then (#72).
+    if (item.status === 'unavailable') {
+      if (!item.seen) return t.no_reading;
+      var known = mtpFill(t.no_reading_since, { when: this._when(`${item.seen.date}T12:00:00`) });
+      return item.seen.percent == null ? known : `${known} · ${mtpFill(t.last_known, { p: item.seen.percent })}`;
+    }
     var d = item.days_left;
     var when = d == null ? '' : d < 0 ? mtpFill(t.overdue_days, { n: -d }) : d === 0 ? t.due_today : d < 60 ? mtpFill(t.in_days, { n: d }) : mtpFill(t.in_months, { n: Math.round(d / 30) });
     if (item.unit === 'days' && item.kind !== 'task') return mtReminderDetail(item, when, this._hass?.locale?.language || this._hass?.language);
@@ -596,7 +618,7 @@ export class MaintenancePanel extends HTMLElement {
     var tone = MTP_TONE[item.status] || 'ok';
     var tag = item.kind === 'task' ? t.manual : item.device || item.source || '—';
     var actions = [
-      item.kind === 'task' ? `<button class="btn ghost" type="button" data-act="edit" data-item="${mtpEsc(item.id)}">${mtpEsc(t.edit)}</button>` : '',
+      item.kind === 'task' ? `<button class="btn ghost" type="button" data-act="edit" data-item="${mtpEsc(item.id)}" aria-label="${mtpEsc(t.edit)}"><ha-icon icon="mdi:pencil-outline"></ha-icon><span>${mtpEsc(t.edit)}</span></button>` : '',
       todo ? `<button class="btn" type="button" data-act="done" data-item="${mtpEsc(item.id)}">${mtpEsc(t.done)}</button>` : '',
     ].join('');
     return `<div class="row r-${tone}" data-key="${mtpEsc(item.id)}"><span class="dot"><ha-icon icon="${mtpEsc(item.icon || 'mdi:wrench')}"></ha-icon></span>
@@ -617,9 +639,16 @@ export class MaintenancePanel extends HTMLElement {
     var gauge = (i) => (i.percent != null ? `<span class="gauge"><span style="width:${Math.max(2, Math.min(100, i.percent))}%"></span></span>` : '');
     var line = (i) => `<div class="cline" data-key="${mtpEsc(i.id)}"><span class="dot"><ha-icon icon="${mtpEsc(i.icon || 'mdi:wrench')}"></ha-icon></span>
       <span class="txt"><span class="nm">${mtpEsc(i.short || i.name)}</span><span class="sub">${mtpEsc(this._line(i, t))}</span>${gauge(i)}</span>
-      ${i.kind === 'task' ? `<span class="acts"><button class="btn ghost" type="button" data-act="edit" data-item="${mtpEsc(i.id)}">${mtpEsc(t.edit)}</button><button class="btn" type="button" data-act="done" data-item="${mtpEsc(i.id)}">${mtpEsc(t.done)}</button></span>` : ''}</div>`;
+      ${i.kind === 'task' ? `<span class="acts"><button class="btn ghost" type="button" data-act="edit" data-item="${mtpEsc(i.id)}" aria-label="${mtpEsc(t.edit)}"><ha-icon icon="mdi:pencil-outline"></ha-icon><span>${mtpEsc(t.edit)}</span></button><button class="btn" type="button" data-act="done" data-item="${mtpEsc(i.id)}">${mtpEsc(t.done)}</button></span>` : ''}</div>`;
     return `<div class="dgrid">${[...groups.values()].map((g) => `<section class="dcard" data-key="dev-${mtpEsc(g.key)}"><div class="dhead"><span class="dico"><ha-icon icon="${mtpEsc(g.icon)}"></ha-icon></span><span class="gname">${mtpEsc(g.name)}</span>
       ${g.tag && g.tag !== g.name ? `<span class="tag dtag">${mtpEsc(g.tag)}</span>` : ''}<span class="grow"></span><span class="gcount">${g.items.length}</span></div>${g.items.map(line).join('')}</section>`).join('')}</div>`;
+  }
+
+  // What is up to date folds under its title: at first on a phone, where what is to do comes first; then as it was left
+  // in this browser (#72).
+  _upToDate(list, t) {
+    var folded = this._okFolded ?? (this.clientWidth || globalThis.innerWidth || 1000) < 600;
+    return `<h2 class="okh"><button class="okb" type="button" data-act="fold-ok" aria-expanded="${!folded}"><span>${mtpEsc(t.g_ok)}</span><span class="okn">${list.length}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button></h2>${folded ? '' : this._devices(list, t)}`;
   }
 
   _due(d, t) {
@@ -651,7 +680,7 @@ export class MaintenancePanel extends HTMLElement {
       below: mtpFilters(filters, picked, label),
     });
     return `${band}
-      ${items.length ? group(t.g_todo, todo, true) + (fine.length ? `<h2>${mtpEsc(t.g_ok)}</h2>${this._devices(fine, t)}` : '') + group(t.unavailable, gone, false) : `<div class="empty">${mtpEsc(t.nothing)}</div>`}`;
+      ${items.length ? group(t.g_todo, todo, true) + (fine.length ? this._upToDate(fine, t) : '') + group(t.no_reading, gone, false) : `<div class="empty">${mtpEsc(t.nothing)}</div>`}`;
   }
 
   // The sensors that measure something, for a task due at a level.
@@ -687,19 +716,20 @@ export class MaintenancePanel extends HTMLElement {
   }
 
   // Marking a SmartTub reminder done: at the top, like the task editor. After a reset that was never confirmed, the box
-  // says so and its reset starts unticked: sending another one takes a tick. Its reset is offered when SmartTub's action
+  // says so and the main button is the one that sends nothing. A button for each: here only, or here and in SmartTub
+  // (#71). Its reset is offered when SmartTub's action
   // is there (with the days it last started a cycle from), otherwise a reminder to confirm it in the SmartTub app.
   _resetBox(t) {
     var r = this._reset;
-    var reset = r.service && r.on;
     var off = r.busy ? ' disabled' : '';
     return `<section class="card form editor" data-key="reset-${mtpEsc(r.item)}"><h2>${mtpEsc(r.name)}</h2>
       ${r.service && r.asked ? `<p class="note st-asked">${mtpEsc(mtpFill(t.st_asked, { n: r.asked.days, when: this._when(r.asked.time) }))}</p>` : ''}
-      ${r.service ? `<label class="st-check"><input type="checkbox" data-reset="on"${r.on ? ' checked' : ''}${off}><span>${mtpEsc(t.st_reset)}</span></label>` : ''}
-      ${reset ? `<label class="field narrow${r.invalid ? ' invalid' : ''}"><span>${mtpEsc(t.st_days)}</span><input type="number" min="30" max="365" step="1" placeholder="30–365" data-reset="days" value="${mtpEsc(r.days)}"${off}></label>` : `<p class="note">${mtpEsc(t.st_note)}</p>`}
-      <div class="actions"><span class="grow"></span>
+      ${r.service ? `<label class="field narrow${r.invalid ? ' invalid' : ''}"><span>${mtpEsc(t.st_days)}</span><input type="number" min="30" max="365" step="1" placeholder="30–365" data-reset="days" value="${mtpEsc(r.days)}"${off}></label>` : ''}
+      <p class="note">${mtpEsc(t.st_note)}</p>
+      <div class="actions st-acts"><span class="grow"></span>
         <button class="btn ghost" type="button" data-act="reset-cancel"${off}>${mtpEsc(t.cancel)}</button>
-        <button class="btn primary" type="button" data-act="reset-done"${off}>${mtpEsc(r.busy ? '…' : t.done)}</button></div>
+        ${r.service ? `<button class="btn${r.asked ? ' primary' : ''}" type="button" data-act="reset-here"${off}>${mtpEsc(t.st_here)}</button>
+        <button class="btn${r.asked ? '' : ' primary'}" type="button" data-act="reset-done"${off}>${mtpEsc(r.busy ? '…' : t.st_both)}</button>` : `<button class="btn primary" type="button" data-act="reset-here"${off}>${mtpEsc(r.busy ? '…' : t.done)}</button>`}</div>
       ${r.snoozable ? `<div class="actions st-snooze"><label class="field narrow${r.snoozeInvalid ? ' invalid' : ''}"><span>${mtpEsc(t.st_snooze_days)}</span><input type="number" min="10" max="120" step="1" placeholder="10–120" data-reset="snooze" value="${mtpEsc(r.snooze)}"${off}></label>
         <button class="btn" type="button" data-act="reset-snooze"${off}>${mtpEsc(t.st_snooze)}</button></div>` : ''}</section>`;
   }
@@ -714,8 +744,13 @@ export class MaintenancePanel extends HTMLElement {
     var dated = (d.items || []).filter((i) => i.days_left != null && i.days_left <= 30).sort((a, b) => a.days_left - b.days_left);
     // Counted among what the list shows: an item overdue without a date is on Due only. A task never done is overdue
     // with today's date.
-    var late = dated.filter((i) => i.status === 'overdue').length;
-    var week = dated.filter((i) => i.status !== 'overdue' && i.days_left <= 7).length;
+    // Each item in one period only: late, the next 7 days, days 8 to 30 (#72).
+    var periods = [
+      [t.c_overdue, dated.filter((i) => i.status === 'overdue')],
+      [t.cal_next7, dated.filter((i) => i.status !== 'overdue' && i.days_left <= 7)],
+      [t.cal_8_30, dated.filter((i) => i.status !== 'overdue' && i.days_left > 7)],
+    ];
+    var [late, week, later] = periods.map(([, list]) => list.length);
     var marks = dated
       .map((i) => {
         var at = Math.max(0, Math.min(30, i.days_left)) / 30;
@@ -733,13 +768,13 @@ export class MaintenancePanel extends HTMLElement {
       figures: [
         [late, t.c_overdue, late ? 'bad' : ''],
         [week, t.cal_next7, week ? 'warn' : ''],
-        [dated.length - late, t.cal_next30],
+        [later, t.cal_8_30],
       ],
       below: `<div><div class="line"><span class="track"></span>${marks}</div>
         <div class="scale"><span>${mtpEsc(t.today)}</span><span>+15</span><span>+30</span></div></div>`,
     });
-    var rows = dated.map((i) => `<div class="row r-${MTP_TONE[i.status]}" data-key="${mtpEsc(i.id)}"><span class="date">${mtpEsc(day(i.days_left))}</span><span class="dot"><ha-icon icon="${mtpEsc(i.icon || 'mdi:wrench')}"></ha-icon></span><span class="txt"><span class="nm">${mtpEsc(i.name)}</span><span class="sub">${mtpEsc(this._line(i, t))}</span></span><span class="acts"><button class="btn" type="button" data-act="done" data-item="${mtpEsc(i.id)}">${mtpEsc(t.done)}</button></span></div>`);
-    return `${band}${mtpList(t.cal_list, rows) || `<div class="empty">${mtpEsc(t.no_due)}</div>`}`;
+    var row = (i) => `<div class="row r-${MTP_TONE[i.status]}" data-key="${mtpEsc(i.id)}"><span class="date">${mtpEsc(day(i.days_left))}</span><span class="dot"><ha-icon icon="${mtpEsc(i.icon || 'mdi:wrench')}"></ha-icon></span><span class="txt"><span class="nm">${mtpEsc(i.name)}</span><span class="sub">${mtpEsc(this._line(i, t))}</span></span><span class="acts"><button class="btn" type="button" data-act="done" data-item="${mtpEsc(i.id)}">${mtpEsc(t.done)}</button></span></div>`;
+    return `${band}${periods.map(([title, list]) => mtpList(title, list.map(row))).join('') || `<div class="empty">${mtpEsc(t.no_due)}</div>`}`;
   }
 
   _when(time) {
@@ -860,11 +895,11 @@ export class MaintenancePanel extends HTMLElement {
               color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
       .row .tag { display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 0; max-width: 40%; } .row .tag ha-icon { flex: none; --mdc-icon-size: 14px; }
       .tagt { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      @media (max-width: 520px) { .row .tagt { display: none; } .row .tag { padding: 3px 6px; } }
+      @media (max-width: 520px) { .row .tag { display: none; } }
       .dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 12px; align-items: start; }
       .dcard { background: var(--card-background-color, #fff); border-radius: 14px; box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.08)); overflow: hidden; }
       .dhead { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 14px; font-weight: 700; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.18)); }
-      .gname { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dhead .grow { flex: 1; }
+      .gname { min-width: 0; overflow-wrap: anywhere; } .dhead .grow { flex: 1; }
       .dhead .dtag { min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .gcount { font-size: 12px; font-weight: 600; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
       .cline { --c: var(--ok); display: flex; align-items: center; gap: 12px; padding: 8px 14px; }
@@ -880,8 +915,8 @@ export class MaintenancePanel extends HTMLElement {
       .dot { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--c); --mdc-icon-size: 18px;
              background: color-mix(in srgb, var(--c) 16%, transparent); }
       .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-      .nm { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .sub { font-size: 12px; color: color-mix(in srgb, var(--c) 70%, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .nm { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+      .sub { font-size: 12px; color: color-mix(in srgb, var(--c) 70%, var(--primary-text-color)); overflow-wrap: anywhere; }
       .r-ok .sub, .check .sub { color: var(--secondary-text-color); }
       .tag { flex: none; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; color: var(--secondary-text-color);
              background: color-mix(in srgb, var(--secondary-text-color) 14%, transparent); }
@@ -893,6 +928,15 @@ export class MaintenancePanel extends HTMLElement {
       .btn.primary { color: color-mix(in srgb, var(--accent) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
       .btn.danger { color: color-mix(in srgb, var(--bad) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--bad) 60%, transparent); }
       .btn.danger:not([disabled]):hover { background: color-mix(in srgb, var(--bad) 8%, transparent); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+      /* Edit is a pencil where the name needs the room */
+      .btn[data-act="edit"] { --mdc-icon-size: 18px; } .btn[data-act="edit"] ha-icon { display: none; }
+      @media (max-width: 520px) { .btn[data-act="edit"] { padding: 0; width: 44px; display: inline-grid; place-items: center; }
+        .btn[data-act="edit"] ha-icon { display: block; } .btn[data-act="edit"] span { display: none; } }
+      /* A finger wants 44 px */
+      @media (max-width: 600px), (pointer: coarse) { .btn { min-height: 44px; border-radius: 22px; } .ft { min-height: 44px; } .st-acts { flex-wrap: wrap; } }
+      .okh { display: flex; } .okb { all: unset; box-sizing: border-box; flex: 1; min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; border-radius: 10px; --mdc-icon-size: 22px; }
+      .okb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .okb[aria-expanded="true"] ha-icon { transform: rotate(180deg); }
+      .okn { font-size: 12px; font-weight: 600; letter-spacing: 0; padding: 2px 9px; border-radius: 999px; color: color-mix(in srgb, var(--ok) 45%, var(--primary-text-color)); background: color-mix(in srgb, var(--ok) 16%, transparent); }
       .btn[disabled] { opacity: .45; cursor: default; }
       .card { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
       .cols { display: flex; flex-wrap: wrap; gap: 20px; } .col { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -904,9 +948,7 @@ export class MaintenancePanel extends HTMLElement {
              background: transparent; border: 1px solid var(--divider-color, rgba(127,127,127,.35)); color-scheme: light dark; }
       .editor { border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
       .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .grow { flex: 1; }
-      .st-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--primary-text-color); cursor: pointer; }
       .note.st-asked { color: var(--primary-text-color); padding-left: 10px; border-left: 3px solid var(--warning-color, #ffa600); }
-      .st-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
       .field.narrow { max-width: 220px; }
       .note { margin: 0; font-size: 13px; color: var(--secondary-text-color); }
       .st-snooze { align-items: flex-end; padding-top: 12px; border-top: 1px solid var(--divider-color, rgba(127,127,127,.15)); }

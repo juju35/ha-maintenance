@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.12.0 - 2027-01-01
+
+### Features
+- **SmartTub**: **Done** offers two buttons, *Done here only* and *Done, and reset SmartTub*, in place of a box to untick, on the card and in the panel (#71)
+- **Up to date** folds under its title, with its count: at first on a phone, where what is to do comes first, then as you left it in this browser (#72)
+- **Calendar**: three periods that no longer overlap, overdue, next 7 days and days 8 to 30, in the figures and in the list (#72)
+- **No reading** since when, and how much was left then, in place of *Unavailable*: a silent sensor is not a worn-out part (#72)
+- Long names are written whole, on several lines; on a phone, the buttons are 44 px high and **Edit** is a pencil (#72)
+
 ## 1.11.1 - 2026-12-30
 
 ### Performance

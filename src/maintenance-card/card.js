@@ -208,19 +208,17 @@ export class MaintenanceCard extends HTMLElement {
     var inner;
     if (r.result) inner = `<p class="note">${mtEsc(r.result)}</p>`;
     else {
-      var reset = r.service && r.on;
       var asked = '';
       if (r.service && r.asked) {
         var when = String(r.asked.time).slice(0, 10);
         try {
           when = new Date(r.asked.time).toLocaleDateString(mtLang(this._hass, this._config), { day: 'numeric', month: 'short' });
         } catch (_err) {}
-        // Sent before and never confirmed: the reset starts unticked, sending another one takes a tick.
+        // Sent before and never confirmed: the main button is then the one that sends nothing.
         asked = `<p class="note st-asked">${mtEsc(mtFill(t.st_asked, { n: r.asked.days, when }))}</p>`;
       }
-      inner = `${asked}${r.service ? `<label class="st-check"><input type="checkbox" data-reset="on"${r.on ? ' checked' : ''}${off}><span>${mtEsc(t.st_reset)}</span></label>` : ''}
-        ${reset ? `<label class="st-days${r.invalid ? ' invalid' : ''}"><span>${mtEsc(t.st_days)}</span><input type="number" min="30" max="365" step="1" placeholder="30–365" data-reset="days" value="${mtEsc(r.days)}"${off}></label>` : `<p class="note">${mtEsc(t.st_note)}</p>`}
-        <div class="st-acts"><button class="btn" type="button" data-reset-act="cancel"${off}>${mtEsc(t.cancel)}</button><button class="btn primary" type="button" data-reset-act="done"${off}>${mtEsc(r.busy ? '…' : t.done)}</button></div>
+      inner = `${asked}${r.service ? `<label class="st-days${r.invalid ? ' invalid' : ''}"><span>${mtEsc(t.st_days)}</span><input type="number" min="30" max="365" step="1" placeholder="30–365" data-reset="days" value="${mtEsc(r.days)}"${off}></label>` : ''}<p class="note">${mtEsc(t.st_note)}</p>
+        <div class="st-acts"><button class="btn" type="button" data-reset-act="cancel"${off}>${mtEsc(t.cancel)}</button>${r.service ? `<button class="btn${r.asked ? ' primary' : ''}" type="button" data-reset-act="here"${off}>${mtEsc(t.st_here)}</button><button class="btn${r.asked ? '' : ' primary'}" type="button" data-reset-act="done"${off}>${mtEsc(r.busy ? '…' : t.st_both)}</button>` : `<button class="btn primary" type="button" data-reset-act="here"${off}>${mtEsc(r.busy ? '…' : t.done)}</button>`}</div>
         ${r.snoozable ? `<div class="st-acts st-snooze"><label class="st-days${r.snoozeInvalid ? ' invalid' : ''}"><span>${mtEsc(t.st_snooze_days)}</span><input type="number" min="10" max="120" step="1" placeholder="10–120" data-reset="snooze" value="${mtEsc(r.snooze)}"${off}></label><button class="btn" type="button" data-reset-act="snooze"${off}>${mtEsc(t.st_snooze)}</button></div>` : ''}`;
     }
     return `<div class="st-box" data-key="reset-${mtEsc(r.item)}"><span class="nm">${mtEsc(r.name)}</span>${inner}</div>`;
@@ -229,8 +227,7 @@ export class MaintenanceCard extends HTMLElement {
   _resetInput(ev, changed) {
     var el = ev.target;
     if (!this._reset || !el?.dataset?.reset) return;
-    if (el.dataset.reset === 'on') this._reset.on = el.checked;
-    else this._reset[el.dataset.reset] = el.value;
+    this._reset[el.dataset.reset] = el.value;
     if (changed) {
       this._reset.invalid = this._reset.snoozeInvalid = false;
       this._render();
@@ -277,7 +274,7 @@ export class MaintenanceCard extends HTMLElement {
     }
     if (act === 'snooze') return this._snooze(r, t);
     // Days only when resetting, and only those SmartTub takes (30 to 365).
-    var days = r.service && r.on ? Number(r.days) : null;
+    var days = r.service && act === 'done' ? Number(r.days) : null;
     if (days !== null && !(Number.isInteger(days) && days >= 30 && days <= 365)) {
       r.invalid = true;
       return this._render();
@@ -310,7 +307,7 @@ export class MaintenanceCard extends HTMLElement {
     // A SmartTub reminder: Done here alone leaves it due in SmartTub, so the card asks first.
     if (item && item.reset_service != null) {
       clearTimeout(this._resetTimer);
-      this._reset = { item: item.id, name: item.name, service: !!item.reset_service, on: !!item.reset_service && !item.asked, asked: item.asked, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
+      this._reset = { item: item.id, name: item.name, service: !!item.reset_service, asked: item.asked, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
       this._render();
       return;
     }
@@ -390,14 +387,12 @@ export class MaintenanceCard extends HTMLElement {
       .btn.primary { color: color-mix(in srgb, var(--mt-accent) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--mt-accent) 60%, transparent); }
       .st-box { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; padding: 10px 12px; border-radius: 10px;
                 border: 1px solid color-mix(in srgb, var(--mt-accent) 40%, transparent); background: var(--secondary-background-color, rgba(127,127,127,.08)); }
-      .st-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--primary-text-color); cursor: pointer; }
       .note.st-asked { color: var(--primary-text-color); padding-left: 10px; border-left: 3px solid var(--mt-warn); }
-      .st-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--mt-accent); }
       .st-days { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--secondary-text-color); }
       .st-days input { font: inherit; font-size: 14px; width: 120px; padding: 6px 8px; border-radius: 10px; color: var(--primary-text-color);
                        background: var(--card-background-color, transparent); border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
       .st-days.invalid input { border-color: var(--mt-bad); }
-      .st-acts { display: flex; justify-content: flex-end; gap: 8px; }
+      .st-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
       .st-snooze { align-items: flex-end; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--divider-color, rgba(127,127,127,.15)); }
       .note { margin: 0; font-size: 13px; color: var(--secondary-text-color); }
       /* Narrow cards (~300 px): the source chip gives its room to the name and the Done button. */

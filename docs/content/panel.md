@@ -14,7 +14,7 @@ The picture at the top changes with the tab and follows your data: the workshop'
 
 ## Due
 
-At the top, how many items are overdue, due soon and up to date, and what was done this month. Then every item, the most urgent first: *To do* then *Up to date*. Filter by **Consumables** or **Tasks**, tap **Done**, and **Add a task**.
+At the top, how many items are overdue, due soon and up to date, and what was done this month. Then every item, the most urgent first: *To do* then *Up to date*, which folds with a tap on its title (folded at first on a phone; this browser remembers). Filter by **Consumables** or **Tasks**, tap **Done**, and **Add a task**.
 
 A task that is up to date has its **Done** too: do it ahead of its date, and it goes into the **History** with a new next date.
 
@@ -43,7 +43,7 @@ Your equipment, with the time left on each warranty, its invoice, its manual and
 
 ## Calendar
 
-At the top, the next 30 days on a line, with what is overdue and what comes in the next 7 days. Then the list of what's coming up; something overdue shows the day it was due, in red.
+At the top, the next 30 days on a line, with how many are overdue, in the next 7 days and in days 8 to 30. Then the list, in the same three parts; something overdue shows the day it was due, in red.
 
 ![Calendar tab](shot:panel-calendar|700)
 
