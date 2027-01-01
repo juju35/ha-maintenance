@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.12.0 - 2027-01-01
 
 ### Features
 - **SmartTub**: **Done** offers two buttons, *Done here only* and *Done, and reset SmartTub*, in place of a box to untick, on the card and in the panel (#71)
