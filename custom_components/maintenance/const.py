@@ -57,6 +57,9 @@ HIDE_HEADER_CHOICES: Final = (HIDE_HEADER_OFF, "all", "non_admin")
 # The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
 CONF_PHONE_HEADER: Final = "phone_header"
 PHONE_HEADERS: Final = ("normal", "tall")
+# The main button of a SmartTub reminder marked done: the one that also resets SmartTub, or the one that sends nothing.
+CONF_SMARTTUB_MAIN: Final = "smarttub_main"
+SMARTTUB_MAINS: Final = ("reset", "here")
 
 DEFAULT_SOON_DAYS: Final = 14
 DEFAULT_SOON_PERCENT: Final = 15

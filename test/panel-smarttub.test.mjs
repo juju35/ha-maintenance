@@ -133,3 +133,18 @@ test("a reset never confirmed is told, and the main button then sends nothing; t
   assert.equal(line({}), "sent to SmartTub (45 d), not confirmed");
   assert.equal(line({ seen: { days: 43, time: "2026-12-26T10:00:00+01:00" } }), "sent to SmartTub (45 d), not confirmed · new cycle seen on Dec 26 (43 d)");
 });
+
+test("SmartTub: main button: « Done here only » once chosen in Settings, shown with a reminder alone (#71)", () => {
+  const { panel, click } = panelOf();
+  panel._data = { items: [{ ...spa(true, 180), reset_main: "here" }] };
+  click("done", "binary_sensor.spa_water");
+  assert.match(panel._resetBox(panel._t()), /btn primary"[^>]*data-act="reset-here"[\s\S]*class="btn"[^>]*data-act="reset-done"/);
+  const settings = (items, options = {}) => {
+    panel._draft = {};
+    panel._data = { items, options, found: [] };
+    return panel._settings(panel._data, panel._t());
+  };
+  assert.match(settings([spa(true, 180)]), /SmartTub: main button<[\s\S]*<option value="reset" selected>/);
+  assert.match(settings([spa(true, 180)], { smarttub_main: "here" }), /<option value="here" selected>Done here only</);
+  assert.doesNotMatch(settings([{ id: "a", name: "A", reset_service: null }]), /smarttub_main/);
+});

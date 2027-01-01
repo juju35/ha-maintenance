@@ -58,6 +58,6 @@ Everything done, when, and by whom, month by month. Filter by **Consumables** or
 
 ## Settings
 
-When it's *soon*, the daily reminder, **Hide the top bar**, **Header on phones** (Normal, with one object of the scene, or Tall: 118 px, with the whole scene under the title), and the list of the consumables found (uncheck one to stop following it).
+When it's *soon*, the daily reminder, **Hide the top bar**, **Header on phones** (Normal, with one object of the scene, or Tall: 118 px, with the whole scene under the title), **SmartTub: main button** (with a SmartTub reminder tracked), and the list of the consumables found (uncheck one to stop following it).
 
 ![Settings tab](shot:panel-settings|700)

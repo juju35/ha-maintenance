@@ -217,8 +217,10 @@ export class MaintenanceCard extends HTMLElement {
         // Sent before and never confirmed: the main button is then the one that sends nothing.
         asked = `<p class="note st-asked">${mtEsc(mtFill(t.st_asked, { n: r.asked.days, when }))}</p>`;
       }
+      // The main button: the one that sends nothing when it is set so in the panel, or after a request never confirmed.
+      var here = r.asked || r.main === 'here';
       inner = `${asked}${r.service ? `<label class="st-days${r.invalid ? ' invalid' : ''}"><span>${mtEsc(t.st_days)}</span><input type="number" min="30" max="365" step="1" placeholder="30–365" data-reset="days" value="${mtEsc(r.days)}"${off}></label>` : ''}<p class="note">${mtEsc(t.st_note)}</p>
-        <div class="st-acts"><button class="btn" type="button" data-reset-act="cancel"${off}>${mtEsc(t.cancel)}</button>${r.service ? `<button class="btn${r.asked ? ' primary' : ''}" type="button" data-reset-act="here"${off}>${mtEsc(t.st_here)}</button><button class="btn${r.asked ? '' : ' primary'}" type="button" data-reset-act="done"${off}>${mtEsc(r.busy ? '…' : t.st_both)}</button>` : `<button class="btn primary" type="button" data-reset-act="here"${off}>${mtEsc(r.busy ? '…' : t.done)}</button>`}</div>
+        <div class="st-acts"><button class="btn" type="button" data-reset-act="cancel"${off}>${mtEsc(t.cancel)}</button>${r.service ? `<button class="btn${here ? ' primary' : ''}" type="button" data-reset-act="here"${off}>${mtEsc(t.st_here)}</button><button class="btn${here ? '' : ' primary'}" type="button" data-reset-act="done"${off}>${mtEsc(r.busy ? '…' : t.st_both)}</button>` : `<button class="btn primary" type="button" data-reset-act="here"${off}>${mtEsc(r.busy ? '…' : t.done)}</button>`}</div>
         ${r.snoozable ? `<div class="st-acts st-snooze"><label class="st-days${r.snoozeInvalid ? ' invalid' : ''}"><span>${mtEsc(t.st_snooze_days)}</span><input type="number" min="10" max="120" step="1" placeholder="10–120" data-reset="snooze" value="${mtEsc(r.snooze)}"${off}></label><button class="btn" type="button" data-reset-act="snooze"${off}>${mtEsc(t.st_snooze)}</button></div>` : ''}`;
     }
     return `<div class="st-box" data-key="reset-${mtEsc(r.item)}"><span class="nm">${mtEsc(r.name)}</span>${inner}</div>`;
@@ -307,7 +309,7 @@ export class MaintenanceCard extends HTMLElement {
     // A SmartTub reminder: Done here alone leaves it due in SmartTub, so the card asks first.
     if (item && item.reset_service != null) {
       clearTimeout(this._resetTimer);
-      this._reset = { item: item.id, name: item.name, service: !!item.reset_service, asked: item.asked, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
+      this._reset = { item: item.id, name: item.name, service: !!item.reset_service, asked: item.asked, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10, main: item.reset_main };
       this._render();
       return;
     }

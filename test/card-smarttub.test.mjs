@@ -8,9 +8,9 @@ import { cardWith } from "./card-harness.mjs";
 const SPA = "binary_sensor.spa_water";
 
 // A card drawn for real (its markup kept by the harness) with a SmartTub reminder and another consumable.
-const cardOf = ({ service = true, snooze = true, days = 180, response = {}, fail } = {}) => {
+const cardOf = ({ main, service = true, snooze = true, days = 180, response = {}, fail } = {}) => {
   const items = [
-    { id: SPA, name: "Refresh Water", kind: "consumable", status: "overdue", reset_service: service, snooze_service: snooze, reset_days: days },
+    { id: SPA, name: "Refresh Water", kind: "consumable", status: "overdue", reset_service: service, snooze_service: snooze, reset_days: days, reset_main: main },
     { id: "sensor.robot_filter", name: "Filter", kind: "consumable", status: "overdue", reset_service: null },
   ];
   const built = cardWith({
@@ -131,4 +131,10 @@ test("Done on any other item goes straight through, no box", async () => {
   await click({ done: "sensor.robot_filter" });
   assert.ok(!card._reset);
   assert.deepEqual([calls[0][1], { ...calls[0][2] }], ["done", { item: "sensor.robot_filter" }]);
+});
+
+test("« Done here only » is the main button once chosen in the panel's Settings (#71)", async () => {
+  const { card, click, t } = cardOf({ main: "here" });
+  await click({ done: SPA });
+  assert.match(card._resetBox(t), /btn primary"[^>]*data-reset-act="here"[\s\S]*class="btn"[^>]*data-reset-act="done"/);
 });

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **SmartTub: main button**, in the panel's Settings: *Done here only* can be the main button every time, in the panel and the card. Both buttons stay, and nothing changes without it (#71).
+
 ## 1.13.0 - 2027-01-01
 
 ### Features

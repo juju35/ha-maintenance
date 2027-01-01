@@ -44,6 +44,7 @@ from .const import (
     CONF_IGNORED,
     CONF_NOTIFY_SERVICE,
     CONF_REMINDER_TIME,
+    CONF_SMARTTUB_MAIN,
     CONF_SOON_DAYS,
     CONF_SOON_PERCENT,
     DEFAULT_REMINDER_TIME,
@@ -1366,6 +1367,8 @@ class MaintenanceTracker:
             else info.get("default_days"),
             # Asked for already, without an answer: the panel and the card say so before sending another one.
             "asked": self._asked(entity_id, days, today),
+            # The main button, chosen in the panel: done here only, or (None) the one that also resets SmartTub.
+            "reset_main": "here" if self.options.get(CONF_SMARTTUB_MAIN) == "here" else None,
         }
         if reason or not anchor or anchor.get("days") != days:
             return item | {"reading_error": reason or "unavailable"}
@@ -1418,7 +1421,7 @@ class MaintenanceTracker:
         items = self.items()
         keep = ("id", "kind", "name", "category", "icon", "source", "percent", "hours", "days_left", "due", "status")
         keep += ("every", "unit", "can_reset", "state", "never", "remaining", "counter_unit")
-        keep += ("reset_service", "snooze_service", "reset_days", "asked")
+        keep += ("reset_service", "snooze_service", "reset_days", "asked", "reset_main")
         return {"counts": self.counts(items), "items": [{k: i.get(k) for k in keep} for i in items[:limit]]}
 
     @property
