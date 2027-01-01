@@ -199,11 +199,11 @@ test("the editor: one form, defaults and empty values left out of the saved conf
   const forms = created.filter((el) => el.localName === "ha-form");
   assert.equal(forms.length, 1);
   const form = forms[0];
-  assert.deepEqual([...form.schema.map((s) => s.name)], ["entity", "title", "rows", "illustration_theme", "language"]);
+  assert.deepEqual([...form.schema.map((s) => s.name)], ["entity", "title", "rows", "illustration_theme", "animations", "language"]);
   const themes = form.schema[3].selector.select.options.map((o) => o.label);
   assert.deepEqual([...themes], ["Automatic (theme)", "Day", "Night"]);
   // Every language of the card can be picked.
-  const languages = form.schema[4].selector.select.options.map((o) => o.value);
+  const languages = form.schema[5].selector.select.options.map((o) => o.value);
   for (const l of ["en", "fr", "de", "sr-Latn", "el"]) assert.ok(languages.includes(l), l);
   assert.equal(form.data.rows, 3);
   assert.equal(form.computeLabel({ name: "rows" }), "Rows");
