@@ -55,7 +55,7 @@ A **SmartTub** reminder is the spa's own: **Done** asks first. Check the days un
 > [!EXAMPLE]
 > *Refresh Water* is overdue. Tap **Done**, leave 180 days, **Done, and reset SmartTub**: *Done — SmartTub reset to 180 days*, and the line moves to *Up to date*, due in 180 days. The history reads *SmartTub reset to 180 d*.
 
-No answer from the spa within 30 seconds? The history reads *sent to SmartTub (180 d), not confirmed*. Look in the SmartTub app before you try again: the box reminds you of the request already sent, and **Done here only** becomes its main button. If the spa catches up later, the same line adds *new cycle seen*, with its date.
+No answer from the spa within 30 seconds? The history reads *sent to SmartTub (180 d), not confirmed*. Look in the SmartTub app before you try again: the box reminds you of the request already sent, and **Done here only** becomes its main button. To have it so every time, set **SmartTub: main button** in the **Settings** tab. If the spa catches up later, the same line adds *new cycle seen*, with its date.
 
 Not now? In the same box, **Or snooze for (days)** (10 to 120, 10 by default) and **Snooze** postpone the reminder in SmartTub itself: due again then, nothing goes into the history.
 

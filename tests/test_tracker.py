@@ -203,6 +203,10 @@ async def test_panel_commands(hass: HomeAssistant, tracker, hass_ws_client):
     assert (await client.receive_json())["result"]["options"]["phone_header"] == "tall"
     await client.send_json_auto_id({"type": f"{DOMAIN}/save", "options": {"phone_header": "huge"}})
     assert not (await client.receive_json())["success"]
+    await client.send_json_auto_id({"type": f"{DOMAIN}/save", "options": {"smarttub_main": "here"}})
+    assert (await client.receive_json())["result"]["options"]["smarttub_main"] == "here"
+    await client.send_json_auto_id({"type": f"{DOMAIN}/save", "options": {"smarttub_main": "both"}})
+    assert not (await client.receive_json())["success"]
     await client.send_json_auto_id({"type": f"{DOMAIN}/delete_task", "task": task["id"]})
     assert (await client.receive_json())["result"] == {"removed": True}
 
@@ -996,6 +1000,9 @@ async def test_smarttub_done_resets_the_reminder(hass, tracker, hass_ws_client, 
 
     hass.services.async_register("smarttub", "reset_reminder", reset)
     assert _item(tracker, key)["reset_service"] is True
+    assert _item(tracker, key)["reset_main"] is None
+    hass.config_entries.async_update_entry(tracker.entry, options={**tracker.entry.options, "smarttub_main": "here"})
+    assert _item(tracker, key)["reset_main"] == "here"
     record = await tracker.async_done(key, reset_days=180)
     assert calls == [{"entity_id": key, "days": 180}]
     assert record["reset"] == "confirmed" and record["reset_days"] == 180

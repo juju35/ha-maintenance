@@ -221,7 +221,7 @@ export class MaintenancePanel extends HTMLElement {
       // A SmartTub reminder: asked first whether to reset it in SmartTub too (Done here alone leaves it due there).
       if (item && item.reset_service != null) {
         this._form = null;
-        this._reset = { item: item.id, name: item.name, service: !!item.reset_service, asked: item.asked, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10 };
+        this._reset = { item: item.id, name: item.name, service: !!item.reset_service, asked: item.asked, days: item.reset_days ?? '', snoozable: !!item.snooze_service, snooze: 10, main: item.reset_main };
         this._render();
       } else {
         // A task up to date keeps its button: a double tap is one line in the history, not two.
@@ -722,14 +722,16 @@ export class MaintenancePanel extends HTMLElement {
   _resetBox(t) {
     var r = this._reset;
     var off = r.busy ? ' disabled' : '';
+    // The main button: the one that sends nothing when it is set so, or after a request never confirmed.
+    var here = r.asked || r.main === 'here';
     return `<section class="card form editor" data-key="reset-${mtpEsc(r.item)}"><h2>${mtpEsc(r.name)}</h2>
       ${r.service && r.asked ? `<p class="note st-asked">${mtpEsc(mtpFill(t.st_asked, { n: r.asked.days, when: this._when(r.asked.time) }))}</p>` : ''}
       ${r.service ? `<label class="field narrow${r.invalid ? ' invalid' : ''}"><span>${mtpEsc(t.st_days)}</span><input type="number" min="30" max="365" step="1" placeholder="30–365" data-reset="days" value="${mtpEsc(r.days)}"${off}></label>` : ''}
       <p class="note">${mtpEsc(t.st_note)}</p>
       <div class="actions st-acts"><span class="grow"></span>
         <button class="btn ghost" type="button" data-act="reset-cancel"${off}>${mtpEsc(t.cancel)}</button>
-        ${r.service ? `<button class="btn${r.asked ? ' primary' : ''}" type="button" data-act="reset-here"${off}>${mtpEsc(t.st_here)}</button>
-        <button class="btn${r.asked ? '' : ' primary'}" type="button" data-act="reset-done"${off}>${mtpEsc(r.busy ? '…' : t.st_both)}</button>` : `<button class="btn primary" type="button" data-act="reset-here"${off}>${mtpEsc(r.busy ? '…' : t.done)}</button>`}</div>
+        ${r.service ? `<button class="btn${here ? ' primary' : ''}" type="button" data-act="reset-here"${off}>${mtpEsc(t.st_here)}</button>
+        <button class="btn${here ? '' : ' primary'}" type="button" data-act="reset-done"${off}>${mtpEsc(r.busy ? '…' : t.st_both)}</button>` : `<button class="btn primary" type="button" data-act="reset-here"${off}>${mtpEsc(r.busy ? '…' : t.done)}</button>`}</div>
       ${r.snoozable ? `<div class="actions st-snooze"><label class="field narrow${r.snoozeInvalid ? ' invalid' : ''}"><span>${mtpEsc(t.st_snooze_days)}</span><input type="number" min="10" max="120" step="1" placeholder="10–120" data-reset="snooze" value="${mtpEsc(r.snooze)}"${off}></label>
         <button class="btn" type="button" data-act="reset-snooze"${off}>${mtpEsc(t.st_snooze)}</button></div>` : ''}</section>`;
   }
@@ -851,6 +853,7 @@ export class MaintenancePanel extends HTMLElement {
         <h2>${mtpEsc(t.s_panel)}</h2>
         <label class="field"><span>${mtpEsc(t.settings_hide_header)}</span><select data-key="hide_header">${['off', 'all', 'non_admin'].map((v) => `<option value="${v}"${v === (o.hide_header || 'off') ? ' selected' : ''}>${mtpEsc(t[`hide_header_${v}`])}</option>`).join('')}</select><small class="hint">${mtpEsc(t.settings_hide_header_hint)}</small></label>
         <label class="field"><span>${mtpEsc(t.phone_header)}</span><select data-key="phone_header">${['normal', 'tall'].map((v) => `<option value="${v}"${v === (o.phone_header || 'normal') ? ' selected' : ''}>${mtpEsc(t[`phone_${v}`])}</option>`).join('')}</select></label>
+        ${o.smarttub_main || (d.items || []).some((i) => i.reset_service != null) ? `<label class="field"><span>${mtpEsc(t.st_main)}</span><select data-key="smarttub_main">${['reset', 'here'].map((v) => `<option value="${v}"${v === (o.smarttub_main || 'reset') ? ' selected' : ''}>${mtpEsc(v === 'here' ? t.st_here : t.st_both)}</option>`).join('')}</select></label>` : ''}
         <div class="actions"><button class="btn ghost" type="button" data-act="remind"${o.notify_service ? '' : ' disabled'}>${mtpEsc(t.remind_now)}</button><span class="grow"></span>
           <button class="btn primary" type="button" data-act="save"${dirty ? '' : ' disabled'}>${mtpEsc(t.save)}</button></div>
       </div></section>
