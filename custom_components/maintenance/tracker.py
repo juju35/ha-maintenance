@@ -1277,7 +1277,9 @@ class MaintenanceTracker:
             unit = info.get("unit")
             hours = value * _TIME_UNITS[unit] if unit in _TIME_UNITS else None
             lifetime = info.get("lifetime")
-            percent = value if unit == "%" else min(100.0, hours / lifetime * 100) if hours and lifetime else None
+            percent = (
+                value if unit == "%" else min(100.0, hours / lifetime * 100) if hours is not None and lifetime else None
+            )
             seen = {"date": day, "percent": round(percent) if percent is not None else None}
         return {
             "id": entity_id, "kind": KIND_CONSUMABLE, "category": info["category"], "icon": info["icon"],
